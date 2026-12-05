@@ -1,7 +1,7 @@
 ---
 name: personal-crm-relationships
 title: Personal CRM / Relationships
-version: 3.2
+version: 3.3
 kind: standalone
 requires: []
 folders: [Contacts/]
@@ -21,7 +21,7 @@ scaffold: [Contacts/_Template.md]
 
 # Personal CRM / Relationships
 
-**Module version: 3.2**
+**Module version: 3.3**
 
 **Use case:** tracking people and the relationship/interaction history with them — this makes the people layer primary rather than supporting.
 
@@ -34,6 +34,7 @@ scaffold: [Contacts/_Template.md]
 - **Alternative for high-volume or multi-person tracking:** if a vault's interaction volume is heavy, or interactions frequently involve multiple contacts at once (e.g. group meetings), switch to a separate `Interactions/` folder — one atomic note per interaction event, named `<YYYY-MM-DD> - <topic or main contact>` (frontmatter: `date`, `people` as wikilinks to every contact involved, `method`, `summary`, `follow-up`) instead of an inline log section. This trades simplicity (one file per contact, works with zero tooling) for queryability (Bases/Dataview can filter across all interactions directly, and one interaction can link multiple contacts instead of being duplicated or arbitrarily owned by one). Needs an extra sync step to keep each contact's `last-contact` updated from the newest linked Interaction note. The vault's variant is `crm-log` in `## Vault config` (`per-contact`, the default, or `interactions-folder`), chosen at setup; don't mix. Templates for both: `modules/personal-crm-relationships/templates.md`. Switching later goes through `Operation: config crm-log`, which offers to convert existing entries.
 - **Operations:**
   - `Operation: log-interaction <contact> <notes>` — append a dated entry to the contact's interaction log (default variant) or create a new `Interactions/` note linking the relevant contacts (alternative variant), update `last-contact`, and surface any follow-up the user flags.
+    - **Details:** the first argument is the contact's page name; if it's unclear where the name ends and the notes begin, ask. The date is today unless the notes give one. A contact with no page yet gets one from `Contacts/_Template.md`, with only what the notes say (anything unknown stays empty). Interaction pages are named as above even if the vault's own template predates that rule.
 - **Deadline hook:** contacts overdue against their stated `cadence` surface in both the core `review` operation's deadline sweep and `Operation: plan-day`'s morning synthesis, alongside due dates.
 - **Publish behavior:** `Contacts/` and `Interactions/` are excluded from Vault Publishing exports by default; `publish`'s setup asks before including them. If they're included, a contact page exports only its name and `relationship`; its interaction log, follow-up list, `cadence`, `strength`, `bridges`, `last-contact` and any contact details never do, and `Interactions/` notes never do. Links to unexported contacts become "[unpublished note]" like any other. Because a person's name can also appear as plain text, `publish`'s leak check lists every place an excluded contact's name or alias appears in the export, and the user decides each one: keep it, replace it with a role (e.g. "a colleague"), or mark the page it comes from `publish: false`.
 - **Boundaries addition:** interaction log entries are never edited after the fact, only appended to — same append-only rationale as `Wiki/Log.md`.

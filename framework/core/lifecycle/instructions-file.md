@@ -72,7 +72,7 @@ Generated from each enabled module's `modules/<slug>/module.md` frontmatter and 
 - **<title> <version>** (<kind>; requires <slugs>) — `modules/<slug>/module.md`
   - Folders: `<folder>/`, …
   - Operations: <op>, <op>, … — each in `modules/<slug>/ops/<op>.md`, or in `module.md` if it has no ops folder
-  - Load before: anything under <its folders and fixed pages>; its operations; hooks into <op>, <op> (each hook in `module.md` or `modules/<slug>/hooks/<op>.md`)
+  - Load before: anything under <its folders>, <its fixed pages>; its operations; hooks into <op>, <op> (each hook in `module.md` or `modules/<slug>/hooks/<op>.md`)
   - Always: <one line per `always` entry>
 ```
 

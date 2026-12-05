@@ -6,7 +6,7 @@ load-before: always (copied into 2b-instructions.md between the kernel markers)
 
 # 2b kernel
 
-**Core version: 5.2.** This is the always-loaded core of the 2b framework, copied unchanged into this vault's `2b-instructions.md` between the kernel markers. History: `_2b/framework/CHANGELOG.md`.
+**Core version: 5.3.** This is the always-loaded core of the 2b framework, copied unchanged into this vault's `2b-instructions.md` between the kernel markers. History: `_2b/framework/CHANGELOG.md`.
 
 ## How this framework works
 

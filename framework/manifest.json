@@ -1,15 +1,15 @@
 {
-  "release": "5.1",
-  "core": "5.2",
+  "release": "5.1.1",
+  "core": "5.3",
   "files": {
-    "CHANGELOG.md": "05bb6f6619efef1bf46d4c26c305d31b3399d546d560939ad72030670649514d",
+    "CHANGELOG.md": "c363a0f86d08421f7b6b07a1a91535a959063b64967cc4a414afba3d3160278e",
     "core/catalog.md": "50b5d946f7702a7e40ff369a498f2a32e5c971b5eb3d9308906f36468fc422e4",
-    "core/kernel.md": "4138f6976508cb8a2ca3cc81109c99e1ef72ae6f81e1cc094c90c746497b8564",
+    "core/kernel.md": "17afb0eff47ef56c57d83416b5fa781c736288d8de3760d624daad7f9e1c903d",
     "core/lifecycle/add-use-case.md": "5691ba1210f6af35230a2c8e556fda5168b88e13fe383dce7fa88e4df3bc4aa4",
     "core/lifecycle/init-vault.md": "8aae64f5ecdf2bdb0a5c7aa7942664d23e15042f7bfb446a3cdac4554d82d5c3",
-    "core/lifecycle/instructions-file.md": "083fd88bfb4e1d2b843c7f10d17a990bd20581bf4ad7bb1fc9efa5140d1f4302",
+    "core/lifecycle/instructions-file.md": "61f4ca588b8a35f8f06664b718a099f0f5cbc6719ec7abbf1e95be6a7511b3a9",
     "core/lifecycle/migrate.md": "73037941074b3845a66f164f1f812da87ca37ad1a7b5d55c8f87e7a7fe5d0a57",
-    "core/lifecycle/update-vault.md": "d10c8530405a52188d5b4a4f2f966acee4e7f280be6f96a5e081bd04ae03dd73",
+    "core/lifecycle/update-vault.md": "cf1b3199f2e161947a243ce39b835e33b50bc2868b71969621285f061f76b14f",
     "core/ops/archive.md": "6f7588e72aa3dd182bc29cdda71879a42d7d8516b7f830c3a11b554bd814d851",
     "core/ops/check-watchlist.md": "c99346e9a5ef8a3d1e3c58bd23240eff90b79a202f51ef7073e8a71ed2c6edbe",
     "core/ops/config.md": "73c9496cd468262502158793f7d545d93394aa05e1b1bbc840be4e24e867c88e",
@@ -58,7 +58,7 @@
     "modules/meeting-transcript-ingestion/templates.md": "55ea5e2e2cc455a9b4b87969dd0737e3674d7301146ead6b92fbcacf04866a5a",
     "modules/opportunity-cost-options-comparison/module.md": "8463d657a2f6cea97db83916fc65e9c4bc0957e35aeb717332388f177264b241",
     "modules/opportunity-cost-options-comparison/templates.md": "82b7bedf1cceba64d5ba63187c46b38006ed590d771be46afa2f469e30938420",
-    "modules/personal-crm-relationships/module.md": "271892d3a8d4346ef98305e1595952ce0c91a48a44f950cd18c794e52b1a5314",
+    "modules/personal-crm-relationships/module.md": "5ebf5291c78c3acfc5af6062585249b5d4991f0a16e4a7e289e3beb38a1e3a8f",
     "modules/personal-crm-relationships/templates.md": "21540e146ad0e120e8b4c88c8b4c5f9a40c1ef5323996ce251cca815733f1eec",
     "modules/physical-projects/hooks/projects.md": "db8a1465bfd77f6a86c05a7f436991063c179bee4ab1606399640bc31b22f776",
     "modules/physical-projects/module.md": "a2badb9badd844abaebcb13d548f8f950ea1b92d7c100afe579826ee357349f9",
@@ -81,7 +81,7 @@
     "modules/product-requirements/ops/review-task.md": "85cae07795f916f01ddad83897fd968e3de05525a34e3812638a30b573aa8358",
     "modules/product-requirements/ops/update-prd.md": "e6475bcecf1f266e527f82795a6ebe387999d3d66c755644bc78ca5aafc53a1d",
     "modules/product-requirements/templates.md": "6cb4e36b9278620865bac44e2cc97b6947176e568784db544f58aaa4a5e640c6",
-    "modules/projections/module.md": "d4db8a23cab42fb1a7af6f5fd9260e3ebb6a6ed35c266c3319042b4941c17cbe",
+    "modules/projections/module.md": "8b56d39397d3a1f075adccf9215857533c8aad76cd6ccd39bb727db47a16c07a",
     "modules/projections/ops/audit-projection.md": "9931b85347589cd39008e3bf49f664e9c1520747ff77f478771607eed30abc18",
     "modules/projections/ops/build-projection.md": "aa346897a20df7206c44a56f8b12b3d2a33961b083eafa670e530d881d401d24",
     "modules/projections/ops/update-projection.md": "eaccd5467188621089f4efb53f16024b3acd9f3eadbe17e84cce9b07d6a5bf97",
@@ -193,7 +193,7 @@
     },
     "personal-crm-relationships": {
       "title": "Personal CRM / Relationships",
-      "version": "3.2",
+      "version": "3.3",
       "kind": "standalone",
       "requires": []
     },
@@ -233,7 +233,7 @@
     },
     "projections": {
       "title": "Projections",
-      "version": "3.2",
+      "version": "3.3",
       "kind": "base",
       "requires": [
         "research"
