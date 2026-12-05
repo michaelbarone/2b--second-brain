@@ -1,8 +1,8 @@
 {
-  "release": "5.1.1",
+  "release": "5.1.2",
   "core": "5.3",
   "files": {
-    "CHANGELOG.md": "c363a0f86d08421f7b6b07a1a91535a959063b64967cc4a414afba3d3160278e",
+    "CHANGELOG.md": "14a20e2615d2c14514905a9f869595ee74055bdec4f912bbd21568cb384064a2",
     "core/catalog.md": "50b5d946f7702a7e40ff369a498f2a32e5c971b5eb3d9308906f36468fc422e4",
     "core/kernel.md": "17afb0eff47ef56c57d83416b5fa781c736288d8de3760d624daad7f9e1c903d",
     "core/lifecycle/add-use-case.md": "5691ba1210f6af35230a2c8e556fda5168b88e13fe383dce7fa88e4df3bc4aa4",
@@ -113,7 +113,7 @@
     "modules/travel-planning/ops/scout.md": "0b482a16859582f8b09e8957bbcca2aca2f7d1a2172ad78b3683a7a6f9fde3cd",
     "modules/travel-planning/ops/trip-brief.md": "8d8f95c9f295053f423601d887941724e8262931e04e2c51453075a2f895de2d",
     "modules/travel-planning/templates.md": "565547c42b0cbc09342828716869c899a69df45c01b987fa07e471d98b1cc2e7",
-    "modules/vault-publishing/module.md": "247801a075d6b21ebd146764e881fddadef537dd06bdeda184ee23a4e2ee729c",
+    "modules/vault-publishing/module.md": "cd879f9b88ede68ffa98cf53ea472725b4fcecf847f48fe0c63ff1e61e8d04db",
     "modules/vault-publishing/ops/publish.md": "54ba188c55a8c84f55211c95e285ec9ddb3dd8fde2838ab40e4c86328f05b2f5",
     "modules/vault-publishing/templates.md": "b7278e6cd60e124c9fe536ffdbce93bdb5a5e4facce178a932a22f17ff927368",
     "standard-files/app.json": "7d4a52944b0f066660e11b025113b552743f69ab2618a07e2503164fe2259244",
@@ -265,7 +265,7 @@
     },
     "vault-publishing": {
       "title": "Vault Publishing",
-      "version": "1.1",
+      "version": "2.1",
       "kind": "standalone",
       "requires": []
     }

@@ -1,6 +1,6 @@
 # 2b — Second Brain framework: install file
 
-**Generator version: 5.1.1** — this is the install file of the 2b framework (formerly the single-file `2b-init.md` generator), last updated for release 5.1.1. It contains no rules itself. It tells an agent how to download the **latest** framework release and set up a vault, or move an older vault to it, so an old copy of this file still installs the newest release.
+**Generator version: 5.1.2** — this is the install file of the 2b framework (formerly the single-file `2b-init.md` generator), last updated for release 5.1.2. It contains no rules itself. It tells an agent how to download the **latest** framework release and set up a vault, or move an older vault to it, so an old copy of this file still installs the newest release.
 
 ```
 QUICK START

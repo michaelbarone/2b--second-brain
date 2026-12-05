@@ -2,7 +2,7 @@
 
 An AI agent–run Obsidian second brain. You add sources, and your agent moves them through Raw → Inbox → Wiki → Outputs as cited, interlinked notes. The framework installs into each vault's `_2b/` folder, and the agent reads only the parts each task needs.
 
-*Written for framework release 5.0.*
+*Written for framework release 5.1.2.*
 
 ## What it is
 

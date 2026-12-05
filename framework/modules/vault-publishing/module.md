@@ -1,7 +1,7 @@
 ---
 name: vault-publishing
 title: Vault Publishing
-version: 1.1
+version: 2.1
 kind: standalone
 requires: []
 folders: [Published/]
@@ -17,7 +17,7 @@ always:
 
 # Vault Publishing
 
-**Module version: 1.1**
+**Module version: 2.1**
 
 **Use case:** export a vault's content as one versioned set of self-contained files that a Gemini Notebook can take as sources, for sharing with people who don't have vault access. Standalone module that depends only on core. Claude builds and checks the files; the user uploads them, creates and shares the notebook, and chooses who sees it. Claude never uploads, shares or sends anything.
 
