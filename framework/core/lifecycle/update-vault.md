@@ -8,7 +8,7 @@ load-before: Operation: check-for-updates, update-vault
 
 `check-for-updates` finds out whether a newer framework release exists and, on the user's yes, continues into `update-vault`, which installs it. `update-vault` also runs on its own against a release zip the user downloaded by hand. Both run the remote sync check first, always fetching (`core/ops/remote-sync-check.md`), and both follow `core/lifecycle/instructions-file.md`.
 
-Releases are published at `https://github.com/michaelbarone/2b--second-brain/releases`, tagged `v<release>` (e.g. `v5.0`). Each carries `2b-framework-v<release>.zip`, `manifest.json`, the install file `2b-init.md` and release notes.
+Releases are published at `https://github.com/michaelbarone/2b--second-brain/releases`, tagged `v<release>` (e.g. `v5.0`). Each carries `2b-framework-v<release>.zip` (plus the same zip as `2b-framework.zip`, which the install file uses to get the latest release), `manifest.json`, the install file `2b-init.md` and release notes.
 
 ## Operation: check-for-updates
 

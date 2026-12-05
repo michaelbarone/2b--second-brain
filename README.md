@@ -26,8 +26,8 @@ The design suits vaults of hundreds of pages, not millions. At that size the age
 
 1. **Create an empty folder** for the new vault and open it in Obsidian as a vault.
 2. **Get the framework**, either way:
-   - **Let your agent do it:** download `2b-init.md` from the [latest release](https://github.com/michaelbarone/2b--second-brain/releases/latest), put it in the vault folder, start your agent there and tell it: *"Read 2b-init.md and follow it."* The agent downloads the release zip (with `gh` or `curl`) to a temporary folder, checks it, and unpacks it into the vault.
-   - **Do it by hand:** download `2b-framework-v<version>.zip` from the [latest release](https://github.com/michaelbarone/2b--second-brain/releases/latest) and unzip it into the vault folder. You get a `_2b/` folder and four small pointer files. Start your agent there and tell it: *"Run Operation: init-vault."*
+   - **Let your agent do it:** download `2b-init.md` from the [latest release](https://github.com/michaelbarone/2b--second-brain/releases/latest), put it in the vault folder, start your agent there and tell it: *"Read 2b-init.md and follow it."* The agent downloads the latest release zip (with `gh` or `curl`) to a temporary folder, checks it, and unpacks it into the vault. A copy of `2b-init.md` you saved long ago still installs the newest release.
+   - **Do it by hand:** download `2b-framework.zip` from the [latest release](https://github.com/michaelbarone/2b--second-brain/releases/latest) and unzip it into the vault folder. You get a `_2b/` folder and four small pointer files. Start your agent there and tell it: *"Run Operation: init-vault."*
 
    Don't clone the repository into a vault: a git repository inside your vault's own repository causes problems. The release zip is the supported way in.
 3. **Answer the interview.** The agent asks about:

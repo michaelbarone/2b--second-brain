@@ -1,15 +1,15 @@
 {
-  "release": "5.0",
+  "release": "5.0.1",
   "core": "5.0",
   "files": {
-    "CHANGELOG.md": "3798730df8bbb4781b97fa5b5b25383921f332094b3ccfa6654550e7c763b064",
+    "CHANGELOG.md": "97fefd931afb214e1d45225cae4019a5b9374fee554b06c49074b9dbcff278de",
     "core/catalog.md": "2b1972ddcabac32e32471cb8d125795f62468065a135b5e15a892f26a39c6690",
     "core/kernel.md": "62495bb2fea883b8ab0d41dc3fb5ec278d43cdf89fd28039b7984dd3e63f4e3d",
     "core/lifecycle/add-use-case.md": "c7320c38b7a80c140418a5dc5644f24e9585e79bd76db456a2401b5f2b7f5ca0",
     "core/lifecycle/init-vault.md": "fa50fdfa3725403dfa758faaffbfad37c2ec008308ad1357cfc72dc4cd667b1d",
     "core/lifecycle/instructions-file.md": "d5407728263aed5621d61180b185b921ed6382d244b3e17dda8a6d6184fc97c0",
     "core/lifecycle/migrate.md": "2b7d0e3c9e653f575e14567fad4a9c9ee23bbddffd23fb6a32a9e1fbfc65497e",
-    "core/lifecycle/update-vault.md": "68ccf6c5989f90544bfa105b79d4a7259df251a2951c460de462f23a87766279",
+    "core/lifecycle/update-vault.md": "cc7f08352008c83866e485df6c7a47765fbc29140d8ae659bde850f09c3c9199",
     "core/ops/archive.md": "6f7588e72aa3dd182bc29cdda71879a42d7d8516b7f830c3a11b554bd814d851",
     "core/ops/check-watchlist.md": "c99346e9a5ef8a3d1e3c58bd23240eff90b79a202f51ef7073e8a71ed2c6edbe",
     "core/ops/config.md": "a2762f2aabd15114c02de7fe3e5cfef3ca9da3afc45cf0ad8e85508784e7874c",
