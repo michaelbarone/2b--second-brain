@@ -1,14 +1,16 @@
 # 2b — Second Brain
 
-An AI agent–run Obsidian second brain. You add sources, and your agent moves them through Raw → Inbox → Wiki → Outputs as cited, interlinked notes. One portable file, `2b-init.md`, sets up each new vault for its use case.
+An AI agent–run Obsidian second brain. You add sources, and your agent moves them through Raw → Inbox → Wiki → Outputs as cited, interlinked notes. The framework installs into each vault's `_2b/` folder, and the agent reads only the parts each task needs.
 
-*Written for `2b-init.md` Generator version 4.46.*
+*Written for framework release 5.0.*
 
 ## What it is
 
-`2b-init.md` is a generator, not a ruleset. You put it in an empty Obsidian vault and ask your AI agent to run it. The agent asks what the vault is for, then writes a tailored `2b-instructions.md` for that vault, creates the folders and starter pages, and adds small pointer files (`CLAUDE.md`, `AGENTS.md`, `.cursorrules`, `GEMINI.md`) so any agent tool finds the instructions later.
+The 2b framework is a set of instructions for an AI agent, installed into an Obsidian vault. You download the release, unpack it into an empty vault, and ask your agent to set it up. The agent asks what the vault is for, writes a short `2b-instructions.md` for that vault, creates the folders and starter pages, and adds small pointer files (`CLAUDE.md`, `AGENTS.md`, `.cursorrules`, `GEMINI.md`) so any agent tool finds the instructions later.
 
-After that you choose the sources and ask the questions. The agent summarizes, cross-references, keeps the wiki consistent, and tracks work, and it cites a source for every claim. Anything it can't back with a source is marked `unverified`, and speculation stays in one folder set aside for it.
+`2b-instructions.md` stays small (about 15–20 KB) because it holds only what every session needs: the core rules, a list of the modules you enabled with when to use each, and your vault's own settings. The detailed steps for each operation and module live in `_2b/framework/`, and the agent opens a file only when the task in front of it calls for it.
+
+After setup you choose the sources and ask the questions. The agent summarizes, cross-references, keeps the wiki consistent, and tracks work, and it cites a source for every claim. Anything it can't back with a source is marked `unverified`, and speculation stays in one folder set aside for it.
 
 The design suits vaults of hundreds of pages, not millions. At that size the agent can read the whole index and follow links directly.
 
@@ -16,41 +18,48 @@ The design suits vaults of hundreds of pages, not millions. At that size the age
 
 - [Obsidian](https://obsidian.md)
 - An AI agent that can read and write files in your vault folder, such as Claude Code, Codex, Cursor or Gemini CLI.
+- For the agent to download the framework itself: `curl` (built into current Windows, macOS and Linux) or the GitHub CLI `gh`. Without either, download the release zip by hand.
 - Optional but recommended: [git](https://git-scm.com), so you can see and undo what the agent changes. Setup checks for it and offers to set up a repo.
 - Optional, if you'll ingest YouTube videos: Python, so the agent can fetch transcripts with the `youtube-transcript-api` library (see Recommended tooling).
 
 ## Get started
 
 1. **Create an empty folder** for the new vault and open it in Obsidian as a vault.
-2. **Download `2b-init.md`** from the [latest release](https://github.com/michaelbarone/2b--second-brain/releases/latest) (or the repo root) and put it in the vault's root folder.
-3. **Start your agent in that folder** and tell it:
+2. **Get the framework**, either way:
+   - **Let your agent do it:** download `2b-init.md` from the [latest release](https://github.com/michaelbarone/2b--second-brain/releases/latest), put it in the vault folder, start your agent there and tell it: *"Read 2b-init.md and follow it."* The agent downloads the release zip (with `gh` or `curl`) to a temporary folder, checks it, and unpacks it into the vault.
+   - **Do it by hand:** download `2b-framework-v<version>.zip` from the [latest release](https://github.com/michaelbarone/2b--second-brain/releases/latest) and unzip it into the vault folder. You get a `_2b/` folder and four small pointer files. Start your agent there and tell it: *"Run Operation: init-vault."*
 
-   > Read 2b-init.md in full, then run Operation: init-vault against it.
-
-4. **Answer the interview.** The agent asks about:
+   Don't clone the repository into a vault: a git repository inside your vault's own repository causes problems. The release zip is the supported way in.
+3. **Answer the interview.** The agent asks about:
    - **Purpose:** what the vault is for, in your own words.
    - **Modules:** name a recipe (see below) or describe your goal and let the agent suggest one. You confirm the list before anything is built.
    - **Naming:** whether `Outputs/` should have a more specific name, such as `Playbooks/` or `Findings/`. The name is saved in your vault's settings, so later updates and new modules use it too. It can't be changed after setup.
    - **Tone:** how the agent should write.
    - **Digest topics:** only if you want web news scans.
-5. **Install the recommended plugins.** The agent lists which are missing. It can't install plugins itself; do that in Obsidian under Settings → Community plugins → Browse. Everything still works without them, just with fewer features. It also checks for the YouTube transcript library and offers to install it, only if you say yes.
-6. **Set up version control.** If the vault isn't a git repo yet, the agent recommends one and offers to create it: `git init`, a `.gitignore` for Obsidian's per-device files, and a first commit. It also gives you the commands to do it yourself, in two copy-and-run sections filled in for your vault: setting up git on your computer (once), and creating this vault's repo, optionally on GitHub. It asks whether a GitHub repo should be public or private. Private is recommended, since a vault usually holds personal notes. You see the commands before anything runs, and again in the setup report, marked done or still to run. A GitHub repo is only created when you say yes to that specific question, and the report states whether one was created, public or private, and its name, which matches the vault folder. The Obsidian Git plugin can commit and push automatically. If the repo has a remote, the agent checks for changes made on your other computers at the start of each session (fetching at most once a day by default) and offers to pull them before it starts work. It never pulls, pushes or commits without your yes. Change how often it fetches with `Operation: config git-check-interval <6 hours | 2 days | off>`.
+4. **Install the recommended plugins.** The agent lists which are missing. It can't install plugins itself; do that in Obsidian under Settings → Community plugins → Browse. Everything still works without them, just with fewer features. It also checks for the YouTube transcript library and offers to install it, only if you say yes.
+5. **Set up version control.** If the vault isn't a git repo yet, the agent recommends one and offers to create it: `git init`, a `.gitignore` for Obsidian's per-device files, and a first commit. It also gives you the commands to do it yourself, in two copy-and-run sections filled in for your vault: setting up git on your computer (once), and creating this vault's repo, optionally on GitHub. It asks whether a GitHub repo should be public or private. Private is recommended, since a vault usually holds personal notes. You see the commands before anything runs, and again in the setup report, marked done or still to run. A GitHub repo is only created when you say yes to that specific question, and the report states whether one was created, public or private, and its name, which matches the vault folder. The Obsidian Git plugin can commit and push automatically. If the repo has a remote, the agent checks for changes made on your other computers at the start of each session (fetching at most once a day by default) and offers to pull them before it starts work. It never pulls, pushes or commits without your yes. Change how often it fetches with `Operation: config git-check-interval <6 hours | 2 days | off>`.
 
-Keep `2b-init.md` in the vault root after setup. It's the reference copy that updates and new modules are read from. It is never the vault's active ruleset.
+`_2b/` holds the installed framework (`_2b/framework/`), what the agent has learned about how you like things done (`_2b/memory/`), and a record of what's installed (`_2b/lock.json`). It's hidden from Obsidian's search and graph by the standard settings, but it's an ordinary folder, so every sync method copies it (Obsidian Sync skips folders starting with a dot, which is why it isn't `.2b/`). Commit it with the rest of the vault if you use git. You can delete `2b-init.md` after setup; setup offers to.
 
 ## Update an existing vault
 
 Tell your agent: `Run Operation: check-for-updates`.
 
-It checks this repo's latest release against your vault's `2b-init.md`. If a newer version is out, it shows what changed and asks before downloading it. It then offers to run `update-vault` to apply the changes to your vault.
+It compares your vault's installed release with the latest one. If a newer release is out, it shows what changed and asks before doing anything. On your yes it downloads the release zip to a temporary folder, checks every file against the release's manifest, and replaces `_2b/framework/` as a whole. It then rebuilds the framework parts of `2b-instructions.md` (the parts between `2b:begin` and `2b:end` markers) and leaves everything else as it was: your purpose, tone, settings, extensions and memory.
 
-To update by hand instead, download `2b-init.md` from the [latest release](https://github.com/michaelbarone/2b--second-brain/releases/latest), replace the copy in your vault root, and tell your agent `Run Operation: update-vault`.
+If anyone edited a framework file directly, the update finds it (each file's checksum is recorded at install) and asks whether to keep that change as an extension or a memory before replacing the file. It also adds any modules an updated module now depends on, asks how to handle content affected by the change, offers any new standard settings, checks your extensions and memories against what changed, and suggests related modules. It never overwrites anything silently.
 
-`update-vault` compares versions and skips anything unchanged. For each changed section it works out what the new version changed since the version your vault was built from, and applies only that, so what you chose at setup (purpose, tone, the output folder's name) and the modules' additions stay as they are. It shows you the change and the result and asks before applying it; where your vault and the update changed the same passage, it shows both and asks. It also adds any modules an updated module now depends on, asks how to handle content affected by the change, and suggests related modules you might want. It never overwrites anything silently.
+Your own additions to the rules belong in the `## Vault extensions (local)` section of `2b-instructions.md`, one dated line each, tagged with what it extends (e.g. `[module: travel-planning]`). Updates never change that section. If some of your additions would suit any vault, the update offers to write them up as a proposal for you to send to this repo.
 
-Your own additions to the rules belong in the `## Vault extensions (local)` section of your vault's `2b-instructions.md`. `update-vault` leaves that section as it is. When an update changes something one of your additions also covers, it shows both and asks whether to keep, drop or rewrite yours. If some of your additions would suit any vault, it offers to write them up as a proposal in `Inbox/` for you to send to this repo.
+To add a module later, run `Operation: add-use-case`. Every module is already installed, so this just enables it and creates its folders. `Operation: remove-use-case` disables one and leaves its pages where they are.
 
-To add a module later, run `Operation: add-use-case`.
+### Moving a vault from 4.x
+
+A vault built from the old single-file `2b-init.md` (4.x) moves to 5.0 once. Run `Operation: check-for-updates` as usual: it downloads the 5.0 `2b-init.md`, which tells the agent to migrate instead of running the old update. The agent installs `_2b/framework/`, compares your old `2b-instructions.md` with the release it was built from to find your own changes, and asks you about each one: keep it as an extension, keep it as a memory, or drop it because the new version covers it. Then it writes the new, much smaller `2b-instructions.md`. Commit or back up the vault first; the agent offers to.
+
+## Vault memory
+
+The agent keeps what it learns about how you want things done in `_2b/memory/`, one short note per memory: a preference ("summaries for this channel skip the sponsor segment"), a correction, a fact about this vault (which transcript tool you use), or a procedure that worked. It saves one when you say "remember this", and offers to when you correct it. Memory lives in the vault, so every agent tool and every computer sees it, unlike an agent's own built-in memory. `Operation: memory` lists, shows or forgets memories, since the folder is hidden from Obsidian's search. A memory can change how the agent does things by default; it can never loosen a core rule.
 
 ## How a vault is organized
 
@@ -68,6 +77,7 @@ Every vault has these folders. Modules add their own on top.
 | `Ecosystem.md` | Tools, subscriptions and integrations the vault uses |
 | `Dashboard.md` | Optional overview page, built with `Operation: dashboard` |
 | `Archived/` | Finished topics moved out of the way, restorable |
+| `_2b/` | The installed framework, the vault's memory and its install record. Hidden from Obsidian's search and graph |
 
 Other conventions:
 - Pages link to each other by name.
@@ -85,17 +95,19 @@ Tell your agent `Run Operation: <name>`. `Operation: help` lists what's availabl
 
 | Operation | What it does |
 |---|---|
-| `init-vault` | Run once in a new vault to set it up |
-| `check-for-updates` | Download a newer `2b-init.md` release, then offer `update-vault` |
-| `update-vault` | Pull in changes from a newer `2b-init.md` |
-| `add-use-case` | Add a module to an existing vault |
+| `init-vault` | Run once in a new vault to set it up (also repairs a missing or mismatched `_2b/framework/`) |
+| `check-for-updates` | Check for a newer release and, on your yes, install it |
+| `update-vault` | Install a release (from `check-for-updates`, or a zip you downloaded) |
+| `add-use-case` | Enable a module in an existing vault |
+| `remove-use-case` | Disable a module; its pages stay |
 
 **Everyday use**
 
 | Operation | What it does |
 |---|---|
 | `help [module or recipe]` | Module and recipe menu, or the operations available in this vault |
-| `config [key] [value]` | Review or change vault-wide settings: citation rigor, and how often to check the git remote for changes. Also shows the output folder's name, which is fixed at setup |
+| `config [key] [value]` | Review or change vault-wide settings: citation rigor, digest topics, and how often to check the git remote for changes. Also shows the output folder's name, which is fixed at setup |
+| `memory [list \| show \| forget]` | Review or correct what the agent has remembered about this vault |
 | `ingest <url or file>` | Add a source: saved to Raw, summarized, then linked into the wiki |
 | `query <question>` | Answer from the wiki, and save the answer if it's new synthesis |
 | `lint` | Check the wiki for broken links, missing tags and other problems |
@@ -143,7 +155,7 @@ Most vaults use one or two. Research and Projections are **base modules**: you n
 | Competitive Intelligence | Tracking how competitors, products or markets change over time | `research-competitor` |
 | Product Discovery / Decision-Making | Deciding what to build, from evidence | `score-idea` |
 | Product Feasibility | Time-boxed investigations of whether something can be built | `run-spike` |
-| Product Requirements | Turning a decision to build into versioned requirements documents (PRDs), broken into epics and tasks a coding agent can work from, and checked again when new research or decisions arrive. Each project gets its own folder; its epics can serve several of its PRDs and stay linked across minor changes. Software and product first; a physical project can opt in with simple checklist tasks | `create-prd`, `update-prd`, `plan-epics`, `audit-prd` |
+| Product Requirements | Turning a decision to build into versioned requirements documents (PRDs), broken into epics and tasks a coding agent can work from, and checked again when new research or decisions arrive. Each task tells the coding agent to report evidence for every acceptance check and stop at `built`; the vault agent then reviews the work against the task and the PRD and shows you its findings, and you approve marking it `done`. Each project gets its own folder; its epics can serve several of its PRDs and stay linked across minor changes. Software and product first; a physical project can opt in with simple checklist tasks | `create-prd`, `update-prd`, `plan-epics`, `review-task`, `audit-prd` |
 | Opportunity Cost / Options Comparison | Comparing options, including what each choice rules out | `compare-options` |
 | Due Diligence | Checking a business, investment or acquisition before a go/no-go decision | `raise-issue`, `resolve-issue`, `build-model` |
 | Investment Strategy | Building, testing and grading your own investing rules for stocks, ETFs, crypto and, optionally, options. Ideas from sources are staged as numbered candidates before they become rules, and strategies are organized by holding period and long or short | `set-profile`, `build-policy`, `import-holdings`, `check-portfolio`, `define-rule`, `add-indicator`, `ingest-backtest`, `import-trades`, `grade-rule`, `review-rules`, `build-rulebook` |
@@ -195,8 +207,10 @@ Modules may recommend more, for example PDF++ and a web clipper for research mod
 
 - **Ingest regularly.** The wiki only grows if sources move out of `Inbox/`.
 - **Use more than one vault** if you have unrelated purposes, such as a personal knowledge base and a work vault. Each vault has its own instructions, so an agent only reads the one you point it at.
+- **Tell the agent what to remember.** "Remember that I want…" saves a vault memory that every agent and computer will see. `Operation: memory` shows what's saved.
 - **Check the Projects board.** Anything waiting on a decision gets a card there, so nothing is lost in `Inbox/`.
 - **Keep small projects small.** A project can be just a goal and a checklist. Add dependencies, phases or a budget only when the work needs them. Park a project on purpose with a resume date (`status: paused`) so reviews don't nag about it.
+- **"Nothing found" means "nothing found in what was checked."** Before the agent reports that a web search came up empty, it tries several different queries (more when "nothing" is itself the answer, such as checking whether something has been done before), opens the most promising results, and then lists what it searched and what it couldn't reach. It stops when it finds the answer or when new queries stop turning up anything new, and it asks before going past its limit. If you know a page it missed, give it the link. It will use the page and say which search would have caught it.
 - **Research what's local.** Permits, local rules, prices, deposit norms and weather depend on where you are. The agent lists them as research steps for your project instead of guessing.
 - **Daily shows and newsletters date quickly.** For a source you follow issue by issue, each summary keeps the dated view ("as of" a date) apart from the methods that last. A newer view replaces an older one without deleting it.
 - **Working on more than one computer?** Put the vault on a git remote. The agent then tells you when another computer has pushed changes this one doesn't have, and offers to pull them before editing, so you don't end up with conflicting copies.

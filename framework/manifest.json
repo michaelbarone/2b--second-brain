@@ -1,0 +1,264 @@
+{
+  "release": "5.0",
+  "core": "5.0",
+  "files": {
+    "CHANGELOG.md": "3798730df8bbb4781b97fa5b5b25383921f332094b3ccfa6654550e7c763b064",
+    "core/catalog.md": "2b1972ddcabac32e32471cb8d125795f62468065a135b5e15a892f26a39c6690",
+    "core/kernel.md": "62495bb2fea883b8ab0d41dc3fb5ec278d43cdf89fd28039b7984dd3e63f4e3d",
+    "core/lifecycle/add-use-case.md": "c7320c38b7a80c140418a5dc5644f24e9585e79bd76db456a2401b5f2b7f5ca0",
+    "core/lifecycle/init-vault.md": "fa50fdfa3725403dfa758faaffbfad37c2ec008308ad1357cfc72dc4cd667b1d",
+    "core/lifecycle/instructions-file.md": "d5407728263aed5621d61180b185b921ed6382d244b3e17dda8a6d6184fc97c0",
+    "core/lifecycle/migrate.md": "2b7d0e3c9e653f575e14567fad4a9c9ee23bbddffd23fb6a32a9e1fbfc65497e",
+    "core/lifecycle/update-vault.md": "68ccf6c5989f90544bfa105b79d4a7259df251a2951c460de462f23a87766279",
+    "core/ops/archive.md": "6f7588e72aa3dd182bc29cdda71879a42d7d8516b7f830c3a11b554bd814d851",
+    "core/ops/check-watchlist.md": "c99346e9a5ef8a3d1e3c58bd23240eff90b79a202f51ef7073e8a71ed2c6edbe",
+    "core/ops/config.md": "a2762f2aabd15114c02de7fe3e5cfef3ca9da3afc45cf0ad8e85508784e7874c",
+    "core/ops/contradiction-handling.md": "541f242500f28762af2b2c6cc69c8c70acba7308f84f29e8337ed4a2b325e296",
+    "core/ops/daily.md": "fa804e5e931a7f0f590ae55aa0f48bc322a32224f5245a62452089a4ad4c5384",
+    "core/ops/dashboard.md": "51eb79791098d51ff694e431ef9c38309abd0c73ed05c11ce5b2871e3e055951",
+    "core/ops/digest.md": "2a9c94920d8b8ebe1ee1f9e9f521be938b483af32e80060e1a2f1aebdbf0f94f",
+    "core/ops/draft.md": "044a2adee554be0a2059a44e4521ab8c505cb416ea4800a9c48b5f7b570287c2",
+    "core/ops/find-open-questions.md": "d37a97fffea86c9ceb870a900e58d51d765afc6c8d4d879cf867bc2613bfed22",
+    "core/ops/help.md": "b7fbe734738fc3e0f6c8b9c7e1575801b5aaf44a0c68c78a26426a750ea882ab",
+    "core/ops/ingest.md": "477af4dab327af979a73b0de77adf738db684612f44779ad5572ec4a5026c1e0",
+    "core/ops/lint.md": "17c9b1b3cced0792a32a770a46b62f7bb32a989d12ff533ba997f0d5140e7df7",
+    "core/ops/memory.md": "7fff7eaf34d946db55bdea755900d4641645319e2b340a92a2783638c45ded79",
+    "core/ops/projects.md": "239119ad75182ea9434194e3a71fe8c831206cf57f33bb64c7c6a766fac23fa0",
+    "core/ops/query.md": "360c358049879d89f8f55ccc93f59031db9542d3a1f8a9ca5f98d163751f0826",
+    "core/ops/remote-sync-check.md": "cab7d318041090627c116fcca348bff853adba942fe113ebc98168432d60b5fa",
+    "core/ops/review.md": "e8e1339801bde595f94905e053e78bb355a351bf2ce34905de2a88e3f067c01e",
+    "core/ops/standard-files.md": "76a2f60c605d473faff0b379f7946fd956e24cbda86ffe1e8a80ce6b84062628",
+    "core/ops/tooling.md": "a5965497677b7c51185efb1b01e2dc9e9bd5a38c9f0a1a78e44f0ba721b1fd35",
+    "core/ops/web-search.md": "7faedeb86cb1ac5accc18dbc799bba2cadb0ac329b639eb2483d31278bfe1106",
+    "modules/academic-paper/module.md": "6afa74475df1c741e4ea809deb626f1155bc23e7ba1b1872f8cac5ddf811c423",
+    "modules/competitive-intelligence/module.md": "586b89b3c62cb39c854bda402d411eec02a62e31be9cb89bf7b04b0a3c71cf17",
+    "modules/content-production/module.md": "58d22ab1a55e7a98ced72ad3fd6436d2b44c2b21c7b30548c43877d6daf91f07",
+    "modules/due-diligence/module.md": "952dbf5a4edbaff7599860ab9985732e727691b714cce4b910ca2aa8cb63c3f8",
+    "modules/general-wiki/module.md": "cae32bde8f5371ee0ee5a81883ba15cff4eb5a958395b0c7a67f871c77ec3bd5",
+    "modules/investment-strategy/module.md": "f276c4b5397f0082a72d728df0f6aa214a92f9d4c8f772fa1fcf91a4dc70fa70",
+    "modules/investment-strategy/ops/add-indicator.md": "8e8632614f94f6cc886a5eb0176526cd76f9d0f3377c8693773dc52fa902cf12",
+    "modules/investment-strategy/ops/build-policy.md": "af3ca5644900e09464f795473c58c50639afe688e79dc23bc2e1f711ebbbca2e",
+    "modules/investment-strategy/ops/build-rulebook.md": "f1d03efe8c9255bf1f5083b6378caa06018993cfd11b85d28cb0eb5de3b084b2",
+    "modules/investment-strategy/ops/check-portfolio.md": "57ab626cb145f6f8bffd980b7510558d3583c3591aafa1564c62c5a8c9a3afbc",
+    "modules/investment-strategy/ops/define-rule.md": "5872bfa43b4adc9d8f422e4e5fd752188b874b7a579a4fd857a9ae11b973da72",
+    "modules/investment-strategy/ops/grade-rule.md": "4bd6536e7aa93bd5b959fe9d04649fa0cca873103f7f07fc0db179621ff67b3b",
+    "modules/investment-strategy/ops/import-holdings.md": "fa26f6dcdafbf2def668469c44c9722b496a4f40fdceb45b1765c6cee679aaa0",
+    "modules/investment-strategy/ops/import-trades.md": "b4e56235a0c2dbfc3b1de20cfcc8ace075c52422d4394f9b611c4853c35275ba",
+    "modules/investment-strategy/ops/ingest-backtest.md": "35835416cd96c1fe504e9c0d012b4085e205b4994f03ffffdbcceb5386167016",
+    "modules/investment-strategy/ops/review-rules.md": "c0b6cbf4f6f2e84877eb144d137450c8ae14d4112ada46b82426f81bf346d3e0",
+    "modules/investment-strategy/ops/set-profile.md": "30cff17d987b9205dcddc4a8cc37821e09cf61f8811c3f2a8bc91db0a6bd7071",
+    "modules/investment-strategy/portfolio.md": "0d9ae61e0242f0b359c22b38d25b2e824f919cceebba2cdb04fe7fa992c7eeb1",
+    "modules/investment-strategy/templates.md": "6cb62681bce22ed1cd7eada6d4d920155bf3cdfb90da831aeafb66e7e3d2def6",
+    "modules/meeting-transcript-ingestion/module.md": "530d61935b702bdf7269d36e8bf6a91ffaea1c8f10fdd980eb8c812cc5f2e870",
+    "modules/opportunity-cost-options-comparison/module.md": "d8b3a1a61df9c05dea27d85d0c4956567064dfdea04ae2ac5fd0812984b69e86",
+    "modules/personal-crm-relationships/module.md": "7794ab403f541771adead510fb8b6fab7121bf0583a95edfcf67dc8c7732d0b2",
+    "modules/physical-projects/hooks/projects.md": "db8a1465bfd77f6a86c05a7f436991063c179bee4ab1606399640bc31b22f776",
+    "modules/physical-projects/module.md": "3a3a69bb65bfe59a1486b025c12b83de5d0069e5252b1af717cbe443fb90f90b",
+    "modules/physical-projects/ops/add-bid.md": "49e3474184c55d2bab770d462d534dbfd30e6bdf2d50fb4348441df5f86c202e",
+    "modules/physical-projects/ops/add-property.md": "a61755ba2d781a0c4e343d90b264ee0ef573bad2cdc457a51b71a097f50fe178",
+    "modules/physical-projects/ops/check-local.md": "444e0ee10f11470217630af3be6188e87ff10d6be1ed1b83c5c478a43e9d5371",
+    "modules/physical-projects/ops/compare-bids.md": "cb21cf06368923eb4f62960308c6b92dc9792dfd832fd2d0a4eb646a64da37f4",
+    "modules/physical-projects/ops/redate.md": "42bae9edaa5fe28bef1748e1cec60fb470373fd5eaab95ff088c74f6ac834a8d",
+    "modules/physical-projects/ops/weigh-options.md": "3d26159d17c22c80f76e51e53dd78de41ff2051deba325ecb9be0c5fc6ffbd5e",
+    "modules/physical-projects/profiles.md": "7801505af006e1d7e4a931811c2e4102916a9774d42f3d0faa0395f41fc7475f",
+    "modules/product-discovery-decision-making/module.md": "4a8eb92d57c526e2c22010665b50d2a9aa188266e3756c765e83aa9462f78649",
+    "modules/product-feasibility/module.md": "3b7a863cb3584d9dc7aa719cfaefd5e71a405b33a8cc40feca05e6b3a9fbb4d2",
+    "modules/product-requirements/module.md": "44e3520d8bc00528831cc531aea8fff6e84188e13ec6ec1f328428c252857aaa",
+    "modules/product-requirements/ops/audit-prd.md": "19a5aff50f153628f1a014da1aed8797eac89f14a4af8b2cf6c0ce91d387fd74",
+    "modules/product-requirements/ops/create-prd.md": "3cb2527f0399cec6c39645ede32713000e2717210b7dda44071908b88075ca14",
+    "modules/product-requirements/ops/plan-epics.md": "bc6d1a99ed36275fe571e800d944a2db2ceaa686a1d8806246c252c5b7d67a5c",
+    "modules/product-requirements/ops/review-task.md": "85cae07795f916f01ddad83897fd968e3de05525a34e3812638a30b573aa8358",
+    "modules/product-requirements/ops/update-prd.md": "e6475bcecf1f266e527f82795a6ebe387999d3d66c755644bc78ca5aafc53a1d",
+    "modules/product-requirements/templates.md": "7940d72cedf9711c21b1e4dd24832d2eec75927bd8294153117dc9bcd65dac72",
+    "modules/projections/module.md": "e8dbf9b7f30232de0b3136fd655db5398047f0f9d09ed6b659d6a2812e1c748d",
+    "modules/projections/ops/audit-projection.md": "9931b85347589cd39008e3bf49f664e9c1520747ff77f478771607eed30abc18",
+    "modules/projections/ops/build-projection.md": "aa346897a20df7206c44a56f8b12b3d2a33961b083eafa670e530d881d401d24",
+    "modules/projections/ops/update-projection.md": "eaccd5467188621089f4efb53f16024b3acd9f3eadbe17e84cce9b07d6a5bf97",
+    "modules/projections/templates.md": "4bc06ca631890540a03375f6e886b72b7cd7325e09392c1513311b43f0c43ec4",
+    "modules/research/module.md": "2cd046cc94d982426b60ede1de3401919142daf1df11923ef9cff81bfa831172",
+    "modules/stand-up-comedy/module.md": "a192fbe26e6eb2ed68b50f43936d6775e92f29ba0bff8e885ffaf9f144820f20",
+    "modules/stand-up-comedy/ops/build-set.md": "5686ab0951af12d68cf70d69f198c2033f1ae6df7a666472143ee6ac41026fc1",
+    "modules/stand-up-comedy/ops/check-prior-use.md": "98ae3e0f9d537023771552f0ef921def0d4d94865a70116d7e4c4b5702bc19cb",
+    "modules/stand-up-comedy/ops/develop-bit.md": "a25a9519c277c40e35680e90011249563e39762fb3951054ba8fb4878cdfb699",
+    "modules/stand-up-comedy/ops/feedback-bit.md": "01205003d964b8cccc754fba1b7bef00a1a909886d18fdc79e2ba41d45608f48",
+    "modules/stand-up-comedy/ops/log-set.md": "ee83212bfd2baa95e243dc01515292763f6ada8c5f465a2252071b8bd289ba4d",
+    "modules/stand-up-comedy/ops/research-bit.md": "baad7185ea1e54b93a0c628833aeab066d72402a2e7dc3998ce9d2e161a34bda",
+    "modules/stand-up-comedy/ops/review-burn.md": "7adf117eead2eb68769f6051b3e2f122fe53ca71ba65b3c63dad7b671fc66fe8",
+    "modules/stand-up-comedy/ops/review-material.md": "7fa9f6701e9d6e2ebfe9eaa4931e715f1dfbcf4511a8fd5097863e18ebb97a4c",
+    "modules/stand-up-comedy/templates.md": "38e7b02eb1ad305dc62be309c22ceaa0717626e611375a0a807b1cfd647aa248",
+    "modules/team-org-knowledge-base/module.md": "64f55137855a6ebde761c5ce8c09212723e49b6522ba5d25dea4fe0beeccdb4a",
+    "modules/travel-planning/module.md": "178ecaccd9ce328ddd796fa7e2ad9411390b567e7355649dcdf8058310cb9aed",
+    "modules/travel-planning/ops/add-booking.md": "5f69ca701b84cc57795898a0bc17c198f26c6c6cb5e9e5c066e2e4fd6f229913",
+    "modules/travel-planning/ops/add-expense.md": "b921e1de0b80609d09c116aefdf39a4ae03932c5a4bdf9125412fce6b9d43577",
+    "modules/travel-planning/ops/build-itinerary.md": "a10658d1c66391bd55b6e95899a5a536392110d9bbe28b5a5aa4d1926b6327a5",
+    "modules/travel-planning/ops/check-trip.md": "93b5e41281ae13052a45fa86fc1b94b8719b4b9b4089e9c7369acec0b8f7eb7e",
+    "modules/travel-planning/ops/choose.md": "c3e9319801874f8d9aa9a8f594c7c8d38a41f02368fa2d76a9ab77d1ba46235b",
+    "modules/travel-planning/ops/find-routes.md": "a4598151235cb21e960f9187e4580934a9d67bcd16165d66020e41b68361589b",
+    "modules/travel-planning/ops/log-trip.md": "ad9ee8dc66bc1bf796b694131fa95e415cdbb4e0886e841602484a93a57cdf34",
+    "modules/travel-planning/ops/pack.md": "c184c0220a82c993fe8f08e8dc309f9df5d7e6d33594ec5f64bc191b155bea86",
+    "modules/travel-planning/ops/plan-trip.md": "4ffcd8583d2ef745d3d82ad710cca6b840ccb2d7b998c8424f3394351cf84368",
+    "modules/travel-planning/ops/scout.md": "0b482a16859582f8b09e8957bbcca2aca2f7d1a2172ad78b3683a7a6f9fde3cd",
+    "modules/travel-planning/ops/trip-brief.md": "8d8f95c9f295053f423601d887941724e8262931e04e2c51453075a2f895de2d",
+    "modules/vault-publishing/module.md": "a1acda3f4f76b1d07d3c307c06a322ad92fbc155c34eae829d4abba553283ea7",
+    "modules/vault-publishing/ops/publish.md": "54ba188c55a8c84f55211c95e285ec9ddb3dd8fde2838ab40e4c86328f05b2f5",
+    "standard-files/app.json": "29f786f90df9449524fcacdd66defa2ecb7635d201526b7055320c5fb86fe0db",
+    "standard-files/graph.json": "f17851fd2235140ffe271de57b5fb3d85c21a77ccfb2b3d5675600f92c93dbba"
+  },
+  "modules": {
+    "academic-paper": {
+      "title": "Academic Paper",
+      "version": "2.0",
+      "kind": "flavor",
+      "requires": [
+        "research"
+      ],
+      "citation-rigor": "strict"
+    },
+    "competitive-intelligence": {
+      "title": "Competitive Intelligence",
+      "version": "4.0",
+      "kind": "flavor",
+      "requires": [
+        "research"
+      ],
+      "citation-rigor": "standard"
+    },
+    "content-production": {
+      "title": "Content Production",
+      "version": "4.0",
+      "kind": "standalone",
+      "requires": []
+    },
+    "due-diligence": {
+      "title": "Due Diligence",
+      "version": "4.1",
+      "kind": "flavor",
+      "requires": [
+        "research",
+        "projections"
+      ],
+      "citation-rigor": "standard"
+    },
+    "general-wiki": {
+      "title": "General Wiki",
+      "version": "2.0",
+      "kind": "standalone",
+      "requires": []
+    },
+    "investment-strategy": {
+      "title": "Investment Strategy",
+      "version": "6.0",
+      "kind": "flavor",
+      "requires": [
+        "research"
+      ],
+      "citation-rigor": "standard"
+    },
+    "meeting-transcript-ingestion": {
+      "title": "Meeting Transcript Ingestion",
+      "version": "2.0",
+      "kind": "standalone",
+      "requires": []
+    },
+    "opportunity-cost-options-comparison": {
+      "title": "Opportunity Cost / Options Comparison",
+      "version": "4.1",
+      "kind": "flavor",
+      "requires": [
+        "research",
+        "projections"
+      ],
+      "citation-rigor": "standard"
+    },
+    "personal-crm-relationships": {
+      "title": "Personal CRM / Relationships",
+      "version": "3.0",
+      "kind": "standalone",
+      "requires": []
+    },
+    "physical-projects": {
+      "title": "Physical Projects",
+      "version": "1.0",
+      "kind": "standalone",
+      "requires": []
+    },
+    "product-discovery-decision-making": {
+      "title": "Product Discovery / Decision-Making",
+      "version": "3.0",
+      "kind": "flavor",
+      "requires": [
+        "research",
+        "projections"
+      ],
+      "citation-rigor": "standard"
+    },
+    "product-feasibility": {
+      "title": "Product Feasibility",
+      "version": "3.0",
+      "kind": "flavor",
+      "requires": [
+        "research"
+      ],
+      "citation-rigor": "standard"
+    },
+    "product-requirements": {
+      "title": "Product Requirements",
+      "version": "2.0",
+      "kind": "flavor",
+      "requires": [
+        "research"
+      ],
+      "citation-rigor": "standard"
+    },
+    "projections": {
+      "title": "Projections",
+      "version": "3.0",
+      "kind": "base",
+      "requires": [
+        "research"
+      ]
+    },
+    "research": {
+      "title": "Research",
+      "version": "2.0",
+      "kind": "base",
+      "requires": []
+    },
+    "stand-up-comedy": {
+      "title": "Stand-up Comedy",
+      "version": "5.0",
+      "kind": "standalone",
+      "requires": []
+    },
+    "team-org-knowledge-base": {
+      "title": "Team / Org Knowledge Base",
+      "version": "4.0",
+      "kind": "standalone",
+      "requires": []
+    },
+    "travel-planning": {
+      "title": "Travel Planning",
+      "version": "3.0",
+      "kind": "standalone",
+      "requires": []
+    },
+    "vault-publishing": {
+      "title": "Vault Publishing",
+      "version": "1.0",
+      "kind": "standalone",
+      "requires": []
+    }
+  },
+  "standard-files": {
+    "app.json": {
+      "target": ".obsidian/app.json",
+      "version": "1.3",
+      "apply": "keys"
+    },
+    "graph.json": {
+      "target": ".obsidian/graph.json",
+      "version": "1.3",
+      "apply": "color-groups"
+    }
+  }
+}

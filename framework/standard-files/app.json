@@ -1,0 +1,22 @@
+{
+  "showLineNumber": true,
+  "showUnsupportedFiles": true,
+  "attachmentFolderPath": "Assets",
+  "newFileLocation": "folder",
+  "newFileFolderPath": "Inbox",
+  "useMarkdownLinks": false,
+  "newLinkFormat": "shortest",
+  "alwaysUpdateLinks": true,
+  "userIgnoreFilters": [
+    "Wiki/Index.md",
+    "Wiki/Log.md",
+    "/_Template\\.md$/",
+    "2b-init.md",
+    "CLAUDE.md",
+    "AGENTS.md",
+    "GEMINI.md",
+    "Archived/",
+    "Published/",
+    "_2b/"
+  ]
+}
