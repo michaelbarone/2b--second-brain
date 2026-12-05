@@ -39,7 +39,7 @@ A local change that loosened a framework boundary can't be kept as either: say s
 
 ## 5. Write the new layout
 
-1. Write the new `2b-instructions.md` per `instructions-file.md`: header (the new release, the vault's modules), `## Purpose`, kernel and module-index regions, `## Vault config` (kept as it was, plus `digest-topics` if the vault had them), `## Vault extensions (local)` (the old lines plus the new ones from step 4, each tagged), `## Vault memory` (index lines for the memories created), `## Style`.
+1. Write the new `2b-instructions.md` per `instructions-file.md`: header (the new release, the vault's modules), `## Purpose`, kernel and module-index regions, `## Vault config` (kept as it was, plus `digest-topics` if the vault had them, plus each enabled module's setup answers: infer each from the vault's existing content where it shows one, such as pages in `Interactions/`, confirm it with the user, and ask the rest as `init-vault`'s Interview step 6 does), `## Vault extensions (local)` (the old lines plus the new ones from step 4, each tagged), `## Vault memory` (index lines for the memories created), `## Style`.
 2. Write `_2b/lock.json`: release, enabled modules and versions, files from the manifest, standard-file decisions carried over from `## Generator versions`, and a `history` entry noting the migration from the old generator version.
 3. Create `_2b/memory/` (with `.gitkeep`) and the memory files.
 4. Rewrite the agent stub files.

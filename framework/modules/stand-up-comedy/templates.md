@@ -9,11 +9,25 @@ load-before: creating any Stand-up Comedy page, or scaffolding the module
 
 Part of Stand-up Comedy: read `modules/stand-up-comedy/module.md` first.
 
+## Scaffolded pages
+
+Written when the module is enabled, with empty dates in `_Template.md` files:
+
+- `Comedy/Premises/_Template.md`
+- `Comedy/Bits/_Template.md`
+- `Comedy/Sets/_Template.md`
+- `Comedy/Performances/_Template.md`
+- `Comedy/Releases/_Template.md`
+- `Comedy/Comedy Board.md`
+- `Comedy/Comedy Library.base`
+
 - **Page templates:** scaffolded as `Comedy/Premises/_Template.md`, `Comedy/Bits/_Template.md`, `Comedy/Sets/_Template.md`, `Comedy/Performances/_Template.md`, `Comedy/Releases/_Template.md`.
   - **Bit page:**
     ```
     ---
     type: bit
+    created:
+    updated:
     status: drafting
     premise: "[[<Premise>]]"
     themes: []
@@ -31,7 +45,8 @@ Part of Stand-up Comedy: read `modules/stand-up-comedy/module.md` first.
     last-performed:
     stage-count: 0
     recent-scores: []
-    tags: [type/bit]
+    tags: [type/bit, status/idea]
+    aliases: []
     ---
 
     # Bit - <Name>

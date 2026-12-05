@@ -1,7 +1,7 @@
 ---
 name: content-production
 title: Content Production
-version: 4.0
+version: 4.1
 kind: standalone
 requires: []
 folders: [Content/, Sponsors/, Armory/, External Sources/]
@@ -14,11 +14,12 @@ hooks:
   lint: module.md
   archive: module.md
 always: []
+scaffold: [Content/Content Board.md, Content/_Template.md, Sponsors/_Template.md, External Sources/_Template.md]
 ---
 
 # Content Production
 
-**Module version: 4.0**
+**Module version: 4.1**
 
 **Use case:** a recurring content pipeline — video, writing, podcast, or other periodic output, potentially with external creators to track and sponsors to manage. (Generalized from a working YouTube-channel vault.)
 
@@ -27,7 +28,7 @@ always: []
   - `Sponsors/` — one page per sponsor: contacts, deliverables, required assets, due dates, approval status, and a structured **contract terms** section covering seven named categories (deliverables, deadlines/revisions, payment terms, content ownership/usage rights, exclusivity, confidentiality, termination grounds).
   - `Armory/` — tools and technical builds supporting production (not content ideas themselves — link the two if a build becomes the subject of a piece).
   - `External Sources/` — immutable pages for other creators'/competitors' content, one per item, named `EXT - <Creator> - <Title>.md`. Treated like `Raw/` (never edited after creation).
-- **New pages:** `Content/Content Board.md` — Kanban board, columns `Idea → On Deck → Research → Scripting/Drafting → Produced → Packaging → Published`. Named `Content Board`, not `Board`, so it never clashes with the core `Projects/Board.md` (see core Conventions: page names are unique across the vault).
+- **New pages** (templates in `modules/content-production/templates.md`): `Content/Content Board.md` — Kanban board, columns `Idea → On Deck → Research → Scripting/Drafting → Produced → Packaging → Published`. Named `Content Board`, not `Board`, so it never clashes with the core `Projects/Board.md` (see core Conventions: page names are unique across the vault).
 - **Migration note (from 3.x):** the board used to be `Content/Board.md`, which has the same page name as the core `Projects/Board.md`, so a plain `[[Board]]` link could point at either. Rename it to `Content/Content Board.md`. Renaming inside Obsidian updates links automatically; otherwise update them in the same pass. Check each existing `[[Board]]` link and point it at the board it actually meant, asking the user where that isn't clear. If the vault already worked around the clash with an alias such as `Content Board`, keep it, since it now matches the filename.
 - **Tags:** `#type/content`, `#type/sponsor`, `#type/creator`.
 - **Entity convention:** the vault's own producer gets a self-node Entity page linking every piece of content, covered topics, and performance metrics. Other creators/competitors get their own Entity pages, linked from their items in `External Sources/`.

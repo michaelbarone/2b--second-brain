@@ -1,10 +1,10 @@
 ---
 name: personal-crm-relationships
 title: Personal CRM / Relationships
-version: 3.0
+version: 3.1
 kind: standalone
 requires: []
-folders: [Contacts/, Interactions/]
+folders: [Contacts/]
 operations: [log-interaction]
 load-before:
   paths: [Contacts/, Interactions/]
@@ -14,11 +14,14 @@ hooks:
   publish: module.md
 always:
   - "Interaction log entries are append-only, never edited."
+setup:
+  - {"key": "crm-log", "ask": "Log interactions on each contact's page, or as separate pages in Interactions/? Separate pages suit group meetings or high volume.", "options": ["per-contact", "interactions-folder"], "default": "per-contact", "folders": {"interactions-folder": ["Interactions/"]}, "scaffold": {"interactions-folder": ["Interactions/_Template.md"]}}
+scaffold: [Contacts/_Template.md]
 ---
 
 # Personal CRM / Relationships
 
-**Module version: 3.0**
+**Module version: 3.1**
 
 **Use case:** tracking people and the relationship/interaction history with them — this makes the people layer primary rather than supporting.
 
@@ -28,7 +31,7 @@ always:
 - **Relevance-triggered follow-up convention:** alongside cadence-based reminders, a follow-up prompt gets added to a contact's existing follow-up list whenever something specifically relevant to them comes up — a lightweight capture habit, not a computed schedule.
 - **Tags:** `#type/contact`.
 - **Per-contact structure (default):** an interaction log (dated, append-only) and a follow-up list on each contact page.
-- **Alternative for high-volume or multi-person tracking:** if a vault's interaction volume is heavy, or interactions frequently involve multiple contacts at once (e.g. group meetings), switch to a separate `Interactions/` folder — one atomic note per interaction event (frontmatter: `date`, `people` as wikilinks to every contact involved, `method`, `summary`, `follow-up`) instead of an inline log section. This trades simplicity (one file per contact, works with zero tooling) for queryability (Bases/Dataview can filter across all interactions directly, and one interaction can link multiple contacts instead of being duplicated or arbitrarily owned by one). Needs an extra sync step to keep each contact's `last-contact` updated from the newest linked Interaction note. Pick one variant per vault at setup time — don't mix.
+- **Alternative for high-volume or multi-person tracking:** if a vault's interaction volume is heavy, or interactions frequently involve multiple contacts at once (e.g. group meetings), switch to a separate `Interactions/` folder — one atomic note per interaction event (frontmatter: `date`, `people` as wikilinks to every contact involved, `method`, `summary`, `follow-up`) instead of an inline log section. This trades simplicity (one file per contact, works with zero tooling) for queryability (Bases/Dataview can filter across all interactions directly, and one interaction can link multiple contacts instead of being duplicated or arbitrarily owned by one). Needs an extra sync step to keep each contact's `last-contact` updated from the newest linked Interaction note. The vault's variant is `crm-log` in `## Vault config` (`per-contact`, the default, or `interactions-folder`), chosen at setup; don't mix. Templates for both: `modules/personal-crm-relationships/templates.md`. Switching later goes through `Operation: config crm-log`, which offers to convert existing entries.
 - **Operations:**
   - `Operation: log-interaction <contact> <notes>` — append a dated entry to the contact's interaction log (default variant) or create a new `Interactions/` note linking the relevant contacts (alternative variant), update `last-contact`, and surface any follow-up the user flags.
 - **Deadline hook:** contacts overdue against their stated `cadence` surface in both the core `review` operation's deadline sweep and `Operation: plan-day`'s morning synthesis, alongside due dates.

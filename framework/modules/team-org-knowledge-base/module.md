@@ -1,7 +1,7 @@
 ---
 name: team-org-knowledge-base
 title: Team / Org Knowledge Base
-version: 4.0
+version: 4.1
 kind: standalone
 requires: []
 folders: [People/]
@@ -13,16 +13,17 @@ hooks:
   archive: module.md
 always:
   - "`Decisions.md` entries are never edited; a correction is a new dated entry that supersedes the old one, linked forward."
+scaffold: [Decisions.md, People/_Template.md]
 ---
 
 # Team / Org Knowledge Base
 
-**Module version: 4.0**
+**Module version: 4.1**
 
 **Use case:** internal documentation, onboarding, and institutional decision history for a team or organization.
 
 - **Folders:** `People/` — one page per team member/role (distinct from `Wiki/Entities/`, which stays for external companies/products/people).
-- **New pages:** `Decisions.md` — append-only decision log: what was decided, when, by whom, and why (the rationale, not just the outcome).
+- **New pages** (templates in `modules/team-org-knowledge-base/templates.md`): `Decisions.md` — append-only decision log: what was decided, when, by whom, and why (the rationale, not just the outcome).
 - **Document authority tiers:** every page in this module carries an `authority` field ranking it: `source-of-truth` (leadership-approved, effectively read-only — e.g. `Decisions.md` entries), `core` (technical/foundational, stable), `working` (sprint notes, meeting notes, subject to revision), or `archive` (outdated, retained not deleted). When two documents conflict, the higher tier wins by default — Claude flags the conflict explicitly rather than silently picking one, but the tier gives a starting precedence rule multi-person teams need and a single-curator vault doesn't.
 - **Tags:** `#type/person`, `#type/decision`.
 - **Onboarding pattern:** a page per role/team, split into three phases — **learning/integration** (standing context, links into the relevant Concepts and People pages rather than duplicating information), **contribution/collaboration**, and **autonomy/growth**. Buddy/mentor support is named as a distinct mechanism from manager check-ins.

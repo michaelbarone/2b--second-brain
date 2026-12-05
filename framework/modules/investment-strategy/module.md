@@ -1,7 +1,7 @@
 ---
 name: investment-strategy
 title: Investment Strategy
-version: 6.0
+version: 6.1
 kind: flavor
 requires: [research]
 citation-rigor: standard
@@ -20,15 +20,18 @@ always:
   - "Never place, modify or cancel trades, or connect to a brokerage or exchange account with trading access."
   - "Never copy account numbers or personal identifiers from an import into the vault."
   - "Never fabricate prices, metrics, backtest results or trades."
+setup:
+  - {"key": "trades-options", "ask": "Do you trade options? (Turns on option fields, structures and checks.)", "options": ["no", "yes"], "default": "no"}
+scaffold: [Investing/Portfolio/Investor Profile.md, Investing/Portfolio/Portfolio Policy.md, Investing/Portfolio/Snapshots/_Template.md, Investing/Strategies/_Template.md, Investing/Rules/_Template.md, Investing/Conditions/_Template.md, Investing/Indicators/_Template.md, Investing/Backtests/_Template.md, Investing/Trades/_Template.md, Investing/Grading Policy.md, Investing/Investing Library.base]
 ---
 
 # Investment Strategy
 
-**Module version: 6.0**
+**Module version: 6.1**
 
 **Use case:** building your own investing rules from cited research, grouping them into strategies for specific needs, running those strategies inside a portfolio policy derived from your investor profile, grading strategies on imported backtests and your own trades, and recording every improvement or invalidation. **Requires the Research base module** for sourcing and credibility. Every rule's reasoning cites where it came from. All rules and decisions are the user's. Claude structures, checks, imports, computes from imported data, flags weaknesses and suggests, but never places trades and never presents a rule as advice about a specific security.
 
-- **Supported assets:** `stock`, `etf`, `crypto`, and `option` for vaults that trade options. Every strategy, rule, backtest and trade declares `asset-classes` (a list; a trade or backtest usually has one). A rule or strategy may apply to several asset classes or only one (e.g. ETF only). Grades are always given per asset class and never carried from one to another: a strategy graded A on ETFs is ungraded on crypto until tested there, and ungraded on options of the same underlyings until tested with options. The list can be extended per vault (e.g. futures). An extended class may need its own fields, added in that vault's instructions.
+- **Supported assets:** `stock`, `etf`, `crypto`, and `option` when `trades-options: yes` in `## Vault config` (default `no`: leave option fields, structures and checks out). Every strategy, rule, backtest and trade declares `asset-classes` (a list; a trade or backtest usually has one). A rule or strategy may apply to several asset classes or only one (e.g. ETF only). Grades are always given per asset class and never carried from one to another: a strategy graded A on ETFs is ungraded on crypto until tested there, and ungraded on options of the same underlyings until tested with options. The list can be extended per vault (e.g. futures). An extended class may need its own fields, added in that vault's instructions.
   - **Options:** strategies, rules and backtests that include `option` also carry `option-structures` (a list: `long-call`, `long-put`, `short-put`, `covered-call`, `debit-spread`, `credit-spread`, `calendar`; a vault may add others) and `dte` (the days-to-expiry range at entry, e.g. `7-45`). Option Trade pages add `underlying`, `structure`, `strike` (a list for spreads) and `expiry`; `symbol` is the contract. An option trade's `risk-at-entry` is its structure's maximum loss: the premium paid for a long option or debit spread, the spread width minus the credit for a credit spread, the strike minus the credit for a short put. A structure with no defined maximum loss is a policy breach unless the profile and the account allow it.
   - **Leveraged and inverse ETFs** stay `etf` and carry `leveraged: true` on the strategies, backtests and trades that use them, since daily resets and decay make them behave differently from plain ETFs. Their grade rows are labeled leveraged, and a backtest on a leveraged ETF isn't evidence for the plain one, or the reverse.
 - **Horizon and direction:** a strategy's `horizon` is its intended holding period, separate from `timeframe` (the chart interval): `intraday` (flat by the close) · `short-swing` (about 1–5 trading days) · `swing` (about 1–8 weeks) · `position` (about 2–12 months) · `core` (a year or more; `sleeve: core`). These bands are starting defaults; a vault may change them in its own instructions. `direction` is a list on strategies and rules: `[long]`, `[short]`, or `[long, short]` when one setup trades both sides (e.g. long above a level, short below it). A hedge is `[short]`, with a `need` that says what it hedges. `define-rule` flags a rule whose direction doesn't fit the strategy it's attached to.
@@ -121,11 +124,11 @@ always:
   - `Operation: build-policy` (`ops/build-policy.md`): create or revise the Portfolio Policy from the profile.
   - `Operation: import-holdings` (`ops/import-holdings.md`): create a Portfolio Snapshot from a position and balance export, with the original in `Assets/` and account identifiers removed.
   - `Operation: check-portfolio` (`ops/check-portfolio.md`): check the latest (or named) snapshot against the policy in force.
-  - `Operation: define-rule` (`ops/define-rule.md`)
+  - `Operation: define-rule` (`ops/define-rule.md`): turn an idea, research page or candidate row into a testable rule, attached to a strategy.
   - `Operation: add-indicator` (`ops/add-indicator.md`): create or version an Indicator page.
-  - `Operation: ingest-backtest` (`ops/ingest-backtest.md`)
-  - `Operation: import-trades` (`ops/import-trades.md`)
-  - `Operation: grade-rule` (`ops/grade-rule.md`)
+  - `Operation: ingest-backtest` (`ops/ingest-backtest.md`): import a backtest report as a read-only Backtest page and add its results to the rule's evidence ledger.
+  - `Operation: import-trades` (`ops/import-trades.md`): turn a broker export into Trade pages, one per closed position, with account identifiers removed.
+  - `Operation: grade-rule` (`ops/grade-rule.md`): grade a strategy or rule per asset class from its evidence ledger, per the Grading Policy.
   - `Operation: review-rules` (`ops/review-rules.md`): lists what needs attention.
   - `Operation: build-rulebook` (`ops/build-rulebook.md`): write a dated rulebook to `Outputs/Investment Strategy/`.
 - **Other files:** `portfolio.md`, read before Operation: set-profile, build-policy, import-holdings, check-portfolio; anything under Investing/Portfolio/; `templates.md`, read before creating any Investment Strategy page, or scaffolding the module.

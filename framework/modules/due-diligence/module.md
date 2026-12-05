@@ -1,7 +1,7 @@
 ---
 name: due-diligence
 title: Due Diligence
-version: 4.1
+version: 4.2
 kind: flavor
 requires: [research, projections]
 citation-rigor: standard
@@ -18,11 +18,12 @@ hooks:
   update-projection: module.md
 always:
   - "A `severity: critical` diligence item is never marked resolved without a cited answer."
+scaffold: [Diligence/_Template.md, Raw/_Financial Document Template.md, Outputs/Due Diligence/_Template.md]
 ---
 
 # Due Diligence
 
-**Module version: 4.1**
+**Module version: 4.2**
 
 **Use case:** ingesting due-diligence source material (financial documents, business plans, meeting transcripts, and other data-room content) as citable Raw sources, extracting and cross-referencing the claims within them, tracking open questions/red flags through to resolution, and projecting the opportunity's financials on the Projections base — verifying whether an opportunity's underlying facts are trustworthy, distinct from whether it's worth pursuing (Product Discovery / Decision-Making), buildable (Product Feasibility), or the best of the available options (Opportunity Cost / Options Comparison). Composes with the standalone Meeting Transcript Ingestion module for the meeting-transcript half of its inputs, if that module is also active — no duplicate ingestion path.
 
@@ -40,7 +41,7 @@ always:
   - `Operation: resolve-issue <item> <answer>` — records the answer with a citation to the source document/claim that answers it, and moves `status` to `answered` (a documented answer now exists) or `resolved` (the underlying concern is fully closed) — the caller states which; never silently guessed.
   - `Operation: build-model <opportunity>` — shorthand kept for continuity: runs `Operation: build-projection <opportunity> due-diligence` on first use, and `Operation: update-projection` against that opportunity's existing `Projections/` page thereafter. All model behavior is the Projections base's, not redefined here.
 - **Cross-module hand-off, not ownership:** a `Diligence/` item with `severity: elevated`/`critical`, or `status: blocking`, automatically gets a `Projects/Board.md` card — a deliberate departure from Meeting Transcript Ingestion's confirm-then-place default, since reaching high severity via `raise-issue`/`resolve-issue` is already a deliberate, sourced act, not unreviewed candidate text. The card states which `Diligence/` item raised it and why, and carries the matching `#status/blocked`/`#status/waiting-on-answer` tag from core Projects (`core/ops/projects.md`) for highlighting. This module never owns the card afterward, only raises it.
-- **Output template:** due-diligence memo / risk register skeleton (open items by category and severity, resolved items with their citations, outstanding blockers, overall read) that `Operation: draft` fills when targeting this flavor's Outputs path.
+- **Output template:** `Outputs/Due Diligence/_Template.md` (memo / risk register: open items by category and severity, resolved items with their citations, outstanding blockers, overall read; see `modules/due-diligence/templates.md`), which `Operation: draft` fills when targeting this flavor's Outputs path. `Diligence/_Template.md` and `Raw/_Financial Document Template.md` come from the same file.
 - **Boundaries addition:** a `severity: critical` item is never marked `resolved` without a cited answer — a lint failure, not a style note; `document-type`/`period` are required Raw frontmatter on any source ingested specifically for a diligence effort (an `opportunity` link present), optional otherwise; an auto-created Board card is kept in sync with its originating item's status/severity in the same pass as any change that affects it; the Projections base's no-fabricated-number and every-unsourced-assumption-has-an-issue boundaries apply in full; a promoted projection issue and its `Diligence/` item never diverge in status — whichever is updated, the other follows in the same pass.
 - **Dashboard contribution:** a counts widget — open items by severity, most severe unresolved item surfaced by name. A Bases/Dataview query, no new plugin needed.
 - **Independence:** deliverables (memos and `.xlsx` financial models alike) live under their own `Outputs/Due Diligence/` path, kept separate from any other active flavor's outputs.

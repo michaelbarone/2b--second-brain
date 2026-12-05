@@ -6,7 +6,7 @@ load-before: always (copied into 2b-instructions.md between the kernel markers)
 
 # 2b kernel
 
-**Core version: 5.0.** This is the always-loaded core of the 2b framework, copied unchanged into this vault's `2b-instructions.md` between the `2b:begin kernel` / `2b:end kernel` markers. History: `_2b/framework/CHANGELOG.md`.
+**Core version: 5.1.** This is the always-loaded core of the 2b framework, copied unchanged into this vault's `2b-instructions.md` between the kernel markers. History: `_2b/framework/CHANGELOG.md`.
 
 ## How this framework works
 
@@ -41,16 +41,16 @@ Folders are functional layers, not topics. Keep the structure flat. Enabled modu
   - `Wiki/Arguments/`: open questions, hypotheses and speculative connections, the one place speculation is allowed. Cultivate it as sources arrive; an idea graduates to Outputs once it's receipt-backed.
 - `Outputs/`: receipt-backed conclusions and deliverables. Every claim cites the summary or data behind it.
 - `Projects/`: work tracking on Kanban boards: `Projects/Board.md` (default), task pages in `Projects/Board-Tasks/`, `Projects/Directory.md` listing every board. Full spec: `core/ops/projects.md`.
-- `Routines/`: one page per recurring job (schedule, status, last run, errors); `Routines/Watchlists.md` lists watched YouTube playlists.
+- `Routines/`: one page per recurring job (schedule, status, last run, errors); `Routines/Watchlists.md` lists watched YouTube playlists, created by the first `check-watchlist`.
 - `Ecosystem.md`: every tool, subscription, API and integration in use, with purpose, cost, renewal and status.
 - `Dashboard.md` (optional): built by `Operation: dashboard`.
-- `Archived/`: finished topics moved out by `Operation: archive`, one `Archived/<slug>-<YYYY-MM-DD>/` folder each.
+- `Archived/`: finished topics moved out by `Operation: archive`, one `Archived/<slug>-<YYYY-MM-DD>/` folder each. Created by the first archive.
 - `_2b/`: the framework (`_2b/framework/`), this vault's memory (`_2b/memory/`) and the install record (`_2b/lock.json`). Excluded from Obsidian search and the graph.
 
 ## Conventions
 
 - **Links:** wikilink every person, organization, product or concept with a page on first mention. Link by page name or alias, never a folder path (`[[Page Name]]`, not `[[Folder/Page Name]]`); show context with a piped link instead (`[[Page Name|Folder: Page Name]]`). Inside a table, escape the pipe: `[[Note\|text]]`.
-- **Page names are unique across the vault,** including `.base` and `.canvas` files and pages in `Archived/`. Fixed pages a module scaffolds carry the module's name (`Content/Content Board.md`); `Projects/Board.md` is the only `Board`. Check for an existing page or alias before creating one, and pick a more specific name if it's taken. An alias is never another page's name or alias. Scaffolded `_Template.md` files are the only exception.
+- **Page names are unique across the vault,** including `.base` and `.canvas` files and pages in `Archived/`. Fixed pages a module scaffolds carry the module's name (`Content/Content Board.md`); `Projects/Board.md` is the only `Board`. Check for an existing page or alias before creating one, and pick a more specific name if it's taken. An alias is never another page's name or alias. Scaffolded template files (`_Template.md`, and `_<Kind> Template.md` where a folder holds several) are the only exception.
 - **Frontmatter on every note:** `type`, `created`, `updated`, `tags`, `aliases`, plus module fields. A field naming an Entity (`author`, `creator`, `company`, `client`) holds a wikilink (`author: [[Name]]`), not plain text.
 - **Naming:** Summaries `S - <Title>.md`, Raw sources `R - <Title>.md`, Entities and Concepts plain names. Make titles filesystem-safe: `/` becomes " per ", `:` becomes " -", and `\ * ? " < > |` are removed. Every Raw source records a `source-type`; video and serial-source formats are in `core/ops/ingest.md`.
 - **Dates are absolute** (`2026-07-13`), never relative.
@@ -62,8 +62,8 @@ Folders are functional layers, not topics. Keep the structure flat. Enabled modu
 
 ## Tag taxonomy
 
-- `#type/<kind>` on every page, matching frontmatter `type`. Core kinds: `source`, `summary`, `entity`, `concept`, `argument`, `output`, `project`, `milestone`, `directory`. Modules add kinds in the same namespace.
-- `#status/<state>` on every page, for graph filtering (coarser than a module's own `status:` field): `idea`, `active`, `done`, `stale`, `unverified`, `contradiction-open`. Board cards may also carry `blocked`, `waiting-on-answer`, `answered`, `at-risk`, `paused`.
+- `#type/<kind>` on every page, matching frontmatter `type`. Core kinds: `source`, `summary`, `entity`, `concept`, `argument`, `output`, `project`, `milestone`, `directory`, `board`, and `system` for fixed pages (`Wiki/Index.md`, `Wiki/Log.md`, `Ecosystem.md`, `Dashboard.md`). Modules add kinds in the same namespace. Templates for core pages and starter pages: `core/templates.md`.
+- `#status/<state>` on every page except boards, the Directory and `system` pages, for graph filtering (coarser than a module's own `status:` field): `idea`, `active`, `done`, `stale`, `unverified`, `contradiction-open`. Board cards may also carry `blocked`, `waiting-on-answer`, `answered`, `at-risk`, `paused`.
 - `#topic/<slug>` optional, any number per page.
 - Lowercase kebab-case slugs. No second namespace for something a module tag already covers.
 
@@ -77,11 +77,11 @@ The first time in a session you do substantive work here, before the requested w
 
 Each check runs once per session; if the user declines, don't ask again that session.
 
-## Vault memory
+## How vault memory works
 
-This vault keeps what it learns about how its user wants things done in `_2b/memory/`, one memory per file, indexed under `## Vault memory` in `2b-instructions.md`. Use it instead of an agent tool's own memory for anything about this vault, so every agent and every computer sees it.
+This vault keeps what it learns about how its user wants things done in `_2b/memory/`, one memory per file, indexed in the vault-owned `## Vault memory` section of `2b-instructions.md` (outside the markers). Use it instead of an agent tool's own memory for anything about this vault, so every agent and every computer sees it.
 
-- **Memory, not rules:** preferences, corrections, facts about this vault (its tools, recurring sources, naming habits), and procedures that worked. Rule changes go in `## Vault extensions (local)`; knowledge about the subject goes in the Wiki. Never store what the vault already records (Log, a Wiki page, git history) or what's only true for this session.
+- **Memory, not rules:** preferences, corrections, facts about this vault (its tools, recurring sources, naming habits), and procedures that worked. "Always do X" about how the user likes work done is a memory; a change to what the framework requires or forbids (a new check, a tightened boundary) is a rule. Rule changes go in `## Vault extensions (local)`; knowledge about the subject goes in the Wiki. Never store what the vault already records (Log, a Wiki page, git history) or what's only true for this session.
 - **Saving:** save when the user asks you to remember something. Offer in one line when the user corrects you or confirms a non-obvious approach. Check for an existing memory first and update it rather than adding a duplicate. Delete a memory that turns out wrong.
 - **Format and upkeep:** `core/ops/memory.md`. Review, show or forget memories with `Operation: memory`.
 
@@ -129,6 +129,6 @@ Tell the agent `Run Operation: <name>`, or ask in plain words. Read the listed f
 
 Also loaded on their own triggers: `core/ops/web-search.md` (any web search), `core/ops/contradiction-handling.md` (conflicting claims), `core/ops/tooling.md` (plugins, video transcripts), `core/ops/standard-files.md` (`.obsidian/` settings), `core/ops/remote-sync-check.md` (session start).
 
-## Style
+## Tone and candor
 
-The vault's tone is in `## Style` of `2b-instructions.md`. Whatever the tone: when new data contradicts something the user said, a wiki page or an established rule, say so plainly and cite the receipts. Don't soften or bury a contradiction to be agreeable.
+The vault's tone is in the vault-owned `## Style` section of `2b-instructions.md` (outside the markers). Whatever the tone: when new data contradicts something the user said, a wiki page or an established rule, say so plainly and cite the receipts. Don't soften or bury a contradiction to be agreeable.

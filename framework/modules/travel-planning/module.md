@@ -1,7 +1,7 @@
 ---
 name: travel-planning
 title: Travel Planning
-version: 3.0
+version: 3.1
 kind: standalone
 requires: []
 folders: [Travel/]
@@ -17,11 +17,14 @@ hooks:
 always:
   - "Never book, pay, cancel or contact a travel provider."
   - "Never store passport, licence, visa or other ID numbers, or medication details."
+setup:
+  - {"key": "travel-profile", "ask": "Set up a Travel Profile now (usual travelers, home airport, preferences; no document numbers), or later when you plan a trip?", "options": ["later", "now"], "default": "later", "scaffold": {"now": ["Travel/Travel Profile.md"]}}
+scaffold: [Travel/Travel Board.md, Travel/Travel Prep Timeline.md, Travel/Travel Packing List.md, Travel/Places/_Template.md, Travel/Trips/_Trip Template.md, Travel/Trips/_Leg Template.md, Travel/Trips/_Stay Template.md, Travel/Trips/_Activity Template.md, Travel/Trips/_Trip Day Template.md, Travel/Trips/_Trip Task Template.md]
 ---
 
 # Travel Planning
 
-**Module version: 3.0**
+**Module version: 3.1**
 
 **Use case:** planning vacations and road trips, domestic or international: researching destinations, comparing ways to get between places, choosing stays and activities with basic cost estimates for the actual party, preparing on a timeline (bookings, documents, country rules, packing), assembling a trip plan with an itinerary sized to the trip, and optionally logging the trip afterward. Standalone module. Claude researches, structures, estimates, checks and suggests, but never books, pays or cancels anything; it records only what the user has done.
 
@@ -36,7 +39,7 @@ always:
     - `<trip> Brief.md`: the final itinerary and trip details, written by `trip-brief` (see Operations).
 - **New pages:**
   - `Travel/Travel Board.md`: Kanban board, one card per trip, columns `Idea → Researching → Planning → Booked → Underway → Done`, plus `Cancelled`. Named `Travel Board`, not `Board`, so it never clashes with the core `Projects/Board.md`.
-  - `Travel/Travel Profile.md` (optional, one per vault): usual travelers, each with birth month and year (so ages at travel time can be worked out), passport country, passport issue and expiry dates, any travel authorizations or visas (country, expiry, which passport they're linked to), and, for drivers, licence country and year first licensed; vehicles (fuel type, MPG or EV range); home airport or starting point; pace; lodging preferences; a preferred daily driving limit; accessibility or dietary needs. **No document numbers.** Offered the first time the module is used and accepted as a deferral; everything it holds can instead be given per trip.
+  - `Travel/Travel Profile.md` (optional, one per vault; scaffolded at setup with `travel-profile: now` in `## Vault config`, otherwise offered later as below): usual travelers, each with birth month and year (so ages at travel time can be worked out), passport country, passport issue and expiry dates, any travel authorizations or visas (country, expiry, which passport they're linked to), and, for drivers, licence country and year first licensed; vehicles (fuel type, MPG or EV range); home airport or starting point; pace; lodging preferences; a preferred daily driving limit; accessibility or dietary needs. **No document numbers.** Offered the first time the module is used and accepted as a deferral; everything it holds can instead be given per trip.
   - `Travel/Travel Prep Timeline.md`: editable default lead times that `plan-trip` uses to date booking and prep tasks (see Prep timeline). Scaffolded with starter values, each marked as general guidance with where it came from.
   - `Travel/Travel Packing List.md`: an editable master packing list, grouped by category and tagged by when each item applies (every trip, kids by age band, road trip, flight, international, cold or hot weather). `pack` builds each trip's list from it. Scaffolded with a short starter list.
 - **Trip page** (`<trip>.md`). Frontmatter: `type: trip`, `status` (matches the Travel Board column: idea / researching / planning / booked / underway / done / cancelled), `trip-kind` (`day-trip` / `multi-day`), `start-date`, `end-date`, `flexible-dates` (optional note), `origin`, `destinations` (Place links), `countries` (worked out from destinations and legs, transit countries included), `international` (true when any country differs from a traveler's passport country), `mode` (road-trip / fly / rail / cruise / mixed), `vehicle` (road trips), `party`, `budget` (optional), `buffer` (percent added to the estimate, default 10), `pace`, `planning` (`checklist` or `board`), `task-board` (link, when `board`), `itinerary` (`combined` or `per-day`), `est-total`, `booked-total`, `actual-total`, `log` (`pending` / `done` / `declined`, set once the trip ends). Body: goal and interests, party, cost summary, checklist (when `planning: checklist`), decisions, spending (see Costs), itinerary (when combined), trip log (if logged).
@@ -78,13 +81,14 @@ always:
 - **Recommended integration:** a maps or routing tool (e.g. a maps MCP server), if one is available to the agent, makes `find-routes` and drive-day splitting accurate instead of approximate. Optional; everything works from web research without it.
 - **Operations:** each has its own file; read it before running the operation.
   - `Operation: plan-trip` (`ops/plan-trip.md`): create or continue a trip.
-  - `Operation: scout` (`ops/scout.md`): research a destination, or find destinations matching criteria (e.g.
+  - `Operation: scout` (`ops/scout.md`): research a destination, or find destinations matching criteria, and create or update their Place pages.
   - `Operation: find-routes` (`ops/find-routes.md`): compare ways to get between two places (drive, fly, train, bus, ferry): time door to door, estimated cost for the party, and tradeoffs.
   - `Operation: choose` (`ops/choose.md`): the lightweight comparison above.
-  - `Operation: add-booking` (`ops/add-booking.md`): turn a pasted confirmation (email text, PDF or screenshot) into a booked Leg, Stay or Activity, or update an existing `chosen` one: times and time zones, cost, 
+  - `Operation: add-booking` (`ops/add-booking.md`): turn a pasted confirmation into a booked Leg, Stay or Activity, or update a chosen one: times, cost and references.
   - `Operation: add-expense` (`ops/add-expense.md`): add a line to the trip's Spending table (date, category, amount, note), updating `actual-total`.
   - `Operation: build-itinerary` (`ops/build-itinerary.md`): rebuild the itinerary in its chosen form from the trip's items.
   - `Operation: pack` (`ops/pack.md`): build or refresh the trip's packing list from the master list (see Packing).
-  - `Operation: check-trip` (`ops/check-trip.md`): find gaps and risks: nights with no stay, days that don't connect, overlapping items, drive days over the daily limit or without planned stops, items failing a 
-  - `Operation: trip-brief` (`ops/trip-brief.md`): write the final itinerary and trip details to `<trip> Brief.md` in the trip folder: party, itinerary, every booking with its reference, times and address, cance
-  - `Operation: log-trip` (`ops/log-trip.md`): (optional): after the trip, take in what the user provides (notes, a pasted journal, receipts, photos' captions), saving the user's own notes as a `Raw/` source
+  - `Operation: check-trip` (`ops/check-trip.md`): find a trip's gaps and risks: nights without a stay, days that don't connect, overlaps, long drives and failed country checks.
+  - `Operation: trip-brief` (`ops/trip-brief.md`): write the final itinerary and every booking's details to `<trip> Brief.md`.
+  - `Operation: log-trip` (`ops/log-trip.md`): (optional) after the trip, take in the user's notes and receipts, and update place pages with what was learned.
+- **Other files:** `templates.md`, read before creating any Travel Planning page, or scaffolding the module.

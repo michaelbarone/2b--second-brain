@@ -1,7 +1,7 @@
 ---
 name: product-feasibility
 title: Product Feasibility
-version: 3.0
+version: 3.1
 kind: flavor
 requires: [research]
 citation-rigor: standard
@@ -14,11 +14,12 @@ hooks:
   draft: module.md
   dashboard: module.md
 always: []
+scaffold: [Feasibility/_Template.md, Outputs/Product Feasibility/_Template.md]
 ---
 
 # Product Feasibility
 
-**Module version: 3.0**
+**Module version: 3.1**
 
 **Use case:** assessing whether a proposed product or initiative is actually buildable — narrowed to Technical and Operational feasibility (Scheduling as a secondary check), assessed via time-boxed, initiative-linked spikes, as distinct from whether it's worth building (Product Discovery / Decision-Making) or how it compares to the alternatives (Opportunity Cost / Options Comparison).
 
@@ -29,7 +30,7 @@ always: []
 - **Operations:**
   - `Operation: run-spike <question> [initiative]` — a time-boxed investigation scoped to one narrow, answerable question against one dimension. The question should specify whether it's PoC-level ("can this be built at all") or Prototype-level ("how would it work"). If `initiative` names a page with prior spikes already linked to it, surfaces those spikes' questions and verdicts as context before starting the new investigation, rather than starting blind. Creates a `Feasibility/` page recording the question, dimension, initiative link (if any), time box, and outcome: a verdict (feasible / not feasible / feasible with caveats) or an explicit "invest more time" decision — never a silent non-answer.
 - **Initiative linking convention:** spikes stay independent by default — running one doesn't create or update anything beyond its own page. Tagging multiple spikes for the same initiative with a shared `initiative` link is what makes them chainable: each new spike gets prior spikes' context per the behavior above, and `Operation: draft`, when targeting a feasibility memo for that initiative, gathers every `Feasibility/` page sharing that link into one memo — the same generic gather-and-flag-gaps mechanism `draft` already uses for every other flavor, now able to group by `initiative` as well as by topic tag.
-- **Output template:** feasibility-memo skeleton (question, dimensions assessed, linked spike results per dimension, overall verdict, named risks) that `Operation: draft` fills when targeting this flavor's Outputs path.
+- **Output template:** `Outputs/Product Feasibility/_Template.md`, the feasibility-memo skeleton (question, dimensions assessed, linked spike results per dimension, overall verdict, named risks) in `modules/product-feasibility/templates.md`, which `Operation: draft` fills when targeting this flavor's Outputs path.
 - **Boundaries addition:** never declare a dimension feasible without at least one completed spike backing it — a verdict with no linked `Feasibility/` page is treated as a lint failure, not just a style note; a spike that hits its time box without a clear verdict must record "invest more time" explicitly.
 - **Independence:** deliverables live under their own `Outputs/Product Feasibility/` path, kept separate from any other active flavor's outputs.
 - **Dashboard contribution:** a counts widget — open vs. resolved spikes (`Feasibility/` page count by `status`), most recent verdicts. A Bases/Dataview query, no new plugin needed.

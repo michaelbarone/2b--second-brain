@@ -1,7 +1,7 @@
 ---
 name: physical-projects
 title: Physical Projects
-version: 1.0
+version: 1.1
 kind: standalone
 requires: []
 folders: [Projects/Properties/, Projects/Vendors/, Projects/Profiles/]
@@ -22,11 +22,12 @@ always:
   - "Never hire, pay, sign, order, cancel or contact a vendor or office."
   - "Never state a local rule from general knowledge; it's researched for this project's jurisdiction with a source and checked date, or flagged unchecked."
   - "Never store VINs, licence or account numbers unless the user asks."
+scaffold: [Projects/Properties/_Template.md, Projects/Vendors/_Template.md, Projects/Profiles/_Template.md, Projects/Profiles/Renovation Profile.md, Projects/Profiles/Outbuilding Profile.md, Projects/Profiles/Vehicle Restoration Profile.md, Projects/Profiles/Woodworking Profile.md, Projects/Profiles/Landscape Profile.md, Projects/Profiles/Move Profile.md]
 ---
 
 # Physical Projects
 
-**Module version: 1.0**
+**Module version: 1.1**
 
 **Use case:** extends core Projects for hands-on physical projects, from research and decisions through phased, budgeted work to close-out and maintenance. Standalone module that depends only on core. Claude researches, structures, estimates, checks and suggests, but never hires, pays, signs, orders, cancels or contacts anyone; it records only what the user has done.
 
@@ -75,4 +76,4 @@ always:
   - `Operation: add-bid` (`ops/add-bid.md`): add a bid row from a pasted quote, email or PDF, saving the original in `Assets/`.
   - `Operation: compare-bids` (`ops/compare-bids.md`): line up the project's bids on the same scope (see Vendors and bids).
   - `Operation: redate` (`ops/redate.md`): move every open offset-dated line to match a new anchor date.
-- **Other files:** `hooks/projects.md`, read before Operation: plan-project, check-project, close-project, log-cost or log-work on a physical project; `profiles.md`, read before planning or checking a project with a profile field; editing Projects/Profiles/.
+- **Other files:** `hooks/projects.md`, read before Operation: plan-project, check-project, close-project, log-cost or log-work on a physical project; `profiles.md`, read before planning or checking a project with a profile field; editing Projects/Profiles/; `templates.md`, read before creating any Physical Projects page, or scaffolding the module.

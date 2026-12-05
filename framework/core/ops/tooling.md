@@ -10,13 +10,13 @@ load-before: init-vault plugin and tooling step; ingesting a video; running the 
 
 Core (every vault, regardless of active modules):
 
-- **Bases** — built into current Obsidian versions (a core plugin toggled on, not installed) — the primary mechanism for the dynamic views above.
+- **Bases** — built into current Obsidian versions (a core plugin toggled on, not installed) — the primary mechanism for dynamic views (Dashboard widgets, multi-lens project views, module libraries).
 - **Dataview** — community plugin fallback for Obsidian versions that predate Bases, or for anyone who prefers its query syntax. Not needed alongside Bases unless the user wants both.
 - **Kanban** — renders `Projects/Board.md` (and any additional topic board) as an actual Kanban board; degrades gracefully to a plain checklist without it.
 - **Tasks** — required for dated/recurring Milestone checklist items on `Projects/` task pages (see `core/ops/projects.md`); without it, Milestones degrade to plain undated checklist items, and the rest of `Projects/` still works fine.
 - **Tasks Calendar Wrapper** — calendar view of Tasks-plugin due dates across every board; confirmed to read Tasks plugin's native emoji date format, unlike Full Calendar, which does not.
 
-Module-specific plugins are listed in each module's own `module.md` (e.g. Kanban for board-based modules, PDF++ and a web clipper for the Research base module). `Operation: init-vault` step 4 consolidates core + whichever modules were selected into one list.
+Module-specific plugins are listed in each module's own `module.md` (e.g. Kanban for board-based modules, PDF++ and a web clipper for the Research base module). `Operation: init-vault`'s plugins-and-tooling step consolidates core + whichever modules were selected into one list.
 
 **What Claude can and can't check:** a vault's `.obsidian/community-plugins.json` lists enabled community plugins by ID, and `.obsidian/plugins/<id>/` shows what's installed (even if disabled); `.obsidian/core-plugins.json` shows which built-in core plugins (like `bases`) are toggled on. Claude can read these directly and report what's already present versus missing — genuinely useful, not a guess. What Claude **cannot** do is install or enable a community plugin itself: that requires the user acting inside Obsidian's own UI (Settings → Community plugins → Browse → search by name → Install → Enable). Browser-extension-based tools (e.g. Obsidian Web Clipper, which runs in Chrome/Firefox, not inside the vault) never show up in `.obsidian/` at all — Claude can recommend them but can't verify whether they're installed.
 

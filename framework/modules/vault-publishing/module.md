@@ -1,7 +1,7 @@
 ---
 name: vault-publishing
 title: Vault Publishing
-version: 1.0
+version: 1.1
 kind: standalone
 requires: []
 folders: [Published/]
@@ -17,7 +17,7 @@ always:
 
 # Vault Publishing
 
-**Module version: 1.0**
+**Module version: 1.1**
 
 **Use case:** export a vault's content as one versioned set of self-contained files that a Gemini Notebook can take as sources, for sharing with people who don't have vault access. Standalone module that depends only on core. Claude builds and checks the files; the user uploads them, creates and shares the notebook, and chooses who sees it. Claude never uploads, shares or sends anything.
 
@@ -26,7 +26,7 @@ always:
 - **One export per vault, versioned.** Each run copies the latest dated folder to a new one, then rewrites only the files whose content changed. Older exports stay readable without going back through git history. A second publish on the same day replaces that day's folder after confirmation. Exports are committed to git like any other vault content.
 - **Config page:** `Published/Publish Config.md` (frontmatter: `type: publish-config`, `vault-title`, `vault-description`, `include`, `include-full`, `include-full-acknowledged`, `exclude-folders`, `exclude-tags`, `module-exclusions`, `source-budget`, `plan`, `retention`, `quote-limit-words`, `last-export`). Written by the first run's setup questions, read by every later run. `Operation: publish setup` reruns the questions. Defaults:
   - **Excluded folders:** `Inbox/`, `Projects/`, `Archived/`, `Published/`, plus every folder a module's `**Publish behavior:**` line excludes. Setup asks about each, and the user can add others.
-  - **Always excluded:** `Wiki/Index.md`, `Wiki/Log.md`, `Routines/`, `Ecosystem.md`, `Dashboard.md`, `_Template.md` pages, `2b-init.md`, `2b-instructions.md` and the agent pointer files.
+  - **Always excluded:** `Wiki/Index.md`, `Wiki/Log.md`, `Routines/`, `Ecosystem.md`, `Dashboard.md`, template pages (`_Template.md`, `_<Kind> Template.md`), `2b-init.md`, `2b-instructions.md` and the agent pointer files.
   - **Raw:** not exported in full by default; cited through the Sources file (see Citing sources). A file matched by an `include-full` entry is the only exception.
   - **Source budget:** 50 files (Gemini Notebook's free plan). `plan` is recorded only once the user names one.
   - **Retention:** the 5 most recent exports.
@@ -62,3 +62,4 @@ always:
 - **Recommended plugins:** none required.
 - **Operations:** each has its own file; read it before running the operation.
   - `Operation: publish` (`ops/publish.md`): builds and checks a new export.
+- **Other files:** `templates.md`, read before creating any Vault Publishing page, or scaffolding the module.

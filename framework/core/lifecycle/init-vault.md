@@ -13,7 +13,7 @@ Sets up a vault once the framework has been unpacked into `_2b/framework/` (by t
 - **`_2b/framework/manifest.json` must exist.** If it doesn't, the framework isn't installed: point the user to `2b-init.md` or the release zip and stop.
 - **Already set up?** If `2b-instructions.md` exists with a `2b framework release` header line, this vault is initialized: say so and offer `add-use-case`, `update-vault` or the repair step instead. If it exists with a `## Generator versions` section, it's a 4.x vault: run `core/lifecycle/migrate.md` instead.
 - Read `core/lifecycle/instructions-file.md`, which defines every file this operation writes.
-- Anything already in the vault folder besides `_2b/`, the install file, the stub files and an Obsidian `Welcome.md` is the user's: list it, and never move or overwrite it.
+- Anything already in the vault folder besides `_2b/`, `.obsidian/`, the install file, the stub files and an Obsidian `Welcome.md` is the user's: list it, and never move or overwrite it. `.obsidian/` holds Obsidian's settings (it exists as soon as the folder is opened as a vault); only the standard-files step in Scaffold changes it, as `core/ops/standard-files.md` describes.
 
 ## 1. Interview
 
@@ -29,13 +29,14 @@ Ask the user, in plain language — do not dump this as a raw checklist:
    - **Explain shared vs. per-flavor storage:** all Research-requiring flavors share one `Sources/`/`Bibliography.md` pool; each flavor's own deliverables live in their own path under the output folder (`Outputs/` unless renamed in question 3; e.g. `Outputs/Academic Paper/`, `Outputs/Competitive Intelligence/`) so stacking flavors never blends their outputs together.
 3. **Naming** — does `Outputs/` need a more specific name for this vault (e.g. "Findings", "Playbooks", "Deliverables", "Recommendations")? The name is recorded as `output-folder` in `## Vault config`, and every `Outputs/` path in framework files means that folder, now and after updates; say that it can't be changed after setup. Other core folders keep their names, since the standard files and several operations depend on them.
 4. **Tone** — how should the agent sound when maintaining this vault? (Goes in `## Style`.)
-5. **Digest topics** — only if the user wants the `digest` operation: what subject(s) should it scan for? (Goes in `## Vault config` as `digest-topics`.)
+5. **Digest** — ask whether they want `digest`, a periodic scan of web news on chosen topics into `Inbox/` (default: no). If yes, which topics? (Goes in `## Vault config` as `digest-topics`.)
+6. **Module setup questions** — for each module being enabled, ask the questions in its `setup` frontmatter (see `core/lifecycle/instructions-file.md`, Module setup questions), grouped by module, each with its default named. Skip any the purpose already answers and say what was assumed; "use the defaults" answers them all.
 
 ## 2. Write the instructions file and lock file
 
 1. **Resolve the module list:** add every module a chosen module `requires`, following each chain to the end (Projections itself requires Research), each once. The user confirmed these in the Interview.
 2. **Write `2b-instructions.md`** in the layout `core/lifecycle/instructions-file.md` gives: the header lines (release from `manifest.json`, enabled slugs, the release zip link), `## Purpose`, the kernel region (`core/kernel.md` without its frontmatter), the module-index region (one entry per enabled module, bases first), `## Vault config`, an empty `## Vault extensions (local)` with its note, an empty `## Vault memory` with its note, and `## Style`.
-3. **`## Vault config`:** `citation-rigor` if any enabled module declares one (the strictest declared, see `core/ops/config.md`), `output-folder` if the user renamed `Outputs/`, `digest-topics` if given. Leave out keys that don't apply.
+3. **`## Vault config`:** `citation-rigor` if any enabled module declares one (the strictest declared, see `core/ops/config.md`), `output-folder` if the user renamed `Outputs/`, `digest-topics` if given, and one line per module setup answer (`<key>: <answer>`, including answers left at their default, so the choice is visible). Leave out keys that don't apply.
 4. **Write `_2b/lock.json`:** release, core version, today's date, enabled slugs, each enabled module's version, the `files` map copied from `manifest.json`, an empty `standard-files` map (filled in step 3), and one `history` entry.
 5. **Create `_2b/memory/`** with an empty `.gitkeep`, so git keeps the folder.
 6. **Write the agent stub files** (`CLAUDE.md`, `AGENTS.md`, `.cursorrules`, `GEMINI.md`) from `instructions-file.md`, replacing the "not set up yet" stubs that came with the zip. Ask whether any other tool's file should be added. `AGENTS.md` already covers Codex.
@@ -44,15 +45,14 @@ Modules stay independent when several are enabled: no module's board, log or tra
 
 ## 3. Scaffold
 
-Create the folders and starter files the vault now needs. Write every module path with the vault's `output-folder`.
+Create exactly the following, reading `core/templates.md` first. Write every `Outputs/` path with the vault's `output-folder`. Create nothing else: other folders and pages appear when an operation first needs them (`Archived/` with the first archive, `Routines/Watchlists.md` with the first `check-watchlist`, `Dashboard.md` with `Operation: dashboard`).
 
-- `Wiki/Index.md` and `Wiki/Log.md`, seeded with section headers for the enabled modules.
-- `Ecosystem.md`.
-- `Projects/Board.md` (empty Kanban board, default columns) and `Projects/Directory.md` (the default board's row).
-- Every core folder in the kernel's vault map, and every enabled module's folders.
-- `_Template.md` pages for each page type in play: Entity, Concept, Argument, Summary and Project always, plus each enabled module's own types, from the templates in its `module.md`. Each has its frontmatter fields (including `aliases:`) and a reminder to add `#type/*` and `#status/*` tags.
-- Each enabled module's other scaffold steps from its `module.md`.
-- **Standard files** from `standard-files/` (see `core/ops/standard-files.md`): written as given where the target doesn't exist; where it does, ask and confirm as that file describes. Record each outcome in `_2b/lock.json`.
+1. **Core folders:** `Raw/`, `Inbox/`, `Assets/`, `Wiki/Entities/`, `Wiki/Concepts/`, `Wiki/Summaries/`, `Wiki/Arguments/`, `Outputs/`, `Projects/Board-Tasks/`, `Routines/`.
+2. **Starter pages** from `core/templates.md`: `Wiki/Index.md` (a section per enabled module that keeps pages), `Wiki/Log.md` (with the init-vault line already in it), `Ecosystem.md`, `Projects/Board.md`, `Projects/Directory.md`.
+3. **Core templates** from `core/templates.md`, with any fields enabled modules add to them (see that file's rules): `Wiki/Entities/_Template.md`, `Wiki/Concepts/_Template.md`, `Wiki/Summaries/_Template.md`, `Wiki/Arguments/_Template.md`, `Raw/_Template.md`, `Outputs/_Template.md`, `Projects/Board-Tasks/_Template.md`.
+4. **Each enabled module,** in module-index order: read its `module.md`, then create its `folders`, the folders its setup answers add, and every page listed in its `scaffold` frontmatter (plus pages its setup answers add), each from the template its `templates.md` gives for that path. A module with no `scaffold` creates folders only.
+5. **`.gitkeep`** in every folder created above that is still empty, so git keeps it.
+6. **Standard files** from `standard-files/` (see `core/ops/standard-files.md`). The targets usually exist already, since Obsidian creates `.obsidian/app.json` and `graph.json` when the folder is opened as a vault: follow that file's ask-and-confirm path for an existing target. Record each outcome in `_2b/lock.json`.
 
 ## 4. Remove the install file
 
@@ -61,7 +61,7 @@ If `2b-init.md` (the install file) is in the vault root, offer to delete it: eve
 ## 5. Recommend plugins and tooling
 
 1. Build one consolidated plugin list: the core recommendations in `core/ops/tooling.md` (Bases/Dataview/Kanban/Tasks/Tasks Calendar Wrapper) plus the "Recommended plugins" line from each enabled module's `module.md`.
-2. Check what's actually there: if `.obsidian/community-plugins.json`, `.obsidian/plugins/`, and `.obsidian/core-plugins.json` already exist (they usually won't in a genuinely fresh vault, but may if the user opened Obsidian before running this operation), read them and mark each recommended plugin present/enabled, present/disabled, or missing.
+2. Check what's actually there: read whichever of `.obsidian/community-plugins.json`, `.obsidian/plugins/` and `.obsidian/core-plugins.json` exist, and mark each recommended plugin present/enabled, present/disabled, or missing. If none exist, every community plugin is missing.
 3. Report the consolidated list either way, with a one-line purpose per plugin and, for anything missing, the manual install path: Settings → Community plugins → Browse → search by name → Install → Enable. Note plainly that Claude cannot install or enable a plugin itself — that step is the user's, inside Obsidian.
 4. Browser-extension tools (e.g. a web clipper) never appear in `.obsidian/` — recommend them, but don't claim to have verified their presence.
 5. Missing plugins are never blocking: every module works in degraded form without them (a Kanban board can be a plain checklist; Bases/Dataview-less filtering just means manually maintained lists a while longer).
@@ -74,7 +74,7 @@ If `2b-init.md` (the install file) is in the vault root, offer to delete it: eve
 3. **If not, recommend setting one up**, with the reason in plain terms: every change the agent makes to the vault becomes a reviewable, undoable history. Without it, an unwanted edit can only be undone from a sync service's file history, if there is one, and deleted files can't be recovered (see `Operation: delete`). Then:
    - **Ask whether the repo should be public or private**, if they want it on GitHub or another host. Recommend private: a vault usually holds personal notes, contacts and drafts, and a public repo publishes all of it. A public repo suits only a vault meant to be shared. Keeping it local-only, with no remote, is also fine.
    - **Then show the commands, always, before running anything:** both sections from item 4 below, filled in. This is required even if the user wants the agent to do it all, and even if they already said yes earlier. The user should see exactly what will run, and keep a copy to repeat it on another vault or computer.
-   - Then offer to run them. On a yes: run Section 2's lines up to the first commit, exactly as shown. Never do this without the user's yes. Creating a remote and pushing publishes the vault's contents, so do that only on its own yes, asked as a separate question after the commands are shown, naming the visibility, the repo name and the account, e.g. "Create a **private** GitHub repo named `2b-my-vault` under `sam` and push the vault to it now?" Saying earlier that they want a private repo answers the visibility question; it is not that yes. Section 1's install and sign-in lines are the user's to run, since they need their account or an installer prompt.
+   - Then offer to run them. On a yes: run Section 2's lines up to the first commit, as shown (an agent tool may add its own attribution line to the commit message). The first commit includes the setup line already in `Wiki/Log.md`. Never do this without the user's yes. Creating a remote and pushing publishes the vault's contents, so do that only on its own yes, asked as a separate question after the commands are shown, naming the visibility, the repo name and the account, e.g. "Create a **private** GitHub repo named `2b-my-vault` under `sam` and push the vault to it now?" Saying earlier that they want a private repo answers the visibility question; it is not that yes. Section 1's install and sign-in lines are the user's to run, since they need their account or an installer prompt.
 4. Give the commands as two separate sections, each a fenced block of exact lines the user can copy and run in order. Fill in every value before showing them: the vault's absolute path, the repo name (the name of the vault's root folder, the current directory, with each space or other character GitHub doesn't allow in a repo name turned into a hyphen; GitHub allows letters, digits, `-`, `_` and `.`; use a name the user gives instead, if they give one), the visibility they chose, and their GitHub username if known (`gh api user --jq .login`, or ask). The blocks the user sees contain no `<placeholders>` except their name and email, if git doesn't already have them. Show only the shell syntax that matches their system; the PowerShell form is given where it differs. Put a one-line comment above each group of lines saying what it does.
 
    **Section 1 — Set up git on this computer** (once per computer, not per vault). Check what's already in place first (`git --version`, `git config --global user.name`, `git config --global user.email`, `gh --version`) and leave out lines that are already done; if everything is, say so and skip this section.
@@ -130,7 +130,7 @@ Summarize what was created and where: the enabled modules (and which were added 
 
 **Version control in the Report:** start with a plain statement of what was created, never folded into other text. If a hosted repo was created, say so in its own line with the visibility in bold, the repo name, the account and the URL, e.g. "Created a **private** GitHub repo `2b-my-vault` under `sam`: https://github.com/sam/2b-my-vault. The first commit is pushed." State that the name matches the vault folder, or, if it doesn't, why (the user chose another name, or characters GitHub doesn't allow were turned into hyphens). If only a local repo was created, say that no remote exists. Then, unless the vault already had a repo before `init-vault` started, the Report includes both command sections from step 6 again, filled in, in full fenced blocks. Section 1 is shown only if any of its lines were needed. Label each line or group as **done** (the agent ran it, with the result, such as the repo URL) or **to run** (still the user's). A one-sentence summary such as "the repo is set up" never replaces the blocks. This holds whether the agent ran everything, some of it, or none of it, so the user always leaves with the exact steps for this vault. `_2b/` is committed with the rest of the vault. Do not touch anything outside the target vault path.
 
-Append the setup to `Wiki/Log.md`.
+The setup is already in `Wiki/Log.md` (Scaffold step 2). If anything changed after the first commit, say so and offer a follow-up commit, on the user's yes.
 
 ## Repair
 

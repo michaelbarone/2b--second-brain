@@ -1,7 +1,7 @@
 ---
 name: stand-up-comedy
 title: Stand-up Comedy
-version: 5.0
+version: 5.1
 kind: standalone
 requires: []
 folders: [Comedy/]
@@ -18,11 +18,12 @@ always:
   - "Never write into the user's joke wording; suggestions and feedback go in callouts."
   - "Never send a bit's full text to a search service."
   - "Never mark a bit burned without a Burn review and the user's per-bit decision, and never edit a burned bit."
+scaffold: [Comedy/Premises/_Template.md, Comedy/Bits/_Template.md, Comedy/Sets/_Template.md, Comedy/Performances/_Template.md, Comedy/Releases/_Template.md, Comedy/Comedy Board.md, Comedy/Comedy Library.base]
 ---
 
 # Stand-up Comedy
 
-**Module version: 5.0**
+**Module version: 5.1**
 
 **Use case:** developing your own stand-up material, from idea → premise → branches → bit → (chunk) → set, with performance feedback flowing back into the bits. All joke content is the user's. Claude structures, links, times, checks, researches, gives feedback and suggests, but never writes into the user's wording.
 
@@ -30,7 +31,7 @@ always:
   - `Inbox/`: raw ideas, as core quick captures. Frontmatter `type: idea`. Voice-memo transcripts land here too. No structure required: capture fast.
   - `Comedy/Premises/`: one page per premise (a topic plus an attitude, e.g. "X is weird/scary/stupid because…"). Frontmatter: `type: premise`, `status` (`exploring` / `developed` / `parked`), `from-idea` (link to the Inbox capture), `themes` (list). Holds the premise statement in the user's words and a `## Branches` section (see Branching).
   - `Comedy/Bits/`: one page per bit, the core working unit. Frontmatter: `type: bit`, `status` (see Bit lifecycle), `premise` (link), `themes`, `runtime` (estimated minutes, e.g. `1.5`), `current-version` (integer), `sets-up` (list of bits this plants something for), `callback-to` (list of bits this pays off), `derived-from` (link, when grown from a burned or retired bit), `derived-bits` (list, the reverse link), `prior-use` (`unchecked` / `clear` / `similar-premise` / `close-match`), `prior-use-checked` (date), `prior-use-version` (the `current-version` that check covered), `feedback-version` (the `current-version` last given craft feedback, empty if never), `research-checked` (date of the last topic research, empty if never), `last-performed` (date), `stage-count`, `recent-scores` (list, newest first, last 5), `burned-in` (link to its Release page) + `burned-date` (only when burned), `locked` (`true` only when burned).
-  - `Comedy/Chunks/` (optional): a themed run of bits always performed together in a fixed order with fixed segues, used as a single unit in sets. Frontmatter: `type: chunk`, `bits` (ordered list), `runtime` (sum), `themes`. The body embeds each bit in order, with the chunk's own segue lines between them, so segues live in one place. Scaffolded from the start but not required: useful once there's 10+ minutes of material, and until then sets reference bits directly. **Using part of a chunk:** a set may use a whole chunk (embedded as one unit) or only some of its bits. When it uses only some, the set embeds those bits individually, and `build-set` flags that the chunk's segues and internal callbacks no longer apply, so they can be checked. The chunk page itself is unchanged.
+  - `Comedy/Chunks/` (optional): a themed run of bits always performed together in a fixed order with fixed segues, used as a single unit in sets. Frontmatter: `type: chunk`, `bits` (ordered list), `runtime` (sum), `themes`. The body embeds each bit in order, with the chunk's own segue lines between them, so segues live in one place. The folder is created at setup but not required: useful once there's 10+ minutes of material, and until then sets reference bits directly. **Using part of a chunk:** a set may use a whole chunk (embedded as one unit) or only some of its bits. When it uses only some, the set embeds those bits individually, and `build-set` flags that the chunk's segues and internal callbacks no longer apply, so they can be checked. The chunk page itself is unchanged.
   - `Comedy/Sets/`: one page per reusable set. Frontmatter: `type: set`, `target-length` (minutes), `context` (e.g. open mic, showcase, feature, headline), `status` (`draft` / `active` / `archived`). The body is an ordered list of embeds, `![[Bit - Name#Current]]`, so reading the set page gives the full script. Editing a bit updates every set that uses it, and set pages never hold their own copy of bit text.
   - `Comedy/Performances/`: one page per show. **Never edited after creation, same as `Raw/`.** The one exception is filling an empty `transcript` field once a transcript arrives later. Frontmatter: `type: performance`, `date`, `venue` (link to its Entity), `set` (link), `recording` (original link, optional), `transcript` (link to its Raw transcript, optional). The body snapshots the running order as performed, with each bit's version number at the time. Set pages keep changing, so the performance page is the only accurate record of what was actually done that night. It also holds one score per bit and the user's notes.
   - `Comedy/Releases/`: one page per public release of material, whether recorded or broadcast (a special, album, TV/streaming spot, podcast appearance, social clip, anything else). It's the evidence record behind any burn decision. Frontmatter: `type: release`, `kind` (free text, e.g. special / album / tv / podcast / clip), `release-date`, `platform`, `url` (original link), `transcript` (link to its Raw transcript, optional), `availability` (e.g. public / paywalled / taken down, as last checked, with the date), `bits-reviewed` (list), `bits-burned` (list). The body holds `## Evidence` (every link and source used, each with a one-line note on what it shows) and `## Burn decisions` (one entry per bit reviewed; see Burn review).
@@ -76,12 +77,12 @@ always:
 - **Archive behavior:** burned bits are locked records and can't be archived or deleted, and neither can the Release pages their burn records cite. Other material (retired bits, parked premises, old sets) archives normally. A set's `status: archived` only marks the set as out of use; moving material out of the live vault is `Operation: archive`. `Comedy/Performances/` pages follow the same archive rules as `Raw/`: moved and deleted only through the archive operations, never edited.
 - **Recommended plugins:** Kanban (for `Comedy/Comedy Board.md`), Bases or Dataview (for `Comedy/Comedy Library.base` and set runtime totals), Tasks (only if gigs are tracked as dated Milestones).
 - **Operations:** each has its own file; read it before running the operation.
-  - `Operation: develop-bit` (`ops/develop-bit.md`): (1) turn an Inbox idea into a premise page if it isn't one yet, stating the premise back in the user's words;
+  - `Operation: develop-bit` (`ops/develop-bit.md`): turn an idea or premise into a bit: duplicate check, suggested branches, and structure for the user's own wording.
   - `Operation: feedback-bit` (`ops/feedback-bit.md`): give craft feedback on the bit's `## Current` (see Craft feedback) and set `feedback-version`.
   - `Operation: research-bit` (`ops/research-bit.md`): run topic research on a bit or premise.
   - `Operation: check-prior-use` (`ops/check-prior-use.md`): run the prior-use check above on one bit or on every bit with no current check.
-  - `Operation: build-set` (`ops/build-set.md`): (1) gather candidate bits (`working` / `a-material`, or `workshopping` for workshop sets, with the context deciding which) and exclude burned bits;
-  - `Operation: log-set` (`ops/log-set.md`): (1) if a recording is given, transcribe it where possible into `Raw/` with the original link (see Recording transcripts);
+  - `Operation: build-set` (`ops/build-set.md`): assemble a set for a target length: candidate bits, opener and closer, order, runtime and callback checks.
+  - `Operation: log-set` (`ops/log-set.md`): record a performance: transcript if recorded, running order, a score per bit from the user, and bit updates.
   - `Operation: review-burn` (`ops/review-burn.md`): run the Burn review above for a release (checking all candidate bits) or for one bit (checking it against known releases).
-  - `Operation: review-material` (`ops/review-material.md`): list bits with no stage time in 30+ days (core staleness window), premises still `exploring` with no chosen branch, parked branches on premises whose bits have 
+  - `Operation: review-material` (`ops/review-material.md`): list stale bits, unresolved premises and parked branches worth another look.
 - **Other files:** `templates.md`, read before creating any Stand-up Comedy page, or scaffolding the module.

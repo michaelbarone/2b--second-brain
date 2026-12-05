@@ -10,7 +10,7 @@
   "userIgnoreFilters": [
     "Wiki/Index.md",
     "Wiki/Log.md",
-    "/_Template\\.md$/",
+    "/(^|\\/)_[^/]*Template\\.md$/",
     "2b-init.md",
     "CLAUDE.md",
     "AGENTS.md",

@@ -1,7 +1,7 @@
 ---
 name: product-requirements
 title: Product Requirements
-version: 2.0
+version: 2.1
 kind: flavor
 requires: [research]
 citation-rigor: standard
@@ -21,11 +21,14 @@ hooks:
 always:
   - "Never mark a PRD task `done` on the coding agent's word alone; it stops at `built`, `review-task` presents the vault agent's findings, and the task becomes `done` only on the user's yes."
   - "Never reuse a requirement, journey, metric, decision or question ID."
+setup:
+  - {"key": "prd-repo", "ask": "Where does the code or working files for this vault's products usually live (a local path or repository URL)? New PRD hubs offer it as their repo; each hub can still name its own.", "default": "none"}
+scaffold: [PRDs/_Template.md, PRDs/_Hub Template.md, PRDs/_Epic Template.md, PRDs/_Task Template.md]
 ---
 
 # Product Requirements
 
-**Module version: 2.0**
+**Module version: 2.1**
 
 **Use case:** writing versioned product requirements documents (PRDs) from vault research, breaking each PRD version into epics and tasks within one project, and auditing a PRD against new research, decisions and what has actually been built. **Requires the Research base module** for sourcing and credibility mechanics.
 
@@ -38,7 +41,7 @@ always:
 
   Page names carry their IDs, so the same epic name in two projects never collides.
 - **Project hub (`PRD Hub - <Project>.md`):**
-  - frontmatter: `type: prd-hub`, `key` (a short project key, e.g. `ALP`, unique in the vault), `subject` (the Opportunity, Project or Entity page the project is about), `project` (the core project page, filled once `plan-project` runs), `repo` (where the project's code or working files live, a local path or repository URL, named in every task's agent instructions);
+  - frontmatter: `type: prd-hub`, `key` (a short project key, e.g. `ALP`, unique in the vault), `subject` (the Opportunity, Project or Entity page the project is about), `project` (the core project page, filled once `plan-project` runs), `repo` (where the project's code or working files live, a local path or repository URL, named in every task's agent instructions; a new hub offers `prd-repo` from `## Vault config` when it's set);
   - sections: **Principles and constraints** (optional standing rules every PRD and audit in the project checks, such as platform, security or stack constraints, each cited or marked as a decision), **PRDs** and **Epics** (Bases/Dataview views), **Related prior work** (links to epics, decisions and spikes from other projects, for context only).
 - **IDs:** stable and never reused, so a requirement can be matched across versions and traced through epics to tasks.
   - Each PRD has its own `key`, unique in the vault (e.g. `CHK`).
@@ -151,9 +154,9 @@ always:
 - **Migration note (from 1.x):** task pages written before 2.0 have no `## Agent instructions` or `## Review` section, and hubs have no `repo`. Offer to add both sections to tasks that aren't `done` and to ask for each hub's `repo`; leave `done` tasks as they are.
 - **Recommended plugins:** Bases/Dataview (coverage and epic views, filter by status, pin or hill), Tasks (for `checklist` tasks and dependencies; already used by core Projects).
 - **Operations:** each has its own file; read it before running the operation.
-  - `Operation: create-prd` (`ops/create-prd.md`)
-  - `Operation: update-prd` (`ops/update-prd.md`)
-  - `Operation: plan-epics` (`ops/plan-epics.md`): (needs `1.0` or later;
-  - `Operation: review-task` (`ops/review-task.md`): (run by the vault agent once a coding agent stops at `built`;
+  - `Operation: create-prd` (`ops/create-prd.md`): write a new versioned PRD from vault research, in its project's hub, with stable requirement IDs.
+  - `Operation: update-prd` (`ops/update-prd.md`): change a PRD from a cited trigger, as a MINOR or MAJOR version, and flag the epics and tasks it affects.
+  - `Operation: plan-epics` (`ops/plan-epics.md`): break a PRD (`1.0` or later) into a story map: the user's activities, epics under them, and agent-ready task pages.
+  - `Operation: review-task` (`ops/review-task.md`): check a coding agent's `built` task against its acceptance checks and the PRD, present the findings, and mark it `done` only on the user's yes.
   - `Operation: audit-prd` (`ops/audit-prd.md`): read-only.
 - **Other files:** `templates.md`, read before creating any Product Requirements page, or scaffolding the module.

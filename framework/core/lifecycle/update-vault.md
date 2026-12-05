@@ -14,7 +14,7 @@ Releases are published at `https://github.com/michaelbarone/2b--second-brain/rel
 
 1. **Installed release:** read `release` from `_2b/lock.json` (or the header line of `2b-instructions.md` if the lock file is missing).
 2. **Latest release:** get the latest tag from `https://api.github.com/repos/michaelbarone/2b--second-brain/releases/latest` (`tag_name`), with a web-fetch tool, `gh release view -R michaelbarone/2b--second-brain`, or `curl`. The repo is public; no login needed. If it can't be reached, say so, give the releases link, and stop.
-3. **Compare** as MAJOR.MINOR numbers, part by part (5.10 is newer than 5.9).
+3. **Compare** version numbers part by part, as numbers (5.10 is newer than 5.9; 5.0.2 is newer than 5.0; a missing part counts as 0).
    - **Same or older:** report "up to date" with both versions, and stop.
    - **Newer:** show both versions, the release link, and the `CHANGELOG.md` entries newer than the installed release (from the release notes, or from `manifest.json` / the zip once downloaded). Say whether it's a MAJOR change. Ask whether to update now. On no, stop: nothing has changed.
 4. On yes, continue into `update-vault` with that release.
@@ -41,12 +41,14 @@ Releases are published at `https://github.com/michaelbarone/2b--second-brain/rel
 
 ### 4. Follow-ups, each confirmed with the user
 
-1. **Newly required modules:** if an enabled module now `requires` a module that isn't enabled, enable it (transitively) using `add-use-case` step 5, confirmed like any required base. If the user declines, say plainly which parts of the module won't work without it.
-2. **Migration notes:** for each enabled module whose `module.md` has a `**Migration note:**` for the version range crossed, and for any migration note in the new `CHANGELOG.md` entries, show it and ask how to handle the existing content it describes, one decision at a time. Don't try to convert everything automatically; when something's unclear, ask.
-3. **Extensions and memories against the change:** for each changed module or core operation, find extension lines tagged for it and memories whose `applies-to` names it. Show each next to the relevant change and ask: keep, drop (the new version now covers it) or rewrite. When the new version fully covers a line, say so and offer to remove it.
-4. **Citation rigor:** if the resolved tier would change, propose it through `Operation: config`.
-5. **Standard files:** for each standard file whose version differs from `lock.json`'s (or has none), follow `core/ops/standard-files.md`. A version the user declined isn't offered again.
-6. **Offer to upstream:** if extension lines or memories remain that would help any vault, offer to write them up, with vault-specific names removed, as `Inbox/Framework proposal <YYYY-MM-DD>.md` plus a Board card. Sending it to the framework's maintainer (e.g. as an issue on the public repo) is the user's step, done by the agent only on an explicit yes.
+1. **Newly required modules:** if an enabled module now `requires` a module that isn't enabled, enable it (transitively) using `add-use-case` steps 5–6, confirmed like any required base. If the user declines, say plainly which parts of the module won't work without it.
+2. **New setup questions:** for each enabled module whose new `setup` frontmatter has a `key` not yet in `## Vault config`, ask it once (or take the default on the user's say-so), add the answer to `## Vault config`, and create any folders or pages that answer adds. Where existing content already shows the answer (e.g. an `Interactions/` folder with pages in it), propose that answer instead of the default.
+   - **New scaffold pages:** for each enabled module whose `scaffold` list gained pages, offer to create the missing ones from its `templates.md`. Never overwrite an existing page.
+3. **Migration notes:** for each enabled module whose `module.md` has a `**Migration note:**` for the version range crossed, and for any migration note in the new `CHANGELOG.md` entries, show it and ask how to handle the existing content it describes, one decision at a time. Don't try to convert everything automatically; when something's unclear, ask.
+4. **Extensions and memories against the change:** for each changed module or core operation, find extension lines tagged for it and memories whose `applies-to` names it. Show each next to the relevant change and ask: keep, drop (the new version now covers it) or rewrite. When the new version fully covers a line, say so and offer to remove it.
+5. **Citation rigor:** if the resolved tier would change, propose it through `Operation: config`.
+6. **Standard files:** for each standard file whose version differs from `lock.json`'s (or has none), follow `core/ops/standard-files.md`. A version the user declined isn't offered again.
+7. **Offer to upstream:** if extension lines or memories remain that would help any vault, offer to write them up, with vault-specific names removed, as `Inbox/Framework proposal <YYYY-MM-DD>.md` plus a Board card. Sending it to the framework's maintainer (e.g. as an issue on the public repo) is the user's step, done by the agent only on an explicit yes.
 
 ### 5. Finish
 

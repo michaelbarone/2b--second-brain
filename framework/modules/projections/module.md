@@ -1,7 +1,7 @@
 ---
 name: projections
 title: Projections
-version: 3.0
+version: 3.1
 kind: base
 requires: [research]
 folders: [Projections/]
@@ -9,18 +9,20 @@ operations: [build-projection, update-projection, audit-projection]
 load-before:
   paths: [Projections/]
 hooks:
-  review: module.md
   dashboard: module.md
   create-prd: module.md
   update-prd: module.md
   audit-prd: module.md
 always:
   - "Never write a projection number without a basis; a value with no basis is `missing`, never guessed."
+setup:
+  - {"key": "projection-presets", "ask": "Which starter presets should be created: franchise, product launch, both, or none? (Presets are editable line-item lists for a kind of business or deal.)", "options": ["none", "franchise", "product-launch", "both"], "default": "none", "scaffold": {"franchise": ["Projections/Presets/Preset - Franchise.md"], "product-launch": ["Projections/Presets/Preset - Product Launch.md"], "both": ["Projections/Presets/Preset - Franchise.md", "Projections/Presets/Preset - Product Launch.md"]}}
+scaffold: [Projections/_Template.md, Projections/Presets/_Template.md]
 ---
 
 # Projections
 
-**Module version: 3.0**
+**Module version: 3.1**
 
 **Base module — never selected on its own; pulled in automatically by any flavor that declares a `**Projection profile:**` line (currently Due Diligence, Opportunity Cost / Options Comparison, Product Discovery / Decision-Making).** Requires Research itself, since every assumption cites where it came from.
 
@@ -29,7 +31,7 @@ always:
 - **Folders:** `Projections/` — one page per projection, the source of truth for its parameters, assumptions, issues, and revision history. Frontmatter: `type: projection`, `subject` (wikilink to the page being projected), `profile` (`generic` or the declaring flavor's profile name), `preset` (optional), `period-start`, `increment` (`week` / `month` / `quarter` / `year` — **default `month`**), `horizon` (a duration — **default `12 months`**), `scenarios` (default `[low, base, high]`), `revision` (starts at 1), `last-material-revision`, `purpose` (`exploratory` / `decision`), `decision-ready` (`yes` / `no`, decision-grade only), `status` (`draft` / `open-issues` / `current` / `superseded`), `open-issues`, `high-impact-issues`, `last-updated`, `last-audited`, `workbook`, `board-card`. `Projections/Presets/` holds line-item presets (below); `Projections/Snapshots/` holds frozen copies of earlier material revisions.
 - **Period convention:** one column per increment across the horizon (default 12 monthly columns). `period-start` defaults to the first day of the next full increment. A horizon that doesn't divide evenly gets a final partial column, flagged as partial. Horizon and increment can be changed later via `update-projection`, recorded as a revision.
 - **Projection skeleton (shared by every profile):** timeline phases mapped onto increments (default `setup/pre-launch → ramp → steady state`), driving which costs and revenue apply when; cost buckets — one-time/startup (placed in the increment they occur), fixed recurring, variable per unit; revenue drivers — units × price, with a per-phase ramp; per-increment outputs — revenue, total costs, net, cumulative net; summary outputs per scenario — break-even point (units: fixed costs ÷ (price per unit − variable cost per unit)), break-even increment (first increment where cumulative net turns positive, or "not within horizon"), peak cash need (deepest cumulative negative), horizon-end cumulative net. Every assumption has a `base` value and optional `low`/`high`; one with no range carries `base` into all three scenarios and is marked "no range."
-- **Presets (a second axis beside profiles):** a profile says *which flavor's context* (where assumptions come from, where issues and output go); a preset says *what kind of business or deal* — its standard line items, whichever flavor invokes it. Each preset is an editable `Projections/Presets/<Name>.md` page (`type: projection-preset`, `default-phases`, optional `default-horizon`) listing line items — ID, cost bucket or revenue driver, unit, description, where the figure typically comes from. `build-projection ... [preset]` pre-loads every line item; any the vault can't fill starts as a `missing` assumption with its own open issue. Copied in at build time — later preset edits affect only new projections. **Starter presets** scaffolded with this module (editable; add more by copying one):
+- **Presets (a second axis beside profiles):** a profile says *which flavor's context* (where assumptions come from, where issues and output go); a preset says *what kind of business or deal* — its standard line items, whichever flavor invokes it. Each preset is an editable `Projections/Presets/Preset - <Name>.md` page (`type: projection-preset`, `default-phases`, optional `default-horizon`) listing line items — ID, cost bucket or revenue driver, unit, description, where the figure typically comes from. `build-projection ... [preset]` pre-loads every line item; any the vault can't fill starts as a `missing` assumption with its own open issue. Copied in at build time — later preset edits affect only new projections. **Starter presets** (editable; add more by copying one), scaffolded as `Projections/Presets/Preset - <Name>.md` per `projection-presets` in `## Vault config` (`none` by default; `franchise`, `product-launch` or `both`):
   - **Franchise** — one-time: initial franchise fee, build-out/leasehold improvements, opening equipment and inventory, working-capital reserve, training/travel; fixed recurring: rent/occupancy, base labor, technology/software fees, insurance; variable: royalty (% of revenue), marketing/ad-fund contribution (% of revenue), cost of goods; revenue driver: revenue per unit per increment with a ramp to maturity; parameters: franchise term and renewal/transfer fees (checked against the horizon). Figures typically come from the franchisor's disclosure document and existing franchisees — ingesting the disclosure document as a Raw source turns them from `missing` into `sourced`.
   - **Product Launch** — one-time: development/build cost, launch marketing, tooling/setup; fixed recurring: staff, hosting/infrastructure, tools; variable: cost of goods or service per unit, customer acquisition cost; revenue drivers: price per unit, units or customers per increment with a launch ramp, churn/repeat rate where it applies.
 - **Assumption confidence labels:** `sourced` (cites a vault page), `user-stated` (given directly by the user, dated), `estimated` (benchmark/comparable/derived — its basis stated next to it), `missing` (no supportable value; affected output lines marked incomplete, never filled with a guess). Every assumption row also records `affects` (the output lines it feeds) and `changed-in` (the revision that last changed its value), so a changed source can be traced to the assumptions that cite it and on to the outputs they move, before anything is recomputed.
@@ -50,7 +52,7 @@ always:
 - **Tooling note:** the workbook depends on the agent tool having a spreadsheet-authoring capability. Without it, the projection page's markdown period grid is the full output; nothing else in this module needs that capability.
 - **Recommended plugins:** Bases/Dataview (filter projections by `status`, `profile`, `preset`, `subject`, or open-issue counts); Kanban (already core, for the issues card).
 - **Operations:** each has its own file; read it before running the operation.
-  - `Operation: build-projection` (`ops/build-projection.md`): (1) resolve parameters, applying defaults and stating them back;
-  - `Operation: update-projection` (`ops/update-projection.md`): (0) if no new details are given, offer to work the open issues, highest impact first: `ask-user` issues are asked directly;
+  - `Operation: build-projection` (`ops/build-projection.md`): build a new projection for a subject from vault material and a preset, with every number's basis and an issues list for what's missing.
+  - `Operation: update-projection` (`ops/update-projection.md`): revise a projection with new details or work its open issues, recording what changed and why.
   - `Operation: audit-projection` (`ops/audit-projection.md`): read-only: reports findings and changes nothing except `last-audited`.
 - **Other files:** `templates.md`, read before creating any Projections page, or scaffolding the module.

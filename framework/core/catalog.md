@@ -1,7 +1,7 @@
 ---
 name: catalog
 kind: core-reference
-load-before: init-vault, add-use-case, help <module|recipe>
+load-before: init-vault, add-use-case, help (with or without a module or recipe)
 ---
 
 # Module catalog and recipes
@@ -34,13 +34,13 @@ Run `Operation: help` any time for this section, filtered to whatever's actually
 
 ## Recipes (common module combinations)
 
-**Why this section exists:** picking modules one at a time from a free-text description of the vault's purpose is a judgment call made fresh every time — the same stated purpose, given to `init-vault` on five separate occasions, is not guaranteed to land on exactly the same module set each time, since nothing anchors the recommendation to a fixed reference point. A **Recipe** is that fixed reference point: a named, versioned module combination for a common real-world need, defined once here rather than re-derived from scratch on every bootstrap. Recipes make module selection **more consistent, not perfectly deterministic** — matching a stated purpose against a recipe is still a judgment call, just a much narrower one (pick the closest of ~8 named options, then confirm/adjust) than freely composing from 11 individual modules.
+**Why this section exists:** picking modules one at a time from a free-text description of the vault's purpose is a judgment call made fresh every time — the same stated purpose, given to `init-vault` on five separate occasions, is not guaranteed to land on exactly the same module set each time, since nothing anchors the recommendation to a fixed reference point. A **Recipe** is that fixed reference point: a named, versioned module combination for a common real-world need, defined once here rather than re-derived from scratch on every bootstrap. Recipes make module selection **more consistent, not perfectly deterministic** — matching a stated purpose against a recipe is still a judgment call, just a much narrower one (pick the closest of a dozen named recipes, then confirm/adjust) than freely composing from the full module list.
 
 **How recipes get used (see `Operation: init-vault`'s Interview step 2 and `Operation: add-use-case` step 2 for exactly where this plugs in):**
 
 1. **Quick-start:** the user may name a recipe directly ("set this up for investment due diligence") instead of describing their purpose in their own words. Offer the named recipe's module set for confirmation.
 2. **Free-text comparison:** if the user instead describes their purpose in long-form free text (the existing Interview flow), compare that description against every recipe below for a match or partial match, and lead with the closest one as a starting point — e.g. *"this sounds closest to the Investment / Deal Due Diligence recipe, which also normally includes Meeting Transcript Ingestion — want that too?"* — rather than deriving a module list independently each time. If nothing below is a reasonable match, fall back to walking the Help section module-by-module as before; forcing a poor-fit recipe is worse than admitting none fits.
-3. **Never silent:** a recipe is always a *starting point*, shown to the user for confirmation/editing before `Assemble` runs — exactly the same confirm-before-apply discipline every individual module pick already gets. Adding, dropping, or swapping a module from a recipe's default set is expected and fully supported, not a deviation to talk the user out of.
+3. **Never silent:** a recipe is always a *starting point*, shown to the user for confirmation/editing before anything is written — exactly the same confirm-before-apply discipline every individual module pick already gets. Adding, dropping, or swapping a module from a recipe's default set is expected and fully supported, not a deviation to talk the user out of.
 
 Each recipe names its modules as **core members** (what the recipe is actually built around) and **optional add-ons** (common, but skip them if they don't fit) — a required flavor's own base module(s) — Research, plus Projections for Due Diligence, Opportunity Cost / Options Comparison, and Product Discovery / Decision-Making — are implied wherever a flavor is named, per the usual base+flavor rule, and aren't listed separately below.
 

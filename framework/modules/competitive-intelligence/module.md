@@ -1,7 +1,7 @@
 ---
 name: competitive-intelligence
 title: Competitive Intelligence
-version: 4.0
+version: 4.1
 kind: flavor
 requires: [research]
 citation-rigor: standard
@@ -13,11 +13,12 @@ hooks:
   ingest: module.md
   draft: module.md
 always: []
+scaffold: [Outputs/Competitive Intelligence/_Template.md]
 ---
 
 # Competitive Intelligence
 
-**Module version: 4.0**
+**Module version: 4.1**
 
 **Use case:** tracking how entities (competitors, products, markets) change over time. Narrowed from the former "Product / Competitive Intelligence" module back to its original scope — discovery, ideation, and prioritization work now belongs to the separate Product Discovery / Decision-Making flavor below instead.
 
@@ -28,7 +29,7 @@ always: []
 - **Concepts convention:** a market-move timeline tracks significant competitor moves chronologically, each entry citing its source summary. Each entry (and each comparison-matrix row) carries a **Fact / Impact / Response** structure — Fact (what happened), Impact (what it means for the vault's own position), Response (what to do about it, if anything).
 - **Operations:**
   - `Operation: research-competitor <entity> <objective>` — states the objective first, sweeps public/secondary sources broadly, then flags which claims need primary/human verification rather than treating everything as equally in need of expensive verification. Runs on demand, not a fixed schedule — a set of named trigger signals (contract expirations, new technology installs, product removals, hiring shifts, funding events, review-trend shifts, a competitor mention surfacing elsewhere) are cues worth running it early rather than waiting for the next scheduled pass.
-- **Output template:** comparison-matrix / market-move-timeline skeleton that `Operation: draft` fills when targeting this flavor's Outputs path.
+- **Output template:** `Outputs/Competitive Intelligence/_Template.md` (comparison matrix and market-move timeline; see `modules/competitive-intelligence/templates.md`), which `Operation: draft` fills when targeting this flavor's Outputs path. The same file lists the fields this module adds to `Wiki/Entities/_Template.md`.
 - **Boundaries addition:** never state a competitive claim without a citation (this flavor's own reading of its `standard` citation-rigor declaration — no mandatory pinpoint in-link, but a citation is never optional); explicitly mark speculation about competitor intent as `unverified`.
 - **Independence:** deliverables live under their own `Outputs/Competitive Intelligence/` path, kept separate from any other active flavor's outputs.
 - **Recommended plugins:** Bases/Dataview (build the feature-comparison matrices and filter Entities by `last-updated-by-source` or `company`), a web clipper (importing competitor pages/announcements into `Raw/`).

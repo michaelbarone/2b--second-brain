@@ -9,6 +9,22 @@ load-before: creating any Investment Strategy page, or scaffolding the module
 
 Part of Investment Strategy: read `modules/investment-strategy/module.md` first.
 
+## Scaffolded pages
+
+Written when the module is enabled, with empty dates in `_Template.md` files and today's date in starter pages:
+
+- `Investing/Portfolio/Investor Profile.md`
+- `Investing/Portfolio/Portfolio Policy.md`
+- `Investing/Portfolio/Snapshots/_Template.md`
+- `Investing/Strategies/_Template.md`
+- `Investing/Rules/_Template.md`
+- `Investing/Conditions/_Template.md`
+- `Investing/Indicators/_Template.md`
+- `Investing/Backtests/_Template.md`
+- `Investing/Trades/_Template.md`
+- `Investing/Grading Policy.md`
+- `Investing/Investing Library.base`
+
 - **Page templates:** scaffolded as `Investing/Portfolio/Investor Profile.md` and `Investing/Portfolio/Portfolio Policy.md` (both with empty sections, filled by `set-profile` and `build-policy`), `Investing/Portfolio/Snapshots/_Template.md`, `Investing/Strategies/_Template.md`, `Investing/Rules/_Template.md`, `Investing/Conditions/_Template.md`, `Investing/Indicators/_Template.md`, `Investing/Backtests/_Template.md`, `Investing/Trades/_Template.md`, plus `Investing/Grading Policy.md` pre-filled with the starting defaults above, and `Investing/Investing Library.base`. Every page template carries `created`, `updated` and `aliases` and a `status/*` tag alongside its `type/*` tag, as core Conventions and `lint` require; the Snapshot and Grading Policy pages too.
   - **Rule page:**
     ```
