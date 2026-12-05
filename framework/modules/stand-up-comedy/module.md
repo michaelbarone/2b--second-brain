@@ -1,7 +1,7 @@
 ---
 name: stand-up-comedy
 title: Stand-up Comedy
-version: 5.1
+version: 5.2
 kind: standalone
 requires: []
 folders: [Comedy/]
@@ -23,7 +23,7 @@ scaffold: [Comedy/Premises/_Template.md, Comedy/Bits/_Template.md, Comedy/Sets/_
 
 # Stand-up Comedy
 
-**Module version: 5.1**
+**Module version: 5.2**
 
 **Use case:** developing your own stand-up material, from idea → premise → branches → bit → (chunk) → set, with performance feedback flowing back into the bits. All joke content is the user's. Claude structures, links, times, checks, researches, gives feedback and suggests, but never writes into the user's wording.
 
@@ -38,7 +38,7 @@ scaffold: [Comedy/Premises/_Template.md, Comedy/Bits/_Template.md, Comedy/Sets/_
   - **Recording transcripts:** when a performance or release has a recording, it's transcribed where possible and saved as an immutable `Raw/` source (`R - <date> <venue or release> Transcript.md`, frontmatter `source-type: performance-recording` or `release-recording`, `source-url` set to the **original link**, always kept). How: if the recording is on a video platform, follow the vault's video-ingest transcript steps; if it's a local audio/video file, use a speech-to-text tool if one is available in the session; otherwise ask the user to paste a transcript or skip it. **Never fabricate or reconstruct transcript content.** If it can't be transcribed, only the original link is recorded.
   - Entities: venues, rooms, bookers, and other comics as ordinary Entity pages. If Personal CRM is also active, bookers and comics are CRM contacts instead.
 - **New pages:** `Comedy/Comedy Board.md` is a Kanban board for early-stage material, with columns `Idea → Premise → Drafting → Workshopping`. `Comedy/Comedy Library.base` (Bases, or a Dataview table where Bases isn't available) covers stage-tested material, i.e. bits in `working` / `a-material` / `retired` / `burned`, sortable by status, runtime, themes, recent scores, last performed and prior-use verdict. **Board ↔ library hand-off:** a card follows its material from Idea (the Inbox capture) to Premise (the premise page). When a branch is chosen, that bit gets its own card in Drafting. A premise's card is archived once none of its branches is still `exploring`. A bit's card is archived when the bit reaches `working`, and from then on the library table shows it.
-- **Migration note (from 4.x):** `Comedy/Board.md` and `Comedy/Library.base` are renamed to `Comedy/Comedy Board.md` and `Comedy/Comedy Library.base`. The old names clashed with the core `Projects/Board.md` and with other modules' library views. Rename both; renaming inside Obsidian updates links and embeds. Check each existing `[[Board]]` link and point it at the board it meant, asking the user where that isn't clear.
+- **Migration note (from 4.x to 5.0):** `Comedy/Board.md` and `Comedy/Library.base` are renamed to `Comedy/Comedy Board.md` and `Comedy/Comedy Library.base`. The old names clashed with the core `Projects/Board.md` and with other modules' library views. Rename both; renaming inside Obsidian updates links and embeds. Check each existing `[[Board]]` link and point it at the board it meant, asking the user where that isn't clear.
 - **Tags:** `#type/idea`, `#type/premise`, `#type/bit`, `#type/chunk`, `#type/set`, `#type/performance`; `#status/burned` on burned bits (on top of the frontmatter `status`) so they stand out in graph and search.
 - **Bit lifecycle:** `drafting → workshopping (tried on stage) → working → a-material`. Any status from `workshopping` onward can go to `retired` or `burned`.
   - **Retired:** set aside by choice (it stopped working, got outgrown, or no longer fits). It can come back at any time to `workshopping` or `working`, reworked or not, **unless it has since been burned.**

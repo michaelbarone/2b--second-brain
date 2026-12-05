@@ -54,5 +54,5 @@ origin: user asked to remember | correction | confirmed approach | observed
 
 - **`lint`** checks: every index line points to an existing file and every file has an index line; two memories saying the same thing; two memories that contradict each other; a memory naming a page, field, folder or operation that no longer exists; a memory that contradicts current framework text or an extension. Report these; fix only the mechanical ones (a missing index line) without asking.
 - **`review`** lists memories whose `last-confirmed` is more than 180 days old and asks whether each still holds.
-- **`update-vault`** checks memories whose `applies-to` names a module or operation that changed in the update, shows each one next to the change, and asks whether to keep, rewrite or forget it. It also offers to write up memories that would help any vault as a proposal for the framework, with vault-specific names removed.
+- **`update-vault`** never changes memories. `lint` reports any that name something an update removed.
 - **Publishing:** Vault Publishing never exports `_2b/`.

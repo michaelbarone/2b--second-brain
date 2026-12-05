@@ -1,7 +1,7 @@
 ---
 name: team-org-knowledge-base
 title: Team / Org Knowledge Base
-version: 4.1
+version: 4.2
 kind: standalone
 requires: []
 folders: [People/]
@@ -18,7 +18,7 @@ scaffold: [Decisions.md, People/_Template.md]
 
 # Team / Org Knowledge Base
 
-**Module version: 4.1**
+**Module version: 4.2**
 
 **Use case:** internal documentation, onboarding, and institutional decision history for a team or organization.
 
@@ -35,4 +35,4 @@ scaffold: [Decisions.md, People/_Template.md]
 - **Boundaries addition:** decisions are never edited after logging — corrections get a new dated entry that supersedes the old one, linked forward.
 - **Archive behavior:** archiving a page with `authority: source-of-truth` gets an extra warning in the `Operation: archive` preview, naming the page and its tier, before the user confirms. `Decisions.md` is append-only: it's never archived and never given link markers, so its links to archived or deleted pages stay as they are, like `Wiki/Log.md`'s.
 - **Recommended plugins:** Bases/Dataview (query `Decisions.md` and `People/` by `authority`, owning team, or status), Auto Note Mover (routes `contains-AI`-tagged notes automatically), a web clipper (importing externally-sourced material into `Raw/`).
-- **Migration note (from 3.x):** `Operation: check-workflow-currency` is now `Operation: compare-sop-to-source`, with the same arguments and behavior. Offer to update any mention of the old name in the vault's own pages (e.g. `2b-instructions.md` or SOP pages); leave log entries as they are.
+- **Migration note (from 3.x to 4.0):** `Operation: check-workflow-currency` is now `Operation: compare-sop-to-source`, with the same arguments and behavior. Offer to update any mention of the old name in the vault's own pages (e.g. `2b-instructions.md` or SOP pages); leave log entries as they are.

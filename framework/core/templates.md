@@ -12,7 +12,7 @@ What `init-vault` writes when it scaffolds a vault, so every vault starts the sa
 - Write the file at the path given, with today's date for `created` and `updated` in starter pages. In `_Template.md` files leave dates empty.
 - Frontmatter follows the kernel's Conventions: `type`, `created`, `updated`, `tags` (with `type/<kind>` and a `status/<state>`), `aliases`, plus the fields shown. Leave a field empty rather than inventing a value.
 - `_Template.md` files are never linked to and are hidden from search by the standard app settings; they're the one exception to page-name uniqueness.
-- Replace `<angle brackets>`; keep section headings as given, and leave out a section only where the template says it's optional.
+- Replace `<angle brackets>`; keep section headings as given, and leave out a section only where the template says it's optional. A starter page's example lines (a sample list item showing the format) stay as they are for the user to replace.
 - **Module fields on core templates:** a module's `templates.md` may list fields it adds to a core template (Research's source fields on `Raw/_Template.md`, Competitive Intelligence's on `Wiki/Entities/_Template.md`). When writing that core template, add the fields of every enabled module that lists some. A module whose fields apply only to some pages of a core type ships its own variant instead (`Raw/_Meeting Transcript Template.md`).
 
 ## Page templates (`_Template.md`)
@@ -250,7 +250,7 @@ Catalog of every maintained page. Read first on any query.
 ## <Module title>
 ```
 
-One `## <Module title>` section per enabled module that keeps its own pages (e.g. `## Due Diligence`, `## Projections`), in the module-index order. A module with no pages of its own (Meeting Transcript Ingestion) gets none.
+One `## <Module title>` section per enabled module that keeps pages of its own, a shared page such as Research's `Bibliography.md` included (e.g. `## Research`, `## Due Diligence`), in module order. A module with no pages of its own (Meeting Transcript Ingestion) gets none.
 
 ### `Wiki/Log.md`
 

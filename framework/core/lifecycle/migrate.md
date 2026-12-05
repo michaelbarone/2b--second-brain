@@ -48,4 +48,4 @@ A local change that loosened a framework boundary can't be kept as either: say s
 
 ## 6. Then
 
-Run `update-vault` step 4's follow-ups that apply (standard files, notably `app.json` 1.3, which adds `_2b/` to Obsidian's excluded files), and append a summary to `Wiki/Log.md`: the old generator version, the new release, and counts of extensions, memories and dropped changes.
+Apply the standard files as `update-vault` step 7 does (notably `app.json`, which adds `_2b/` to Obsidian's excluded files), fill in missing templates and folders as its step 6 does, and append a summary to `Wiki/Log.md`: the old generator version, the new release, and counts of extensions, memories and dropped changes.

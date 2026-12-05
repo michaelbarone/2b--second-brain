@@ -6,7 +6,7 @@ load-before: always (copied into 2b-instructions.md between the kernel markers)
 
 # 2b kernel
 
-**Core version: 5.1.** This is the always-loaded core of the 2b framework, copied unchanged into this vault's `2b-instructions.md` between the kernel markers. History: `_2b/framework/CHANGELOG.md`.
+**Core version: 5.2.** This is the always-loaded core of the 2b framework, copied unchanged into this vault's `2b-instructions.md` between the kernel markers. History: `_2b/framework/CHANGELOG.md`.
 
 ## How this framework works
 
@@ -98,8 +98,8 @@ This vault keeps what it learns about how its user wants things done in `_2b/mem
 - Never move a card to a real-world-confirmed state (Done, Published, Approved, Closed) without the user confirming it happened.
 - **Board confirmation:** with more than one `Projects/` board active, confirm the board before creating any task or project page (a board the user named counts; otherwise propose one from `Projects/Directory.md` and confirm).
 - **WIP limit:** favor finishing in-progress work over starting new work; an overloaded In Progress column means stop pulling in new items.
-- Never overwrite a file a standard file targets (e.g. in `.obsidian/`) without showing the change and getting confirmation.
-- `## Vault config` changes only through `Operation: config` (except `output-folder`, set once by `init-vault`).
+- Never overwrite a file a standard file targets (e.g. in `.obsidian/`) without showing the change and getting confirmation. An accepted update counts as confirmation for a new version of a standard the vault already adopted, except for a key the user set to a different value (see `core/lifecycle/update-vault.md`).
+- `## Vault config` changes only through `Operation: config`, except: `init-vault` and `migrate` write it first, and `add-use-case` and `update-vault` add the answers to new module setup questions. `output-folder` is set once, by `init-vault`.
 - Never edit `_2b/framework/` or the marked regions of `2b-instructions.md`. A change this vault needs goes in extensions or memory.
 - Modules add their own boundaries; they never relax these.
 

@@ -1,7 +1,7 @@
 ---
 name: product-requirements
 title: Product Requirements
-version: 2.1
+version: 2.2
 kind: flavor
 requires: [research]
 citation-rigor: standard
@@ -28,7 +28,7 @@ scaffold: [PRDs/_Template.md, PRDs/_Hub Template.md, PRDs/_Epic Template.md, PRD
 
 # Product Requirements
 
-**Module version: 2.1**
+**Module version: 2.2**
 
 **Use case:** writing versioned product requirements documents (PRDs) from vault research, breaking each PRD version into epics and tasks within one project, and auditing a PRD against new research, decisions and what has actually been built. **Requires the Research base module** for sourcing and credibility mechanics.
 
@@ -151,7 +151,7 @@ scaffold: [PRDs/_Template.md, PRDs/_Hub Template.md, PRDs/_Epic Template.md, PRD
 - **Independence:** every PRD, epic and task lives under its own project folder in `PRDs/`. Projects never share epics, and this module keeps no board of its own; execution runs on core Projects boards.
 - **Archive behavior:** archiving a PRD moves its snapshots with it, and the `Operation: archive` preview names any epic still pinned to another live PRD in the project. That epic stays, with the archived PRD's pin moved to `prd-history`. Archiving a whole project folder takes its hub, PRDs, epics and tasks together. Prior-related-work links from other projects to archived epics get the usual link markers.
 - **Dashboard contribution:** a PRDs widget showing each PRD with its project, version, status, open questions, uncovered Musts and days since `last-audited`, plus a list of `needs-review` and at-risk epics. A Bases/Dataview query; no new plugin.
-- **Migration note (from 1.x):** task pages written before 2.0 have no `## Agent instructions` or `## Review` section, and hubs have no `repo`. Offer to add both sections to tasks that aren't `done` and to ask for each hub's `repo`; leave `done` tasks as they are.
+- **Migration note (from 1.x to 2.0):** task pages written before 2.0 have no `## Agent instructions` or `## Review` section, and hubs have no `repo`. Offer to add both sections to tasks that aren't `done` and to ask for each hub's `repo`; leave `done` tasks as they are.
 - **Recommended plugins:** Bases/Dataview (coverage and epic views, filter by status, pin or hill), Tasks (for `checklist` tasks and dependencies; already used by core Projects).
 - **Operations:** each has its own file; read it before running the operation.
   - `Operation: create-prd` (`ops/create-prd.md`): write a new versioned PRD from vault research, in its project's hub, with stable requirement IDs.

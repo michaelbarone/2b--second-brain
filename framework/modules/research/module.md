@@ -1,13 +1,13 @@
 ---
 name: research
 title: Research
-version: 2.1
+version: 2.2
 kind: base
 requires: []
 folders: []
 operations: [track-citation]
 load-before:
-  paths: [Sources/, Bibliography.md]
+  paths: [Bibliography.md]
 hooks:
   ingest: module.md
   lint: module.md
@@ -21,7 +21,7 @@ scaffold: [Bibliography.md]
 
 # Research
 
-**Module version: 2.1**
+**Module version: 2.2**
 
 **Base module — never selected on its own; pulled in automatically by any flavor that requires it (Academic Paper, Competitive Intelligence, Product Discovery / Decision-Making, Product Feasibility, Opportunity Cost / Options Comparison, Due Diligence, Investment Strategy, Product Requirements).**
 
@@ -36,6 +36,6 @@ scaffold: [Bibliography.md]
 - **Operations:**
   - `Operation: track-citation <claim> <source>` — record which source backs which specific claim, for later audit of citation density on any Outputs page.
 - **lint addition:** list Outputs pages, feasibility verdicts, scores and PRD requirements that cite a source past its `recheck-after`, and Outputs claims whose only citations are `self-interested: true` sources, for the user to re-check or reword as attributed. Reports only; changes nothing.
-- **Migration note (from 1.x):** existing sources have neither new field. Offer a list of likely candidates (documentation, pricing, listing and vendor pages) for the user to mark with `recheck-after` or `self-interested: true`; set only what they choose. Nothing else changes.
+- **Migration note (from 1.x to 2.0):** existing sources have neither new field. Offer a list of likely candidates (documentation, pricing, listing and vendor pages) for the user to mark with `recheck-after` or `self-interested: true`; set only what they choose. Nothing else changes.
 - **Dashboard contribution:** a simple counts widget — total ingested sources (`Raw/` + `Sources/` if split out), broken down by `credibility` tier if that frontmatter is populated consistently; `Bibliography.md` entry count. A Bases/Dataview count query, not anything requiring a new plugin.
 - **Recommended plugins:** PDF++ (deep-link into PDF highlights/selections), a web clipper (importing external articles into `Raw/`), Bases/Dataview (reading lists sorted by `rating`/`intent`/`year`).

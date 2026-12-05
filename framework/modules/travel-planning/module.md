@@ -1,7 +1,7 @@
 ---
 name: travel-planning
 title: Travel Planning
-version: 3.1
+version: 3.2
 kind: standalone
 requires: []
 folders: [Travel/]
@@ -24,7 +24,7 @@ scaffold: [Travel/Travel Board.md, Travel/Travel Prep Timeline.md, Travel/Travel
 
 # Travel Planning
 
-**Module version: 3.1**
+**Module version: 3.2**
 
 **Use case:** planning vacations and road trips, domestic or international: researching destinations, comparing ways to get between places, choosing stays and activities with basic cost estimates for the actual party, preparing on a timeline (bookings, documents, country rules, packing), assembling a trip plan with an itinerary sized to the trip, and optionally logging the trip afterward. Standalone module. Claude researches, structures, estimates, checks and suggests, but never books, pays or cancels anything; it records only what the user has done.
 
@@ -39,7 +39,7 @@ scaffold: [Travel/Travel Board.md, Travel/Travel Prep Timeline.md, Travel/Travel
     - `<trip> Brief.md`: the final itinerary and trip details, written by `trip-brief` (see Operations).
 - **New pages:**
   - `Travel/Travel Board.md`: Kanban board, one card per trip, columns `Idea → Researching → Planning → Booked → Underway → Done`, plus `Cancelled`. Named `Travel Board`, not `Board`, so it never clashes with the core `Projects/Board.md`.
-  - `Travel/Travel Profile.md` (optional, one per vault; scaffolded at setup with `travel-profile: now` in `## Vault config`, otherwise offered later as below): usual travelers, each with birth month and year (so ages at travel time can be worked out), passport country, passport issue and expiry dates, any travel authorizations or visas (country, expiry, which passport they're linked to), and, for drivers, licence country and year first licensed; vehicles (fuel type, MPG or EV range); home airport or starting point; pace; lodging preferences; a preferred daily driving limit; accessibility or dietary needs. **No document numbers.** Offered the first time the module is used and accepted as a deferral; everything it holds can instead be given per trip.
+  - `Travel/Travel Profile.md` (optional, one per vault; with `travel-profile: now` in `## Vault config`, setup creates it and fills in what the user gives right then: who usually travels (names, and birth month and year, or the ages the user states, noted with today's date), home airport or starting point, and preferences; the rest stays empty for later. Otherwise it's offered later as below): usual travelers, each with birth month and year (so ages at travel time can be worked out), passport country, passport issue and expiry dates, any travel authorizations or visas (country, expiry, which passport they're linked to), and, for drivers, licence country and year first licensed; vehicles (fuel type, MPG or EV range); home airport or starting point; pace; lodging preferences; a preferred daily driving limit; accessibility or dietary needs. **No document numbers.** Offered the first time the module is used and accepted as a deferral; everything it holds can instead be given per trip.
   - `Travel/Travel Prep Timeline.md`: editable default lead times that `plan-trip` uses to date booking and prep tasks (see Prep timeline). Scaffolded with starter values, each marked as general guidance with where it came from.
   - `Travel/Travel Packing List.md`: an editable master packing list, grouped by category and tagged by when each item applies (every trip, kids by age band, road trip, flight, international, cold or hot weather). `pack` builds each trip's list from it. Scaffolded with a short starter list.
 - **Trip page** (`<trip>.md`). Frontmatter: `type: trip`, `status` (matches the Travel Board column: idea / researching / planning / booked / underway / done / cancelled), `trip-kind` (`day-trip` / `multi-day`), `start-date`, `end-date`, `flexible-dates` (optional note), `origin`, `destinations` (Place links), `countries` (worked out from destinations and legs, transit countries included), `international` (true when any country differs from a traveler's passport country), `mode` (road-trip / fly / rail / cruise / mixed), `vehicle` (road trips), `party`, `budget` (optional), `buffer` (percent added to the estimate, default 10), `pace`, `planning` (`checklist` or `board`), `task-board` (link, when `board`), `itinerary` (`combined` or `per-day`), `est-total`, `booked-total`, `actual-total`, `log` (`pending` / `done` / `declined`, set once the trip ends). Body: goal and interests, party, cost summary, checklist (when `planning: checklist`), decisions, spending (see Costs), itinerary (when combined), trip log (if logged).

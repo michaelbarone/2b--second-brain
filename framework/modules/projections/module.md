@@ -1,7 +1,7 @@
 ---
 name: projections
 title: Projections
-version: 3.1
+version: 3.2
 kind: base
 requires: [research]
 folders: [Projections/]
@@ -22,7 +22,7 @@ scaffold: [Projections/_Template.md, Projections/Presets/_Template.md]
 
 # Projections
 
-**Module version: 3.1**
+**Module version: 3.2**
 
 **Base module — never selected on its own; pulled in automatically by any flavor that declares a `**Projection profile:**` line (currently Due Diligence, Opportunity Cost / Options Comparison, Product Discovery / Decision-Making).** Requires Research itself, since every assumption cites where it came from.
 
@@ -48,7 +48,7 @@ scaffold: [Projections/_Template.md, Projections/Presets/_Template.md]
 - **Boundaries addition:** never write a number without a basis — an `estimated` value states its basis, a value with no basis is `missing`, never guessed; every assumption not labeled `sourced` has a matching open issue (lint failure otherwise, not a style note); an issue is only marked `answered`/`resolved` with a cited answer; `update-projection` never silently overwrites — prior values and revisions stay visible, and every run appends a revision-log entry; the summary always shows the confidence tally (e.g. "9 of 14 assumptions sourced, 3 high-impact issues open") next to the outputs; `build-projection` never performs web searches — anything found on the web is used only after it's ingested (on confirmation) and cited; a projection's issues card and its high-impact issues never diverge; every revision names its trigger; a snapshot in `Projections/Snapshots/` is never edited; a decision-grade projection that isn't decision-ready always says so first, in its Summary and in every report; `audit-projection` never edits the projection.
 - **Product Requirements link:** when the vault also runs Product Requirements, a PRD's Economics section cites the projection by revision instead of restating figures, and `audit-prd` flags that citation once it's older than `last-material-revision`. When `subject` has a PRD with planned epics, `build-projection` offers to seed the timeline phases from its walking skeleton and release slices (revenue can't start before the first usable slice ships) — offered, never applied silently. Neither module requires the other.
 - **Dashboard contribution:** a projections widget — each `Projections/` page with `status`, `revision`, `last-updated`, `last-audited`, `high-impact-issues` and, for decision-grade projections, `decision-ready`, sorted by high-impact issues descending. A Bases/Dataview query, no new plugin needed.
-- **Migration note (3.0):** existing projections gain `purpose: exploratory`, `last-material-revision` equal to their current `revision`, and empty `last-audited`/`decision-ready`; ask the user whether any of them back a go/no-go and should be `purpose: decision`. The `Affects` and `Changed in` columns start empty and fill in on the next `update-projection`. No snapshots are made of past revisions; the revision log already records them.
+- **Migration note (from 2.x to 3.0):** existing projections gain `purpose: exploratory`, `last-material-revision` equal to their current `revision`, and empty `last-audited`/`decision-ready`; ask the user whether any of them back a go/no-go and should be `purpose: decision`. The `Affects` and `Changed in` columns start empty and fill in on the next `update-projection`. No snapshots are made of past revisions; the revision log already records them.
 - **Tooling note:** the workbook depends on the agent tool having a spreadsheet-authoring capability. Without it, the projection page's markdown period grid is the full output; nothing else in this module needs that capability.
 - **Recommended plugins:** Bases/Dataview (filter projections by `status`, `profile`, `preset`, `subject`, or open-issue counts); Kanban (already core, for the issues card).
 - **Operations:** each has its own file; read it before running the operation.

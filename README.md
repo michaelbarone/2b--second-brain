@@ -48,11 +48,9 @@ The design suits vaults of hundreds of pages, not millions. At that size the age
 
 Tell your agent: `Run Operation: check-for-updates`.
 
-It compares your vault's installed release with the latest one. If a newer release is out, it shows what changed and asks before doing anything. On your yes it downloads the release zip to a temporary folder, checks every file against the release's manifest, and replaces `_2b/framework/` as a whole. It then rebuilds the framework parts of `2b-instructions.md` (the parts between `2b:begin` and `2b:end` markers) and leaves everything else as it was: your purpose, tone, settings, extensions and memory.
+If a newer release is out, the agent tells you which version is available and asks whether to update. On your yes it downloads the release, checks every file, and replaces the framework in `_2b/framework/`. Everything your vault owns stays as it is: your pages and templates, your purpose, settings, tone, extensions and memory. Anything new in the release, such as a new page template, is added without touching what you already have. It only asks you about things that need your decision, such as a new setup question for one of your modules. What changed in each release is in the [changelog](https://github.com/michaelbarone/2b--second-brain/blob/main/framework/CHANGELOG.md).
 
-If anyone edited a framework file directly, the update finds it (each file's checksum is recorded at install) and asks whether to keep that change as an extension or a memory before replacing the file. It also adds any modules an updated module now depends on, asks how to handle content affected by the change, offers any new standard settings, checks your extensions and memories against what changed, and suggests related modules. It never overwrites anything silently.
-
-Your own additions to the rules belong in the `## Vault extensions (local)` section of `2b-instructions.md`, one dated line each, tagged with what it extends (e.g. `[module: travel-planning]`). Updates never change that section. If some of your additions would suit any vault, the update offers to write them up as a proposal for you to send to this repo.
+Your own additions to the rules belong in the `## Vault extensions (local)` section of `2b-instructions.md`, one dated line each, tagged with what it extends (e.g. `[module: travel-planning]`). Updates never change that section. Don't edit files in `_2b/framework/`: an update replaces them.
 
 To add a module later, run `Operation: add-use-case`. Every module is already installed, so this just enables it and creates its folders. `Operation: remove-use-case` disables one and leaves its pages where they are.
 

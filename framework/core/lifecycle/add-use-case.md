@@ -10,7 +10,7 @@ Every module is already installed in `_2b/framework/modules/`. Enabling one adds
 
 ## Operation: add-use-case
 
-Run any time, standalone or from `update-vault`'s closing prompt.
+Run any time.
 
 1. Read `_2b/lock.json` for the enabled modules; list the modules in `core/catalog.md` that aren't enabled.
 2. **Recipe check first:** if an enabled module is a core member of a recipe whose other core members aren't enabled, suggest them (e.g. a vault with Due Diligence but not Meeting Transcript Ingestion). A suggestion only.

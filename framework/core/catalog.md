@@ -74,7 +74,7 @@ Each module is a folder in `modules/<slug>/`: a `module.md` with frontmatter (na
 
 **Any module may carry a `**Publish behavior:**` line** — what the Vault Publishing module's `Operation: publish` must keep out of an export or reduce for this module's content: folders excluded by default, fields never exported, or names its leak check should look for. Only matters in a vault where Vault Publishing is active. Consider it whenever a module holding personal or sensitive data is added or changed. A module with nothing special omits it.
 
-**Any module may carry a `**Migration note:**` line** — which existing content an upgrade to this version affects (e.g. files produced by an older version of an operation) and how to carry it forward. `Operation: update-vault` shows it and asks the user; it's guidance for a conversation, not an automated conversion.
+**Any module may carry a `**Migration note (from <old> to <new>):**` line** — existing content an upgrade affects that needs the user's decision (e.g. pages produced by an older version of an operation). `Operation: update-vault` raises it only then; anything that needs no decision isn't a migration note.
 
 **A flavor that requires Projections carries a `**Projection profile:**` line** — what it adds to the Projections base's shared skeleton: where `build-projection` gathers assumptions from, extra line items or default phases, where open issues are routed, extra summary metrics, and where the workbook is written. Anything a profile doesn't specify falls back to the base's `generic` behavior.
 

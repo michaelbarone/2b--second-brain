@@ -24,12 +24,17 @@ check below before anything else. Release zip: https://github.com/michaelbarone/
 <one or two sentences from the interview>
 
 <!-- 2b:begin kernel release=<release> -->
+
 <core/kernel.md, body only (no frontmatter), copied unchanged>
+
 <!-- 2b:end kernel -->
 
 <!-- 2b:begin module-index release=<release> -->
+
 ## Enabled modules
-<one entry per enabled module, generated as below, bases before the flavors that require them>
+
+<one entry per enabled module, generated as below, in module order>
+
 <!-- 2b:end module-index -->
 
 ## Vault config
@@ -55,8 +60,8 @@ What this vault has learned, one line per memory in `_2b/memory/`. See `core/ops
 
 **Ownership:**
 - **Framework-owned:** the header lines, and everything between a begin marker and its end marker. Lifecycle operations regenerate these whole. Nobody else edits them.
-- **Finding the regions:** a marker is a whole line on its own, exactly `<!-- 2b:begin kernel release=<release> -->`, `<!-- 2b:end kernel -->`, `<!-- 2b:begin module-index release=<release> -->` or `<!-- 2b:end module-index -->`. Match whole lines only, never a substring: framework text may mention the markers in passing.
-- **Vault-owned:** every other section. Lifecycle operations never change them, except: `init-vault` writes them the first time, `Operation: config` changes `## Vault config`, `migrate` fills them from a 4.x file, and memory index lines are added and removed by the memory rules.
+- **Finding the regions:** a marker is a whole line on its own, exactly `<!-- 2b:begin kernel release=<release> -->`, `<!-- 2b:end kernel -->`, `<!-- 2b:begin module-index release=<release> -->` or `<!-- 2b:end module-index -->`. Match whole lines only, never a substring: framework text may mention the markers in passing. Each marker sits on its own line with one blank line between it and the region's content, before and after (`<!-- 2b:begin kernel ... -->`, blank line, kernel body, blank line, `<!-- 2b:end kernel -->`).
+- **Vault-owned:** every other section. Lifecycle operations never change them, except: `init-vault` writes them the first time, `Operation: config` changes `## Vault config`, `add-use-case` and `update-vault` add answers to new module setup questions to `## Vault config`, `migrate` fills them from a 4.x file, and memory index lines are added and removed by the memory rules.
 - **Before regenerating a marked region,** compare it with what it should contain (the kernel file of the installed release, or the index generated from the lock file). If it differs, someone edited inside it: show the difference and offer to move it into `## Vault extensions (local)` or a memory before regenerating. Never drop it silently.
 
 ## Module index entries
@@ -71,8 +76,9 @@ Generated from each enabled module's `modules/<slug>/module.md` frontmatter and 
   - Always: <one line per `always` entry>
 ```
 
+- **Module order** (index, header line, Index sections and scaffolding): bases first, in dependency order (Research before Projections), then the other enabled modules in the order the user confirmed them; a module added later goes at the end.
 - **No `requires`:** write `(<kind>)`, e.g. `(standalone)`.
-- **Folders:** the module's `folders`, plus any folders its setup answers add (a setup question's `folders` for the chosen answer). Leave the line out if there are none.
+- **Folders:** the module's `folders`, plus any folders its setup answers add (a setup question's `folders` for the chosen answer). Leave the line out if there are none. The Load before line's paths are the module's `load-before` `paths` plus those same answer folders.
 - **Hooks:** list hooks into core operations and into operations of enabled modules only. A hook into a module that isn't enabled is left out (it comes back when that module is enabled, since `add-use-case` regenerates the index).
 - **Other files** a module has (`templates.md`, reference files) aren't listed: its `module.md` says when to read each.
 - Leave out a line that would be empty (e.g. no `Always`). The entry copies `always` lines word for word, never rephrases them.
@@ -89,7 +95,7 @@ setup:
 ```
 
 - `key`: the `## Vault config` key the answer is stored under. `ask`: the question, in plain words. `options`: the allowed answers; without `options` the answer is free text (`default` may then be `none`). `default`: used when the user says "defaults" or skips. `folders` (optional): extra folders created only for that answer. `scaffold` (optional): pages created only for that answer, keyed the same way.
-- **Asked by** `init-vault` (Interview step 6) and `add-use-case`, once per question. Skip a question the user's purpose already answers, and say what was assumed. "Use the defaults" answers them all.
+- **Asked by** `init-vault` (Interview step 6), `add-use-case`, `update-vault` (questions new in a release) and `migrate`, once per question. Skip a question the user's purpose already answers, and say what was assumed. "Use the defaults" answers them all.
 - **Stored** in `## Vault config` as `<key>: <answer>`. The module's text reads it from there. A missing key means the default.
 - **Changed later** only through `Operation: config <key> <answer>`, which shows what the change means (folders to add, pages to move) and asks before moving anything.
 - **New in an update:** if an updated module adds a question, `update-vault` asks it once, or the user takes the default.

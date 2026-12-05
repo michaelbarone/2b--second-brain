@@ -1,7 +1,7 @@
 ---
 name: due-diligence
 title: Due Diligence
-version: 4.2
+version: 4.3
 kind: flavor
 requires: [research, projections]
 citation-rigor: standard
@@ -23,7 +23,7 @@ scaffold: [Diligence/_Template.md, Raw/_Financial Document Template.md, Outputs/
 
 # Due Diligence
 
-**Module version: 4.2**
+**Module version: 4.3**
 
 **Use case:** ingesting due-diligence source material (financial documents, business plans, meeting transcripts, and other data-room content) as citable Raw sources, extracting and cross-referencing the claims within them, tracking open questions/red flags through to resolution, and projecting the opportunity's financials on the Projections base — verifying whether an opportunity's underlying facts are trustworthy, distinct from whether it's worth pursuing (Product Discovery / Decision-Making), buildable (Product Feasibility), or the best of the available options (Opportunity Cost / Options Comparison). Composes with the standalone Meeting Transcript Ingestion module for the meeting-transcript half of its inputs, if that module is also active — no duplicate ingestion path.
 
@@ -32,7 +32,7 @@ scaffold: [Diligence/_Template.md, Raw/_Financial Document Template.md, Outputs/
 - **Spreadsheet ingest convention:** a CSV/XLSX source gets the same `Raw/` treatment as any other source (key figures extracted into frontmatter/prose per the convention above) plus the original file is kept in `Assets/`, extending the vault's existing convention for non-markdown evidence rather than inventing a new storage location. The Raw page links to its `Assets/` original so the full tabular data can be reopened later.
 - **Financial model (cost estimates, break-even analysis):** one `Projections/` page (plus its `.xlsx` workbook) per `opportunity`, built on the Projections base's shared skeleton — period grid (monthly over 12 months by default), cost buckets, revenue drivers, scenarios, break-even point and increment, peak cash need, confidence labels, open-issues table. This module contributes only the profile below.
 - **Projection profile (`due-diligence`):** `build-projection` gathers assumptions from every `Diligence/` item and financial-document/spreadsheet `Raw` source linked to `opportunity` (`document-type`/`period` let figures line up to the right increment). A seller-supplied `document-type: pro-forma` is loaded as a comparison line beside the model, not as its assumptions — a disagreement with a sourced figure from another document raises a `conflict` issue routed through core Contradiction handling. **Issue routing:** any projection issue rated `impact: high` is promoted to a `Diligence/` item via `raise-issue` (`category: financial`, linked both ways), inheriting severity tracking and, if `elevated`/`critical`, the auto-created Board card; resolving that item via `resolve-issue` marks the linked projection issue `answered`/`resolved` in the same pass and prompts an `update-projection` run. Workbook written under `Outputs/Due Diligence/`.
-- **Migration note (from 3.x):** a vault that used the older `build-model` has `.xlsx` models under `Outputs/Due Diligence/` but no `Projections/` page. On the first `build-model` run for such an opportunity, ask the user whether to use the existing workbook as input; if yes, read its populated assumption cells into the new projection, keeping each cell's source note as that assumption's citation, and leave the old workbook in place. Anything unclear — ask the user rather than guessing; no attempt to auto-convert every workbook layout.
+- **Migration note (from 3.x to 4.0):** a vault that used the older `build-model` has `.xlsx` models under `Outputs/Due Diligence/` but no `Projections/` page. On the first `build-model` run for such an opportunity, ask the user whether to use the existing workbook as input; if yes, read its populated assumption cells into the new projection, keeping each cell's source note as that assumption's citation, and leave the old workbook in place. Anything unclear — ask the user rather than guessing; no attempt to auto-convert every workbook layout.
 - **Cross-referencing convention:** no bespoke reconciliation mechanic — when a newly-ingested document's claim conflicts with one already recorded from an earlier document in the same diligence effort, it runs core contradiction handling (`core/ops/contradiction-handling.md`) as-is.
 - **New pages:** diligence-memo pages living in this flavor's own Outputs path.
 - **Tags:** `#type/diligence-item`, `#type/diligence-memo`.
