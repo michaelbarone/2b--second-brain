@@ -52,7 +52,7 @@ Create exactly the following, reading `core/templates.md` and every enabled modu
 3. **Core templates** from `core/templates.md`, with any fields enabled modules add to them (see that file's rules): `Wiki/Entities/_Template.md`, `Wiki/Concepts/_Template.md`, `Wiki/Summaries/_Template.md`, `Wiki/Arguments/_Template.md`, `Raw/_Template.md`, `Outputs/_Template.md`, `Projects/Board-Tasks/_Template.md`.
 4. **Each enabled module,** in module-index order: read its `module.md`, then create its `folders`, the folders its setup answers add, and every page listed in its `scaffold` frontmatter (plus pages its setup answers add), each from the template its `templates.md` gives for that path. A module with no `scaffold` creates folders only.
 5. **`.gitkeep`** in every folder created above that is still empty, so git keeps it.
-6. **Standard files** from `standard-files/` (see `core/ops/standard-files.md`). The targets usually exist already, since Obsidian creates `.obsidian/app.json` and `graph.json` when the folder is opened as a vault: follow that file's ask-and-confirm path for an existing target. Record each outcome in `_2b/lock.json`.
+6. **Standard files** from `standard-files/` (see `core/ops/standard-files.md`). The targets usually exist already, since Obsidian creates `.obsidian/app.json` and `graph.json` when the folder is opened as a vault: follow that file's ask-and-confirm path for an existing target. The delegation agent files (`.claude/agents/`, `.codex/agents/`) are normally new and are written as given. Record each outcome in `_2b/lock.json`.
 
 ## 4. Remove the install file
 

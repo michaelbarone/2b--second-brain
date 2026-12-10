@@ -34,7 +34,8 @@ Fetches YouTube captions directly, with no browser and no login. It's the first 
 - **Once installed,** add it to `Ecosystem.md`: purpose (YouTube transcript retrieval), cost free, status, and where it's installed (user Python or the virtual environment's path).
 - **Running Python on downloaded content:** keep scripts and output in a temporary folder outside the vault, and run with `python -E -P` (Python 3.11 or later), which ignores `PYTHON*` environment variables and keeps the script's folder and the current folder off the import path. Don't use `-I` with a `--user` install: it also hides the user's site-packages, so the import fails. With the virtual environment, run its own Python with `-I`.
 
-**Reference script.** Copy it into a temporary folder outside the vault, then run `python -E -P yt_fetch.py videos <out-dir> [--pace SECONDS] <video IDs or URLs>`, `python -E -P yt_fetch.py playlist <playlist ID or URL>`, or `python -E -P yt_fetch.py channel <channel URL, @handle or channel ID>`. For each video it writes `<id>.json` (title, channel, `published`, `duration`, description, whether it's upcoming, `transcript` line, suggested filename, or a `transcript-error`) and `<id>.transcript.md` (the paragraph body, in the format Conventions gives).
+**Reference script.** Copy it into a temporary folder outside the vault, then run `python -E -P yt_fetch.py videos <out-dir> [--pace SECONDS] <video IDs or URLs>`, `python -E -P yt_fetch.py playlist <playlist ID or URL>`, or `python -E -P yt_fetch.py channel <channel URL, @handle or channel ID>`. For each video it writes `<id>.json` (title, channel, `published`, `duration`, description, whether it's upcoming, `transcript` line, suggested filename, or a `transcript-error`), `<id>.transcript.md` (the paragraph body, in the format Conventions gives) and, when there's a transcript, `<id>.raw.md`: the whole Raw page, with the core and video frontmatter and the body under `## Transcript`.
+- **Never retype a transcript.** Placing a long transcript by having the model write it out costs several times what reading it does. Instead, finish the staged `<id>.raw.md` in the temporary folder: add the fields enabled modules put on a Raw source, fix `author` to the creator's Entity page name if it differs from the channel name, and add the caption-error note above `## Transcript`. Then copy it into `Raw/` under its suggested filename with a shell command. The page is created when it lands in `Raw/`, so these edits come before that, never after.
 - **Pacing and blocks:** videos are fetched one at a time with `--pace` seconds between them (default 10). On `RequestBlocked` or `IpBlocked` it waits 60, 120 and then 240 seconds, retrying after each wait. If it's still blocked, it stops and writes the remaining IDs to `<out-dir>/pending.txt`. A rerun on the same folder skips videos whose transcript was already fetched, so a run can be resumed from `pending.txt`.
 - **Playlist mode** prints the video IDs and warns when the count differs from the number the playlist page states.
 - **Channel mode** prints each of the channel's playlists as `ID`, video count and title, read from the Playlists tab (whose items YouTube now renders as `lockupViewModel` entries). It's used by `check-watchlist`'s back-catalog mode.
@@ -130,6 +131,21 @@ def paragraphs(segments, span=30):
     return "\n\n".join(lines)
 
 
+def raw_page(meta, body):
+    q = lambda v: json.dumps(v or "", ensure_ascii=False)  # a JSON string is a valid YAML scalar
+    title = safe_name(meta.get("title") or meta["video-id"])
+    today = date.today().isoformat()
+    fm = [
+        "---", "type: source", f"created: {today}", f"updated: {today}",
+        "tags: [type/source, status/active]", "aliases: []", "source-type: video",
+        f"source-url: {meta['source-url']}",
+        "author: " + q(f"[[{meta['channel']}]]" if meta.get("channel") else ""),
+        f"published: {meta.get('published', '')}", f"video-id: {meta['video-id']}",
+        f"duration: {q(meta.get('duration'))}", f"transcript: {q(meta.get('transcript'))}", "---",
+    ]
+    return "\n".join(fm) + f"\n\n# R - {title}\n\n## Transcript\n\n{body}\n"
+
+
 def videos(out_dir, args):
     pace = 10.0
     if "--pace" in args:
@@ -172,6 +188,8 @@ def videos(out_dir, args):
                 time.sleep(w)
         (out / f"{vid}.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
         done.write_text(body, encoding="utf-8")
+        if body:
+            (out / f"{vid}.raw.md").write_text(raw_page(meta, body), encoding="utf-8")
         print(vid, "ok" if body else meta.get("transcript-error"), sep="\t")
     (out / "pending.txt").unlink(missing_ok=True)
 

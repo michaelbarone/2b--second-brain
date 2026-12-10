@@ -1,34 +1,35 @@
 {
-  "release": "5.1.2",
-  "core": "5.3",
+  "release": "5.2",
+  "core": "5.4",
   "files": {
-    "CHANGELOG.md": "14a20e2615d2c14514905a9f869595ee74055bdec4f912bbd21568cb384064a2",
+    "CHANGELOG.md": "b45e3c1c9ac05bf9af29545a9995aa1dbafd481466f808c073733206204baaad",
     "core/catalog.md": "50b5d946f7702a7e40ff369a498f2a32e5c971b5eb3d9308906f36468fc422e4",
-    "core/kernel.md": "17afb0eff47ef56c57d83416b5fa781c736288d8de3760d624daad7f9e1c903d",
+    "core/kernel.md": "31a22ee90595be888c1f37d4acd682933dd632f3547ccb8610d9ec461d672315",
     "core/lifecycle/add-use-case.md": "5691ba1210f6af35230a2c8e556fda5168b88e13fe383dce7fa88e4df3bc4aa4",
-    "core/lifecycle/init-vault.md": "8aae64f5ecdf2bdb0a5c7aa7942664d23e15042f7bfb446a3cdac4554d82d5c3",
+    "core/lifecycle/init-vault.md": "c808ea88302b80bee0e44084e7b3e368c626a826771de3800cf59ff75c48391a",
     "core/lifecycle/instructions-file.md": "61f4ca588b8a35f8f06664b718a099f0f5cbc6719ec7abbf1e95be6a7511b3a9",
     "core/lifecycle/migrate.md": "73037941074b3845a66f164f1f812da87ca37ad1a7b5d55c8f87e7a7fe5d0a57",
     "core/lifecycle/update-vault.md": "cf1b3199f2e161947a243ce39b835e33b50bc2868b71969621285f061f76b14f",
     "core/ops/archive.md": "6f7588e72aa3dd182bc29cdda71879a42d7d8516b7f830c3a11b554bd814d851",
-    "core/ops/check-watchlist.md": "c99346e9a5ef8a3d1e3c58bd23240eff90b79a202f51ef7073e8a71ed2c6edbe",
+    "core/ops/check-watchlist.md": "93c39b7b368e502a5ce0e49d2c393e486ec56e7d7094b9660b6314df121a07ee",
     "core/ops/config.md": "73c9496cd468262502158793f7d545d93394aa05e1b1bbc840be4e24e867c88e",
     "core/ops/contradiction-handling.md": "541f242500f28762af2b2c6cc69c8c70acba7308f84f29e8337ed4a2b325e296",
     "core/ops/daily.md": "fa804e5e931a7f0f590ae55aa0f48bc322a32224f5245a62452089a4ad4c5384",
     "core/ops/dashboard.md": "51eb79791098d51ff694e431ef9c38309abd0c73ed05c11ce5b2871e3e055951",
+    "core/ops/delegation.md": "689899afa03de11d2f9bcb7b5113eb2f874961dc8b805f7b9331d63222ebde57",
     "core/ops/digest.md": "2a9c94920d8b8ebe1ee1f9e9f521be938b483af32e80060e1a2f1aebdbf0f94f",
     "core/ops/draft.md": "c598c965fb030db1fa56367c7d157a2a0397023e6a0df45b414580baecb4dda8",
     "core/ops/find-open-questions.md": "d37a97fffea86c9ceb870a900e58d51d765afc6c8d4d879cf867bc2613bfed22",
     "core/ops/help.md": "b7fbe734738fc3e0f6c8b9c7e1575801b5aaf44a0c68c78a26426a750ea882ab",
-    "core/ops/ingest.md": "477af4dab327af979a73b0de77adf738db684612f44779ad5572ec4a5026c1e0",
+    "core/ops/ingest.md": "ed346b9f8db8017116db62d7b9fe8e10586f18b5882134603a5cd0bbd57ce89c",
     "core/ops/lint.md": "fe6f5eb94061f45a967c1a1ca8327f7d9aa32db50a76aa4f2ef1ef297bc1fa3c",
     "core/ops/memory.md": "76bb7bc4c89feb92d20e02fa726ce7e7be86c85702966c3341e5ae0141ef80f3",
     "core/ops/projects.md": "239119ad75182ea9434194e3a71fe8c831206cf57f33bb64c7c6a766fac23fa0",
     "core/ops/query.md": "360c358049879d89f8f55ccc93f59031db9542d3a1f8a9ca5f98d163751f0826",
     "core/ops/remote-sync-check.md": "cab7d318041090627c116fcca348bff853adba942fe113ebc98168432d60b5fa",
     "core/ops/review.md": "e8e1339801bde595f94905e053e78bb355a351bf2ce34905de2a88e3f067c01e",
-    "core/ops/standard-files.md": "7f022001b658fe304a6ac149f1d35f7f93e20423a5803ca7fa147e7899fa787e",
-    "core/ops/tooling.md": "f9569dd69eefd45fbcc14e09381dee4b586b912e2c13eb477214c0ee530d5300",
+    "core/ops/standard-files.md": "04e4fb1bce605d50a051d4002198f591d4a1707761ef1b3559e775a4120a2596",
+    "core/ops/tooling.md": "38d50b8db3e8f21ece8cf06cb5ff138602c9ed0365ecc6339fb69f6f2fdaec82",
     "core/ops/web-search.md": "7faedeb86cb1ac5accc18dbc799bba2cadb0ac329b639eb2483d31278bfe1106",
     "core/templates.md": "26ca7d77574cf79f4b2d021ee3ec37bdeb0c299c555ed112f428c663e54c31d0",
     "modules/academic-paper/module.md": "6ab41cf0f0cb35abeb7bfabf57b32b7019db9e902a638e942b073225ab28e82c",
@@ -117,6 +118,8 @@
     "modules/vault-publishing/ops/publish.md": "54ba188c55a8c84f55211c95e285ec9ddb3dd8fde2838ab40e4c86328f05b2f5",
     "modules/vault-publishing/templates.md": "b7278e6cd60e124c9fe536ffdbce93bdb5a5e4facce178a932a22f17ff927368",
     "standard-files/app.json": "7d4a52944b0f066660e11b025113b552743f69ab2618a07e2503164fe2259244",
+    "standard-files/claude-2b-ingester.md": "bed2d5ed8ece4c9cb3208828c9fc8b2cf00c96a0567863c45acb5efef0eb0348",
+    "standard-files/codex-2b-ingester.toml": "3b4767077f1339e17ab346b145a9eabe5890ec8430293fcae90f87785e15a0de",
     "standard-files/graph.json": "f17851fd2235140ffe271de57b5fb3d85c21a77ccfb2b3d5675600f92c93dbba"
   },
   "stubs": {
@@ -280,6 +283,16 @@
       "target": ".obsidian/graph.json",
       "version": "1.3",
       "apply": "color-groups"
+    },
+    "claude-2b-ingester.md": {
+      "target": ".claude/agents/2b-ingester.md",
+      "version": "1.0",
+      "apply": "instructions"
+    },
+    "codex-2b-ingester.toml": {
+      "target": ".codex/agents/2b_ingester.toml",
+      "version": "1.0",
+      "apply": "instructions"
     }
   }
 }

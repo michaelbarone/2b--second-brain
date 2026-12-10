@@ -1,23 +1,27 @@
 ---
 name: standard-files
 kind: core-op
-load-before: init-vault scaffold; update-vault; editing .obsidian/app.json or .obsidian/graph.json
+load-before: init-vault scaffold; update-vault; editing .obsidian/app.json or .obsidian/graph.json; editing a delegation agent file
 ---
 
 # Standard files
 
-Ready-made files placed into a vault's own folders, so every vault looks and behaves the same with no manual configuration. Each one ships as a real file in `standard-files/`. The table below gives its target, its version and what the standard owns in an existing file (**Apply**): `whole-file`, one named key (e.g. `color-groups`), or `keys` (only the keys the standard lists, merged into the file). A standard file may include entries for folders a given vault doesn't have, e.g. graph colors for modules that aren't enabled. Those entries match nothing and are harmless.
+Ready-made files placed into a vault's own folders, so every vault looks and behaves the same with no manual configuration. Each one ships as a real file in `standard-files/`. The table below gives its target, its version and what the standard owns in an existing file (**Apply**): `whole-file`, one named key (e.g. `color-groups`), `keys` (only the keys the standard lists, merged into the file), or `instructions` (an agent file's name, description and instructions, below). A standard file may include entries for folders a given vault doesn't have, e.g. graph colors for modules that aren't enabled. Those entries match nothing and are harmless.
 
 | File | Target | Version | Apply | Supersedes |
 |---|---|---|---|---|
 | `standard-files/app.json` | `.obsidian/app.json` | 1.4 | keys | `/Index/`, `/Log/`, `/_Template/` (ignore filters from the earlier core app settings), `/_Template\.md$/` (1.3 and earlier) |
 | `standard-files/graph.json` | `.obsidian/graph.json` | 1.3 | color-groups | — |
+| `standard-files/claude-2b-ingester.md` | `.claude/agents/2b-ingester.md` | 1.0 | instructions | — |
+| `standard-files/codex-2b-ingester.toml` | `.codex/agents/2b_ingester.toml` | 1.0 | instructions | — |
 
 - **`app.json`:** Obsidian app settings that put core conventions into Obsidian's own behavior. Line numbers on; non-markdown files visible. Attachments land in `Assets/` and new notes in `Inbox/`. New links are wikilinks by page name, updated automatically when a page is renamed. The ignore filters ("Excluded files") keep machine-maintained and meta files, the framework and memory folder (`_2b/`), archived topics (`Archived/`) and published exports (`Published/`, Vault Publishing) out of search, the graph view and unlinked mentions. They still appear in the file explorer. Entries for folders a vault doesn't have match nothing. Each filter is anchored to an exact file or folder, because an entry wrapped in slashes is a pattern that can match anywhere in a path.
 - **`graph.json`:** color groups for the graph view, covering every core and module folder by what its layer does: evidence in teal, built knowledge in blue to violet, speculation in orange, finished output in green, work in yellow, unprocessed captures in red, plus status overrides (e.g. `#status/contradiction-open`) that win over folder color. Obsidian uses the first group that matches, so the order is status overrides, specific subfolders, broad folders. Paths are quoted with a trailing slash (`path:"Raw/"`) so a folder name can't match part of a filename. Display and force settings are defaults for a vault with no `graph.json` yet; view state Obsidian rewrites itself (`scale`, `close`, `search`) is left out. Excluded files don't appear in the graph, so `_2b/` needs no group.
+- **`claude-2b-ingester.md`, `codex-2b-ingester.toml`:** the ingester role's agent files for Claude Code and Codex (see `core/ops/delegation.md`), so ingest work can run on a smaller model at low effort. Starting values: Claude Code `model: sonnet`, `effort: low`; Codex `model = "gpt-5.4-mini"`, `model_reasoning_effort = "low"`. Model names change over time and by plan, so the vault owns them after the file is written. A vault that doesn't use a tool still gets its file: it's small, and it's ready if the tool is used later.
 
 ## How a standard file is applied
 
+- **Apply `instructions`** (agent files): the standard owns the agent's name, description and instructions (the body of a `.md` agent file, `developer_instructions` in a `.toml` one). Every other setting, such as the model, effort and tools, is written when the file is created and belongs to the vault after that: an update replaces only the owned part and keeps the vault's settings, without asking. A file the vault edited inside the owned part is shown, and replaced only on confirmation. A target that doesn't exist is written as given, at setup or during an update, with no question; say in the run's report that it was added.
 - **Target doesn't exist yet:** write it as given. Rare at setup: Obsidian creates `.obsidian/app.json` and `graph.json` as soon as the folder is opened as a vault, so `init-vault` normally takes the path below.
 - **During an update,** a new version of a standard the vault already adopted is applied without asking (the accepted update is the confirmation), except for a key the user had set to a different value, which is shown and asked about. A declined standard isn't offered again. Everything below applies to a standard the vault hasn't decided on yet.
 - **Target already exists** (`init-vault` in a vault Obsidian already opened, or a standard not yet decided): **never overwrite silently.** For each standard file whose version differs from the one recorded in `_2b/lock.json`, or that has none recorded:

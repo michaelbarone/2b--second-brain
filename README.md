@@ -204,6 +204,14 @@ Modules may recommend more, for example PDF++ and a web clipper for research mod
   - Transcripts are saved in 30-second paragraphs, each starting with its timestamp, so claims can be cited to the moment they're made.
   - Fetches are spaced out (10 seconds apart by default). If YouTube blocks them partway through a run, the agent waits and retries, then records which videos are still pending and picks them up on the next run.
 
+## Cheaper video ingests (subagents)
+
+Reading a long transcript and writing pages from it is bulk work, so the agent hands it to a subagent on a smaller model at low effort, and gets back a short report. Your main session never holds the transcript, which saves usage on every later turn too.
+
+- **Claude Code** uses `.claude/agents/2b-ingester.md` (Sonnet, low effort). **Codex** uses `.codex/agents/2b_ingester.toml` (gpt-5.4-mini, low effort). Setup and updates add both files.
+- **Change the model or effort** by editing that file. Updates keep your choice and replace only the agent's instructions.
+- **Other agent tools,** or a tool with subagents turned off, do the same steps in the main session. Nothing breaks; it just costs more. To save usage there, run a batch of ingests in a separate session switched to a smaller model.
+
 ## Tips
 
 - **Ingest regularly.** The wiki only grows if sources move out of `Inbox/`.

@@ -6,7 +6,7 @@ load-before: always (copied into 2b-instructions.md between the kernel markers)
 
 # 2b kernel
 
-**Core version: 5.3.** This is the always-loaded core of the 2b framework, copied unchanged into this vault's `2b-instructions.md` between the kernel markers. History: `_2b/framework/CHANGELOG.md`.
+**Core version: 5.4.** This is the always-loaded core of the 2b framework, copied unchanged into this vault's `2b-instructions.md` between the kernel markers. History: `_2b/framework/CHANGELOG.md`.
 
 ## How this framework works
 
@@ -127,7 +127,7 @@ Tell the agent `Run Operation: <name>`, or ask in plain words. Read the listed f
 | `check-for-updates` / `update-vault` | Get and apply a newer framework release | `core/lifecycle/update-vault.md` |
 | `add-use-case` / `remove-use-case` | Enable or disable a module | `core/lifecycle/add-use-case.md` |
 
-Also loaded on their own triggers: `core/ops/web-search.md` (any web search), `core/ops/contradiction-handling.md` (conflicting claims), `core/ops/tooling.md` (plugins, video transcripts), `core/ops/standard-files.md` (`.obsidian/` settings), `core/ops/remote-sync-check.md` (session start).
+Also loaded on their own triggers: `core/ops/web-search.md` (any web search), `core/ops/contradiction-handling.md` (conflicting claims), `core/ops/tooling.md` (plugins, video transcripts), `core/ops/standard-files.md` (`.obsidian/` settings, agent files), `core/ops/delegation.md` (a step an operation marks delegable), `core/ops/remote-sync-check.md` (session start).
 
 ## Tone and candor
 
