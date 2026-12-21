@@ -283,7 +283,7 @@ aliases: []
 
 # Ecosystem
 
-Every tool, subscription, API and integration this vault uses. Reviewed by `Operation: review`.
+Every tool, subscription, API and integration this vault uses. Reviewed by `Operation: review`. The individual channels, documents and trackers these tools give access to are in the source registry (`Operation: config sources`).
 
 | Tool | Purpose | Cost | Renewal | Status | Notes |
 |---|---|---|---|---|---|

@@ -3,6 +3,8 @@ name: compare-bids
 kind: module-op
 module: physical-projects
 load-before: Operation: compare-bids
+commands:
+  - {"name": "compare-bids", "args": "<project> [scope]", "description": "Line up a project's bids on the same scope"}
 ---
 
 # Operation: compare-bids

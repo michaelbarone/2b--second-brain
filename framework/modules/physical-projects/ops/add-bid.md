@@ -3,6 +3,8 @@ name: add-bid
 kind: module-op
 module: physical-projects
 load-before: Operation: add-bid
+commands:
+  - {"name": "add-bid", "args": "<project> <quote>", "description": "Add a vendor bid from a pasted quote, email or PDF"}
 ---
 
 # Operation: add-bid

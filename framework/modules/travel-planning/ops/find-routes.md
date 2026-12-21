@@ -3,6 +3,8 @@ name: find-routes
 kind: module-op
 module: travel-planning
 load-before: Operation: find-routes
+commands:
+  - {"name": "find-routes", "args": "<trip> <from> <to> [date]", "description": "Compare ways to get between two places for a trip"}
 ---
 
 # Operation: find-routes

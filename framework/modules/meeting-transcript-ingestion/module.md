@@ -1,7 +1,7 @@
 ---
 name: meeting-transcript-ingestion
 title: Meeting Transcript Ingestion
-version: 2.1
+version: 2.2
 kind: standalone
 requires: []
 folders: []
@@ -13,11 +13,13 @@ hooks:
 always:
   - "Ask about redaction or exclusion before writing any meeting transcript into the vault."
 scaffold: [Raw/_Meeting Transcript Template.md]
+commands:
+  - {"name": "ingest-meeting", "args": "<transcript file | paste>", "description": "Ingest a meeting transcript: summary, participants, decisions and action items"}
 ---
 
 # Meeting Transcript Ingestion
 
-**Module version: 2.1**
+**Module version: 2.2**
 
 **Use case:** capturing full meeting transcripts from external recording/note tools (Krisp, Granola, Google Meet/Gemini, etc.) as a source type, then extracting participant links, decisions, and action items so a transcript's content reaches the rest of the wiki rather than sitting as one large unlinked file.
 

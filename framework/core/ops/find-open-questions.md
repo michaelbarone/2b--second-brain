@@ -2,6 +2,8 @@
 name: find-open-questions
 kind: core-op
 load-before: Operation: find-open-questions
+commands:
+  - {"name": "find-open-questions", "args": "[scope] [focus]", "description": "List open, unclear or conflicting points across the vault or one area"}
 ---
 
 # Operation: find-open-questions [scope] [focus]

@@ -3,6 +3,8 @@ name: build-set
 kind: module-op
 module: stand-up-comedy
 load-before: Operation: build-set
+commands:
+  - {"name": "build-set", "args": "<target-length> [context] [themes]", "description": "Build a set list from working bits"}
 ---
 
 # Operation: build-set

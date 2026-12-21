@@ -2,6 +2,8 @@
 name: memory
 kind: core-op
 load-before: Operation: memory; saving, updating or deleting a memory; lint and review memory checks
+commands:
+  - {"name": "memory", "args": "[list | show <memory> | forget <memory>]", "description": "Review, show or forget what this vault remembers about how its user works"}
 ---
 
 # Vault memory and Operation: memory

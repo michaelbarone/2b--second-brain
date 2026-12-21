@@ -3,6 +3,8 @@ name: update-projection
 kind: module-op
 module: projections
 load-before: Operation: update-projection
+commands:
+  - {"name": "update-projection", "args": "<projection> [new details or source]", "description": "Update a projection with new details, or work its open issues"}
 ---
 
 # Operation: update-projection

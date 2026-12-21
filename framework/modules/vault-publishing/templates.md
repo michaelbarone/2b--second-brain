@@ -33,6 +33,7 @@ vault-description:
 include: []                     # folders to export
 include-full: []                # vault-relative paths or globs exported in full
 include-full-acknowledged: []   # Raw file paths the user agreed to export in full
+audience: public                # public or org: pages whose visibility this audience doesn't allow are left out
 exclude-folders: [Inbox/, Projects/, Archived/, Published/]   # plus each module's Publish behavior exclusions
 exclude-tags: []
 module-exclusions: []

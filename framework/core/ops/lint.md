@@ -2,6 +2,8 @@
 name: lint
 kind: core-op
 load-before: Operation: lint
+commands:
+  - {"name": "lint", "args": "", "description": "Check the Wiki's health: broken links, orphans, missing tags and labels, stale pages"}
 ---
 
 # Operation: lint
@@ -21,6 +23,7 @@ Health-check the wiki:
 - Archived content: skip everything inside `Archived/`. Links on live pages marked `*(archived)*` or converted to `(deleted …)` text aren't broken links, and neither are links in append-only pages such as `Wiki/Log.md`. Flag any live page whose name matches an archived page's.
 - Entities or concepts mentioned 3+ times with no page.
 - Pages missing a `#type/*` or `#status/*` tag.
+- A `visibility` value that isn't a valid label, or names a context missing from `_2b/config/sources.json` (see `core/ops/visibility.md`; `visibility.py check` tests one).
 - Summaries missing from `Wiki/Index.md`.
 - Outputs claims lacking citations.
 - Entity-referencing frontmatter fields (`author`, `creator`, `company`, etc.) stored as plain text instead of wikilinks.
@@ -29,4 +32,4 @@ Health-check the wiki:
 
 Report findings. Fix mechanical issues directly. Ask before rewriting major pages. Suggest new article/source candidates the audit surfaces, rather than only reporting problems.
 
-**Automating this:** rather than re-running `lint` manually each time, it's worth packaging it as an installable Claude Skill plus a scheduled task (see `Routines/`) so it runs unattended on a cadence (e.g. monthly) and reports back automatically.
+**Automating this:** rather than re-running `lint` manually each time, schedule it: a `Routines/` page with `operation: lint` and `every: 4w` (see `core/ops/schedule.md`) runs it unattended on that cadence; fixes it would make go to the pending queue, so it only reports.

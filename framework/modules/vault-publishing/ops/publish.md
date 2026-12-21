@@ -3,6 +3,8 @@ name: publish
 kind: module-op
 module: vault-publishing
 load-before: Operation: publish
+commands:
+  - {"name": "publish", "args": "[setup]", "description": "Build and check a new export of the vault for publishing"}
 ---
 
 # Operation: publish
@@ -11,7 +13,7 @@ Part of Vault Publishing: read `modules/vault-publishing/module.md` first.
 
 - `Operation: publish` builds and checks a new export.
   1. **Setup.** On the first run, or with `setup`, ask the setup questions and write the config page. Show which module exclusions apply.
-  2. **Collect.** Gather in-scope pages: included folders, minus excluded folders, excluded tags, `publish: false` pages and module exclusions. Match every `include-full` entry, showing each entry's match count, new full documents since the previous export, and matched files skipped by `publish: false`, a module exclusion or the transcript ban. Ask the one-time acknowledgment for newly matched Raw files. Then review links, embeds and citations for likely full-document candidates that the normal collection would omit or reduce, with their exclusion reasons. Record confirmed additions and acknowledgments in the config before continuing.
+  2. **Collect.** Gather in-scope pages: included folders, minus excluded folders, excluded tags, `publish: false` pages, module exclusions, and pages whose `visibility` the config's `audience` doesn't allow (counted, never named; see the module's Audience and visibility rule). If `audience` is missing from the config, ask it once now and record it. Match every `include-full` entry, showing each entry's match count, new full documents since the previous export, and matched files skipped by `publish: false`, a module exclusion or the transcript ban. Ask the one-time acknowledgment for newly matched Raw files. Then review links, embeds and citations for likely full-document candidates that the normal collection would omit or reduce, with their exclusion reasons. Record confirmed additions and acknowledgments in the config before continuing.
   3. **Resolve sources.** Trace every citation in collected pages to its Raw source and Summary, and number them for the Sources file.
   4. **Transform.** Make every note and Sources entry self-contained, per the rules above.
   5. **Bundle.** Assign notes to content files, give every matched `include-full` file its own stable exported file under `Full Documents/` (converting spreadsheets to markdown), leave those files out of the content files, and check the source budget.

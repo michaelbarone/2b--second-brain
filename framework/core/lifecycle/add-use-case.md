@@ -2,6 +2,9 @@
 name: add-use-case
 kind: lifecycle
 load-before: Operation: add-use-case, remove-use-case
+commands:
+  - {"name": "add-use-case", "args": "", "description": "Enable a module (use case) in this vault"}
+  - {"name": "remove-use-case", "args": "<module>", "description": "Disable a module in this vault, keeping its pages"}
 ---
 
 # Operation: add-use-case and remove-use-case
@@ -25,15 +28,16 @@ Run any time.
 8. **Extensions and memory:** never edit them. Flag any extension line or memory that conflicts with a newly enabled module.
 9. Update `_2b/lock.json` (`enabled`, `modules` with each new module's version, a `history` entry).
 10. Re-run `init-vault`'s plugins-and-tooling step for the new modules' recommendations.
-11. Report what was enabled, what was scaffolded and where, and append to `Wiki/Log.md`.
+11. With `command-adapters: on`, regenerate the adapters (`adapters.py write`, `core/ops/standard-files.md`), then run `Operation: health` for the newly enabled modules (`core/ops/health.md`).
+12. Report what was enabled, what was scaffolded and where, and any health problems, and append to `Wiki/Log.md`.
 
 ## Operation: remove-use-case \<module\>
 
 Stops a module from being loaded. Its pages, folders and data stay where they are.
 
 1. **Check dependents:** if another enabled module `requires` it, say which, and stop unless the user removes that one too.
-2. **Preview:** the index entry and header slug to be removed; that its folders and pages stay and will no longer follow the module's rules or be checked by its lint steps; extension lines and memories tagged for it (offer to keep, delete or leave them); whether removing it lowers the vault's resolved `citation-rigor` (shown as a proposal through `Operation: config`, never applied silently). Confirm before changing anything.
-3. Remove the entry from the module-index region and the slug from the header line. Update `_2b/lock.json`.
+2. **Preview:** the index entry and header slug to be removed; that its folders, pages and settings file (`_2b/config/<slug>.json`, if any) stay and will no longer follow the module's rules or be checked by its lint steps; extension lines and memories tagged for it (offer to keep, delete or leave them); whether removing it lowers the vault's resolved `citation-rigor` (shown as a proposal through `Operation: config`, never applied silently). Confirm before changing anything.
+3. Remove the entry from the module-index region and the slug from the header line. Update `_2b/lock.json`. With `command-adapters: on`, regenerate the adapters, which removes the module's (`adapters.py write`).
 4. Suggest `Operation: archive` if the user also wants the module's content out of the way.
 5. Report and append to `Wiki/Log.md`.
 

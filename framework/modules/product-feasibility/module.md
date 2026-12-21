@@ -1,7 +1,7 @@
 ---
 name: product-feasibility
 title: Product Feasibility
-version: 3.1
+version: 3.2
 kind: flavor
 requires: [research]
 citation-rigor: standard
@@ -15,11 +15,13 @@ hooks:
   dashboard: module.md
 always: []
 scaffold: [Feasibility/_Template.md, Outputs/Product Feasibility/_Template.md]
+commands:
+  - {"name": "run-spike", "args": "<question> [initiative]", "description": "Run a time-boxed feasibility spike on one narrow question"}
 ---
 
 # Product Feasibility
 
-**Module version: 3.1**
+**Module version: 3.2**
 
 **Use case:** assessing whether a proposed product or initiative is actually buildable — narrowed to Technical and Operational feasibility (Scheduling as a secondary check), assessed via time-boxed, initiative-linked spikes, as distinct from whether it's worth building (Product Discovery / Decision-Making) or how it compares to the alternatives (Opportunity Cost / Options Comparison).
 

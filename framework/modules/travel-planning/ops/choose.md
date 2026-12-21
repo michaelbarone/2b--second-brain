@@ -3,6 +3,8 @@ name: choose
 kind: module-op
 module: travel-planning
 load-before: Operation: choose
+commands:
+  - {"name": "choose", "args": "<trip> <decision>", "description": "Decide between a trip's options and record the winner"}
 ---
 
 # Operation: choose

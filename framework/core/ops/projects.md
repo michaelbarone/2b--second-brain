@@ -2,6 +2,13 @@
 name: projects
 kind: core-op
 load-before: Operation: plan-project, new-board, check-project, close-project, log-cost, log-work; creating or editing a project page or board
+commands:
+  - {"name": "plan-project", "args": "<board> <topic or Projects page>", "description": "Turn a topic into a planned project with milestones on a board"}
+  - {"name": "new-board", "args": "<topic>", "description": "Create a new Kanban board for a topic"}
+  - {"name": "check-project", "args": "<project>", "description": "Check a project's milestones, deadlines, budget and blockers"}
+  - {"name": "close-project", "args": "<project>", "description": "Close a finished project and record its outcome"}
+  - {"name": "log-cost", "args": "<project> <amount> <what> [committed | paid]", "description": "Record a cost against a project's budget"}
+  - {"name": "log-work", "args": "<project> <notes>", "description": "Record work done on a project"}
 ---
 
 # Projects (core) and its operations

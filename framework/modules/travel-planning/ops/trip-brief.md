@@ -3,6 +3,8 @@ name: trip-brief
 kind: module-op
 module: travel-planning
 load-before: Operation: trip-brief
+commands:
+  - {"name": "trip-brief", "args": "<trip>", "description": "Write the final trip brief with every booking and key detail"}
 ---
 
 # Operation: trip-brief

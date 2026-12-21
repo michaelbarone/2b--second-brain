@@ -3,6 +3,8 @@ name: define-rule
 kind: module-op
 module: investment-strategy
 load-before: Operation: define-rule
+commands:
+  - {"name": "define-rule", "args": "<idea | research page | candidate page#n> [strategy]", "description": "Turn a trading idea into a testable rule built from indicator conditions"}
 ---
 
 # Operation: define-rule

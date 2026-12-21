@@ -3,6 +3,8 @@ name: audit-prd
 kind: module-op
 module: product-requirements
 load-before: Operation: audit-prd
+commands:
+  - {"name": "audit-prd", "args": "<prd>", "description": "Audit a PRD read-only and report findings with proposed fixes"}
 ---
 
 # Operation: audit-prd

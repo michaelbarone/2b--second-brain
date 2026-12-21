@@ -3,6 +3,8 @@ name: audit-projection
 kind: module-op
 module: projections
 load-before: Operation: audit-projection
+commands:
+  - {"name": "audit-projection", "args": "<projection>", "description": "Audit a projection read-only and report findings with proposed fixes"}
 ---
 
 # Operation: audit-projection

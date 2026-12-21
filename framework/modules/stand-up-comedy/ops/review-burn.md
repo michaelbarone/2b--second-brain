@@ -3,6 +3,8 @@ name: review-burn
 kind: module-op
 module: stand-up-comedy
 load-before: Operation: review-burn
+commands:
+  - {"name": "review-burn", "args": "<release | bit>", "description": "Check which bits a release has burned"}
 ---
 
 # Operation: review-burn

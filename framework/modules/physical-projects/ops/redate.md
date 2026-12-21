@@ -3,6 +3,8 @@ name: redate
 kind: module-op
 module: physical-projects
 load-before: Operation: redate
+commands:
+  - {"name": "redate", "args": "<project> <new anchor date>", "description": "Move a project's offset-dated lines to a new anchor date"}
 ---
 
 # Operation: redate

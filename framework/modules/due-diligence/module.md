@@ -1,7 +1,7 @@
 ---
 name: due-diligence
 title: Due Diligence
-version: 4.3
+version: 4.4
 kind: flavor
 requires: [research, projections]
 citation-rigor: standard
@@ -19,11 +19,15 @@ hooks:
 always:
   - "A `severity: critical` diligence item is never marked resolved without a cited answer."
 scaffold: [Diligence/_Template.md, Raw/_Financial Document Template.md, Outputs/Due Diligence/_Template.md]
+commands:
+  - {"name": "raise-issue", "args": "<question> <category> [opportunity]", "description": "Open a diligence issue with its category, severity and owner"}
+  - {"name": "resolve-issue", "args": "<item> <answer>", "description": "Record a cited answer to a diligence issue and update its status"}
+  - {"name": "build-model", "args": "<opportunity>", "description": "Build or update the due-diligence projection for an opportunity"}
 ---
 
 # Due Diligence
 
-**Module version: 4.3**
+**Module version: 4.4**
 
 **Use case:** ingesting due-diligence source material (financial documents, business plans, meeting transcripts, and other data-room content) as citable Raw sources, extracting and cross-referencing the claims within them, tracking open questions/red flags through to resolution, and projecting the opportunity's financials on the Projections base — verifying whether an opportunity's underlying facts are trustworthy, distinct from whether it's worth pursuing (Product Discovery / Decision-Making), buildable (Product Feasibility), or the best of the available options (Opportunity Cost / Options Comparison). Composes with the standalone Meeting Transcript Ingestion module for the meeting-transcript half of its inputs, if that module is also active — no duplicate ingestion path.
 

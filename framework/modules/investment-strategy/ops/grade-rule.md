@@ -3,6 +3,8 @@ name: grade-rule
 kind: module-op
 module: investment-strategy
 load-before: Operation: grade-rule
+commands:
+  - {"name": "grade-rule", "args": "<strategy | rule | all>", "description": "Grade strategies from the trade ledger and check forward results against backtests"}
 ---
 
 # Operation: grade-rule

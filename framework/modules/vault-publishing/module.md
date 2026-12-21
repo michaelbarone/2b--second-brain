@@ -1,7 +1,7 @@
 ---
 name: vault-publishing
 title: Vault Publishing
-version: 2.1
+version: 3.0
 kind: standalone
 requires: []
 folders: [Published/]
@@ -17,20 +17,22 @@ always:
 
 # Vault Publishing
 
-**Module version: 2.1**
+**Module version: 3.0**
 
 **Use case:** export a vault's content as one versioned set of self-contained files that a Gemini Notebook can take as sources, for sharing with people who don't have vault access. Standalone module that depends only on core. Claude builds and checks the files; the user uploads them, creates and shares the notebook, and chooses who sees it. Claude never uploads, shares or sends anything.
 
 - **Folders:** `Published/` holds `Publish Config.md` and one dated folder per export (`Published/<YYYY-MM-DD>/`). Created by the first publish, not by `init-vault`'s scaffold.
 - **Outside the vault:** Obsidian hides `Published/` from search, graph view and unlinked mentions (see the standard `.obsidian/app.json`). Every operation except `publish` treats `Published/` as outside the vault, the same way it treats `Archived/`: nothing in it is read, linked to or checked, and vault operations always use the original notes. Export files are exempt from the unique-page-name rule, since nothing links to them and every dated folder repeats the same names.
 - **One export per vault, versioned.** Each run copies the latest dated folder to a new one, then rewrites only the files whose content changed. Older exports stay readable without going back through git history. A second publish on the same day replaces that day's folder after confirmation. Exports are committed to git like any other vault content.
-- **Config page:** `Published/Publish Config.md` (frontmatter: `type: publish-config`, `vault-title`, `vault-description`, `include`, `include-full`, `include-full-acknowledged`, `exclude-folders`, `exclude-tags`, `module-exclusions`, `source-budget`, `plan`, `retention`, `quote-limit-words`, `last-export`). Written by the first run's setup questions, read by every later run. `Operation: publish setup` reruns the questions. Defaults:
+- **Config page:** `Published/Publish Config.md` (frontmatter: `type: publish-config`, `vault-title`, `vault-description`, `include`, `include-full`, `include-full-acknowledged`, `audience`, `exclude-folders`, `exclude-tags`, `module-exclusions`, `source-budget`, `plan`, `retention`, `quote-limit-words`, `last-export`). Written by the first run's setup questions, read by every later run. `Operation: publish setup` reruns the questions. Defaults:
   - **Excluded folders:** `Inbox/`, `Projects/`, `Archived/`, `Published/`, plus every folder a module's `**Publish behavior:**` line excludes. Setup asks about each, and the user can add others.
   - **Always excluded:** `Wiki/Index.md`, `Wiki/Log.md`, `Routines/`, `Ecosystem.md`, `Dashboard.md`, template pages (`_Template.md`, `_<Kind> Template.md`), `2b-init.md`, `2b-instructions.md` and the agent pointer files.
   - **Raw:** not exported in full by default; cited through the Sources file (see Citing sources). A file matched by an `include-full` entry is the only exception.
   - **Source budget:** 50 files (Gemini Notebook's free plan). `plan` is recorded only once the user names one.
   - **Retention:** the 5 most recent exports.
   - **Quote limit:** 25 words.
+- **Audience and visibility:** `audience` is who the export is for, `public` (default) or `org`; setup asks. A page with a `visibility` the audience doesn't allow is left out (see `core/ops/visibility.md`): a `public` export leaves out every page with a visibility, and an `org` export keeps only `org` pages among them. Pages without a visibility follow the rules below unchanged. Left-out pages are counted in the report, never named. The check runs `visibility.py allowed --audience <audience> --keep-unlabelled` on the collected pages; an `include-full` entry never overrides it.
+- **Migration note (from 2.x to 3.0):** the next `publish` asks the new audience question once and writes the answer to `Publish Config.md`; until then, `public` applies. Existing exports change only if some pages already carry a `visibility`.
 - **Frontmatter addition (any page):** optional `publish: false` keeps a page out of every export. A page without the field is published if its folder and tags allow it. The field is only ever set to `false`.
 - **Full-document list:** `include-full` lists the documents whose complete content must travel with every export: core documents, source files, projections. Each entry is a vault-relative glob:
   - an exact path (`Raw/R - Franchise Disclosure Document.md`);

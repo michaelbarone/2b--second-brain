@@ -2,6 +2,8 @@
 name: draft
 kind: core-op
 load-before: Operation: draft
+commands:
+  - {"name": "draft", "args": "<Outputs page> <topic(s)>", "description": "Stitch cited claims from the Wiki into a first draft on an Outputs page"}
 ---
 
 # Operation: draft \<Outputs page\> \<topic(s)\>

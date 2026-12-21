@@ -1,7 +1,7 @@
 ---
 name: physical-projects
 title: Physical Projects
-version: 1.1
+version: 1.2
 kind: standalone
 requires: []
 folders: [Projects/Properties/, Projects/Vendors/, Projects/Profiles/]
@@ -27,7 +27,7 @@ scaffold: [Projects/Properties/_Template.md, Projects/Vendors/_Template.md, Proj
 
 # Physical Projects
 
-**Module version: 1.1**
+**Module version: 1.2**
 
 **Use case:** extends core Projects for hands-on physical projects, from research and decisions through phased, budgeted work to close-out and maintenance. Standalone module that depends only on core. Claude researches, structures, estimates, checks and suggests, but never hires, pays, signs, orders, cancels or contacts anyone; it records only what the user has done.
 

@@ -3,6 +3,8 @@ name: develop-bit
 kind: module-op
 module: stand-up-comedy
 load-before: Operation: develop-bit
+commands:
+  - {"name": "develop-bit", "args": "<idea or premise or bit>", "description": "Develop an idea or premise into a bit"}
 ---
 
 # Operation: develop-bit

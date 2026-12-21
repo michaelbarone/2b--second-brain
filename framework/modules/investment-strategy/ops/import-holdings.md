@@ -3,6 +3,8 @@ name: import-holdings
 kind: module-op
 module: investment-strategy
 load-before: Operation: import-holdings
+commands:
+  - {"name": "import-holdings", "args": "<export>", "description": "Create a Portfolio Snapshot from a positions export and check it against the policy"}
 ---
 
 # Operation: import-holdings

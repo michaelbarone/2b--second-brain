@@ -3,6 +3,8 @@ name: build-itinerary
 kind: module-op
 module: travel-planning
 load-before: Operation: build-itinerary
+commands:
+  - {"name": "build-itinerary", "args": "<trip>", "description": "Rebuild a trip's itinerary from its items"}
 ---
 
 # Operation: build-itinerary

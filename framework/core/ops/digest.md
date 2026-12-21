@@ -2,6 +2,8 @@
 name: digest
 kind: core-op
 load-before: Operation: digest
+commands:
+  - {"name": "digest", "args": "", "description": "Gather web news on this vault's digest topics into Inbox"}
 ---
 
 # Operation: digest

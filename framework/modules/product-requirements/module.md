@@ -1,7 +1,7 @@
 ---
 name: product-requirements
 title: Product Requirements
-version: 2.2
+version: 2.3
 kind: flavor
 requires: [research]
 citation-rigor: standard
@@ -28,7 +28,7 @@ scaffold: [PRDs/_Template.md, PRDs/_Hub Template.md, PRDs/_Epic Template.md, PRD
 
 # Product Requirements
 
-**Module version: 2.2**
+**Module version: 2.3**
 
 **Use case:** writing versioned product requirements documents (PRDs) from vault research, breaking each PRD version into epics and tasks within one project, and auditing a PRD against new research, decisions and what has actually been built. **Requires the Research base module** for sourcing and credibility mechanics.
 

@@ -1,7 +1,7 @@
 ---
 name: tooling
 kind: core-op
-load-before: init-vault plugin and tooling step; ingesting a video; running the transcript script
+load-before: init-vault plugin and tooling step; ingesting a video; running the transcript script; running a framework script
 ---
 
 # Recommended plugins and tooling
@@ -19,6 +19,16 @@ Core (every vault, regardless of active modules):
 Module-specific plugins are listed in each module's own `module.md` (e.g. Kanban for board-based modules, PDF++ and a web clipper for the Research base module). `Operation: init-vault`'s plugins-and-tooling step consolidates core + whichever modules were selected into one list.
 
 **What Claude can and can't check:** a vault's `.obsidian/community-plugins.json` lists enabled community plugins by ID, and `.obsidian/plugins/<id>/` shows what's installed (even if disabled); `.obsidian/core-plugins.json` shows which built-in core plugins (like `bases`) are toggled on. Claude can read these directly and report what's already present versus missing — genuinely useful, not a guess. What Claude **cannot** do is install or enable a community plugin itself: that requires the user acting inside Obsidian's own UI (Settings → Community plugins → Browse → search by name → Install → Enable). Browser-extension-based tools (e.g. Obsidian Web Clipper, which runs in Chrome/Firefox, not inside the vault) never show up in `.obsidian/` at all — Claude can recommend them but can't verify whether they're installed.
+
+## Framework scripts
+
+Some core features and modules ship Python scripts inside the framework: `core/scripts/` (settings, safe file writes, vault paths, the source registry, visibility, scheduling) and `modules/<slug>/scripts/`. Unlike downloaded content, they're checked against the release manifest's sha256 when the framework is installed, so they run from where they're installed.
+
+- **Running:** `<python command> -E -P _2b/framework/<path>/<name>.py <command> --vault <vault root> [options]`, from any folder. The Python command is the one `_2b/health.json` records for this machine (`python`, `py -3` or `python3`); with no record, `Operation: health`'s runtime check finds it. Python 3.11 or later.
+- **Reading the result:** JSON on stdout; messages on stderr. Exit code 0 means done, 1 an error (the JSON's `error` says what), 2 that the script needs the user's input (the JSON says what to ask).
+- **What they touch:** only paths inside the vault that their module owns (its folders, its file in `_2b/config/`, its `Routines/` entries), written by atomic replace under a lock file; never `_2b/framework/`. A script given a path outside the vault refuses it.
+- **Standard library only,** unless the module declares a package in its `needs` frontmatter (see `core/ops/health.md`); packages are installed only on the user's yes, as below, never into the vault.
+- **No Python:** say so once, and follow the fallback the operation gives. A step its module marks script-only (such as editing a shared document under revision control) is skipped and reported, never done by hand.
 
 ## Recommended tooling (not Obsidian plugins)
 

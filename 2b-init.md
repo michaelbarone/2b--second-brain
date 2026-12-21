@@ -1,6 +1,6 @@
 # 2b — Second Brain framework: install file
 
-**Generator version: 5.2** — this is the install file of the 2b framework (formerly the single-file `2b-init.md` generator), last updated for release 5.2. It contains no rules itself. It tells an agent how to download the **latest** framework release and set up a vault, or move an older vault to it, so an old copy of this file still installs the newest release.
+**Generator version: 6.0** — this is the install file of the 2b framework (formerly the single-file `2b-init.md` generator), last updated for release 6.0. It contains no rules itself. It tells an agent how to download the **latest** framework release and set up a vault, or move an older vault to it, so an old copy of this file still installs the newest release.
 
 ```
 QUICK START
@@ -31,13 +31,13 @@ Always install the **latest** release, whichever release this copy of the file c
    - Don't use a web-fetch tool that summarizes or rewrites pages; it would corrupt the files. Don't `git clone` the repository into the vault (it would put a git repository inside the vault's own).
    - If neither `gh` nor `curl` works here, give the user the link (`https://github.com/michaelbarone/2b--second-brain/releases/latest`) and ask them to download `2b-framework.zip` and say where it is.
 2. Unpack it in the temporary folder. It has the same layout as a vault: `_2b/framework/` plus the agent stub files. Check that `_2b/framework/manifest.json` exists, that its `release` is 5.0 or later, that every file in its `files` map (paths under `_2b/framework/`) has the listed sha256, and that each stub file at the zip's root (`CLAUDE.md`, `AGENTS.md`, `.cursorrules`, `GEMINI.md`) matches its `stubs` entry, where the manifest has one. If anything fails, stop and say what failed.
-3. Copy its `_2b/framework/` folder into the vault, and its stub files (`CLAUDE.md`, `AGENTS.md`, `.cursorrules`, `GEMINI.md`) where the vault has none. Create `_2b/` if needed. If `_2b/framework/` already exists, stop and ask: the vault may already be on 5.x (use `Operation: update-vault` instead).
+3. Copy its `_2b/framework/` folder into the vault, and its stub files (`CLAUDE.md`, `AGENTS.md`, `.cursorrules`, `GEMINI.md`) where the vault has none. Create `_2b/` if needed. If `_2b/framework/` already exists, stop and ask: the vault may already be on 5.x or later (use `Operation: update-vault` instead).
 
 ### 2. Set up or migrate
 
 - **No `2b-instructions.md` in the vault:** a new vault. Read `_2b/framework/core/lifecycle/init-vault.md` and run it.
 - **`2b-instructions.md` with a `## Generator versions` section:** a vault built from 2b 4.x. Read `_2b/framework/core/lifecycle/migrate.md` and run it, starting from its step 2 (the framework is already installed).
-- **`2b-instructions.md` with a `2b framework release` header line:** already on 5.x. Say so, and offer `Operation: check-for-updates` instead.
+- **`2b-instructions.md` with a `2b framework release` header line:** already on 5.x or later. Say so, and offer `Operation: check-for-updates` instead.
 
 ### 3. Afterward
 

@@ -2,6 +2,8 @@
 name: query
 kind: core-op
 load-before: Operation: query
+commands:
+  - {"name": "query", "args": "<question>", "description": "Answer a question from the vault's Wiki, citing pages, and save real synthesis"}
 ---
 
 # Operation: query \<question\>

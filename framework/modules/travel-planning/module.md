@@ -1,7 +1,7 @@
 ---
 name: travel-planning
 title: Travel Planning
-version: 3.2
+version: 3.3
 kind: standalone
 requires: []
 folders: [Travel/]
@@ -24,7 +24,7 @@ scaffold: [Travel/Travel Board.md, Travel/Travel Prep Timeline.md, Travel/Travel
 
 # Travel Planning
 
-**Module version: 3.2**
+**Module version: 3.3**
 
 **Use case:** planning vacations and road trips, domestic or international: researching destinations, comparing ways to get between places, choosing stays and activities with basic cost estimates for the actual party, preparing on a timeline (bookings, documents, country rules, packing), assembling a trip plan with an itinerary sized to the trip, and optionally logging the trip afterward. Standalone module. Claude researches, structures, estimates, checks and suggests, but never books, pays or cancels anything; it records only what the user has done.
 

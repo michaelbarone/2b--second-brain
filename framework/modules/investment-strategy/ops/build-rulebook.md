@@ -3,6 +3,8 @@ name: build-rulebook
 kind: module-op
 module: investment-strategy
 load-before: Operation: build-rulebook
+commands:
+  - {"name": "build-rulebook", "args": "<need | strategy | all>", "description": "Write a dated rulebook of the policy and strategy rules in force"}
 ---
 
 # Operation: build-rulebook

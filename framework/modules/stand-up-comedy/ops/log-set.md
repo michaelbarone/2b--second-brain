@@ -3,6 +3,8 @@ name: log-set
 kind: module-op
 module: stand-up-comedy
 load-before: Operation: log-set
+commands:
+  - {"name": "log-set", "args": "<set> [date] [venue] [notes or recording link]", "description": "Log a performance with its running order and notes"}
 ---
 
 # Operation: log-set

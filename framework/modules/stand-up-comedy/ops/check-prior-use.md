@@ -3,6 +3,8 @@ name: check-prior-use
 kind: module-op
 module: stand-up-comedy
 load-before: Operation: check-prior-use
+commands:
+  - {"name": "check-prior-use", "args": "<bit | all-pending>", "description": "Check whether a bit's premise has been done before"}
 ---
 
 # Operation: check-prior-use

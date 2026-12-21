@@ -3,6 +3,8 @@ name: add-indicator
 kind: module-op
 module: investment-strategy
 load-before: Operation: add-indicator
+commands:
+  - {"name": "add-indicator", "args": "<name> [script or link]", "description": "Create or version an Indicator page"}
 ---
 
 # Operation: add-indicator

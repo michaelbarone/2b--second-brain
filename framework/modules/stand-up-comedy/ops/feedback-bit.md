@@ -3,6 +3,8 @@ name: feedback-bit
 kind: module-op
 module: stand-up-comedy
 load-before: Operation: feedback-bit
+commands:
+  - {"name": "feedback-bit", "args": "<bit>", "description": "Give craft feedback on a bit's current version"}
 ---
 
 # Operation: feedback-bit

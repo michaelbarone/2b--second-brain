@@ -3,6 +3,8 @@ name: add-booking
 kind: module-op
 module: travel-planning
 load-before: Operation: add-booking
+commands:
+  - {"name": "add-booking", "args": "<trip> <confirmation>", "description": "Turn a booking confirmation into a booked leg, stay or activity"}
 ---
 
 # Operation: add-booking

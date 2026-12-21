@@ -3,6 +3,8 @@ name: research-bit
 kind: module-op
 module: stand-up-comedy
 load-before: Operation: research-bit
+commands:
+  - {"name": "research-bit", "args": "<bit | premise> [facts | experience | reach | fact-check]", "description": "Research a bit or premise's topic"}
 ---
 
 # Operation: research-bit

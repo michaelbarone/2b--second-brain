@@ -1,7 +1,7 @@
 ---
 name: team-org-knowledge-base
 title: Team / Org Knowledge Base
-version: 4.2
+version: 4.3
 kind: standalone
 requires: []
 folders: [People/]
@@ -14,11 +14,13 @@ hooks:
 always:
   - "`Decisions.md` entries are never edited; a correction is a new dated entry that supersedes the old one, linked forward."
 scaffold: [Decisions.md, People/_Template.md]
+commands:
+  - {"name": "compare-sop-to-source", "args": "<SOP page> <new source>", "description": "Compare new material against an SOP page and report what needs to change"}
 ---
 
 # Team / Org Knowledge Base
 
-**Module version: 4.2**
+**Module version: 4.3**
 
 **Use case:** internal documentation, onboarding, and institutional decision history for a team or organization.
 

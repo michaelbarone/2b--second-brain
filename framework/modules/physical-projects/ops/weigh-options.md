@@ -3,6 +3,8 @@ name: weigh-options
 kind: module-op
 module: physical-projects
 load-before: Operation: weigh-options
+commands:
+  - {"name": "weigh-options", "args": "<project> <decision>", "description": "Compare the options for one project decision"}
 ---
 
 # Operation: weigh-options

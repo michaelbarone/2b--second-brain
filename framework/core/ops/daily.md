@@ -2,6 +2,9 @@
 name: daily
 kind: core-op
 load-before: Operation: plan-day, close-day
+commands:
+  - {"name": "plan-day", "args": "", "description": "Write a short morning plan from what is due, overdue and resurfaced today"}
+  - {"name": "close-day", "args": "", "description": "Log what got done today, leaving anything unfinished visible for tomorrow"}
 ---
 
 # Operation: plan-day and close-day
@@ -23,3 +26,10 @@ An evening ritual, paired with `plan-day`: log what happened, let anything unfin
 2. Append a one-line summary to `Wiki/Log.md`.
 3. Anything still open or overdue needs no explicit rollover — the same live queries `plan-day` and the Dashboard's needs-attention widget use will simply keep showing it tomorrow. Never mark anything done without the user confirming it actually happened, per core Boundaries.
 4. Record this run's date/time in `Routines/Daily Ritual.md`'s `close-day-last-run` field (same file `plan-day` uses; create it if this is the first-ever run of either operation).
+
+## Scheduled runs
+
+Either operation can be a scheduled job (a `Routines/` page with `operation: plan-day` and, for example, `at: ["07:30"]`, `days: [mon, tue, wed, thu, fri]`; see `core/ops/schedule.md`). Run by the clock, with no one to show the plan to:
+
+- **plan-day** writes the plan to `Inbox/Plan <YYYY-MM-DD>.md` (replacing that day's page if it reruns) and records its run as usual. Still read-only toward Projects and Wiki data.
+- **close-day** can't ask what got done, so it queues that question as one pending item, with whatever the Tasks plugin's done-dates already show, and appends nothing to `Wiki/Log.md` until the user answers it through `Operation: pending`.

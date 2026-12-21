@@ -1,0 +1,61 @@
+{
+  "type": "object",
+  "title": "Source registry",
+  "description": "Shared sources modules read from (channels, documents, trackers, calendars, company references), named sets of them, and the contexts visibility labels name. See core/ops/sources.md.",
+  "config-version": 1,
+  "additionalProperties": false,
+  "properties": {
+    "sources": {
+      "type": "array",
+      "default": [],
+      "description": "Registered sources. An id is never reused; a source no longer used is retired, not removed, so old citations still resolve.",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "name"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "description": "Stable ID, lowercase kebab-case"},
+          "kind": {"type": "string", "enum": ["calendar", "chat-channel", "shared-doc", "doc-folder", "wiki-space", "tracker-project", "transcripts", "video-playlist", "reference", "other"], "description": "What sort of source it is"},
+          "name": {"type": "string", "description": "Name shown in reports and source-status headers"},
+          "connector": {"type": "string", "description": "The connector (as modules name it in needs) that reaches it, e.g. calendar, chat, documents, tracker"},
+          "locator": {"type": "string", "description": "Channel ID, document URL, project key or other address"},
+          "visibility": {"type": "string", "description": "Who material from it may reach: private, contained:<context>, shared:<context> or org. Missing counts as private"},
+          "status": {"type": "string", "enum": ["active", "retired"], "description": "Retired sources are kept for old citations and skipped by runs. Missing means active"},
+          "added": {"type": "string", "description": "Date added, YYYY-MM-DD"},
+          "notes": {"type": "string", "description": "Anything a run should know about it"},
+          "reference-type": {"type": "string", "enum": ["ladder", "rubric", "policy", "charter", "other"], "description": "For kind reference only: what sort of company reference it is"}
+        }
+      }
+    },
+    "sets": {
+      "type": "object",
+      "default": {},
+      "description": "Named lists of source IDs that modules point to, keyed by set ID (lowercase kebab-case)",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["sources"],
+        "additionalProperties": false,
+        "properties": {
+          "description": {"type": "string", "description": "What the set is for"},
+          "sources": {"type": "array", "items": {"type": "string"}, "description": "Source IDs"}
+        }
+      }
+    },
+    "contexts": {
+      "type": "array",
+      "default": [],
+      "description": "Groups, pairs, projects and teams that contained:<id> and shared:<id> visibility labels name",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "name"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "description": "Stable ID, lowercase kebab-case"},
+          "kind": {"type": "string", "enum": ["group", "pair", "project", "team"], "description": "A standing group (contained:), or a 1:1 pair, project or team (shared:)"},
+          "name": {"type": "string", "description": "Name shown in reports"},
+          "members": {"type": "array", "items": {"type": "string"}, "description": "Contact page names, optional"}
+        }
+      }
+    }
+  }
+}

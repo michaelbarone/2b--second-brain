@@ -3,6 +3,8 @@ name: review-material
 kind: module-op
 module: stand-up-comedy
 load-before: Operation: review-material
+commands:
+  - {"name": "review-material", "args": "", "description": "List stale bits, open premises and good starting points for new work"}
 ---
 
 # Operation: review-material

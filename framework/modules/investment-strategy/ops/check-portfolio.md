@@ -3,6 +3,8 @@ name: check-portfolio
 kind: module-op
 module: investment-strategy
 load-before: Operation: check-portfolio
+commands:
+  - {"name": "check-portfolio", "args": "[snapshot]", "description": "Check a portfolio snapshot against the policy in force"}
 ---
 
 # Operation: check-portfolio

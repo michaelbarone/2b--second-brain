@@ -1,7 +1,7 @@
 ---
 name: content-production
 title: Content Production
-version: 4.2
+version: 4.3
 kind: standalone
 requires: []
 folders: [Content/, Sponsors/, Armory/, External Sources/]
@@ -15,11 +15,16 @@ hooks:
   archive: module.md
 always: []
 scaffold: [Content/Content Board.md, Content/_Template.md, Sponsors/_Template.md, External Sources/_Template.md]
+commands:
+  - {"name": "new-topic", "args": "<topic>", "description": "Check a new content topic for continuity and sourcing, and add an Idea card"}
+  - {"name": "prep-piece", "args": "<topic or Content page>", "description": "Prepare a piece: packaging, hooks, verified-fact cheat sheet and key dates"}
+  - {"name": "update-sponsor", "args": "<sponsor>", "description": "Update a sponsor's requirements, dates, assets and approval status"}
+  - {"name": "analyze-performance", "args": "", "description": "Ingest performance data and update the playbook with receipt-backed rules"}
 ---
 
 # Content Production
 
-**Module version: 4.2**
+**Module version: 4.3**
 
 **Use case:** a recurring content pipeline — video, writing, podcast, or other periodic output, potentially with external creators to track and sponsors to manage. (Generalized from a working YouTube-channel vault.)
 

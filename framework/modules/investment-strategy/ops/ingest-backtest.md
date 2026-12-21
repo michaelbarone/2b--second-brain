@@ -3,6 +3,8 @@ name: ingest-backtest
 kind: module-op
 module: investment-strategy
 load-before: Operation: ingest-backtest
+commands:
+  - {"name": "ingest-backtest", "args": "<report file> [strategy]", "description": "Ingest a backtest report, pinning the strategy, rule and indicator versions"}
 ---
 
 # Operation: ingest-backtest

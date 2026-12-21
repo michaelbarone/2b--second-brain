@@ -3,6 +3,8 @@ name: build-projection
 kind: module-op
 module: projections
 load-before: Operation: build-projection
+commands:
+  - {"name": "build-projection", "args": "<subject> [profile] [preset] [horizon] [increment] [period-start]", "description": "Build a financial or outcome projection for a subject"}
 ---
 
 # Operation: build-projection

@@ -42,7 +42,7 @@ The design suits vaults of hundreds of pages, not millions. At that size the age
 4. **Install the recommended plugins.** The agent lists which are missing. It can't install plugins itself; do that in Obsidian under Settings → Community plugins → Browse. Everything still works without them, just with fewer features. It also checks for the YouTube transcript library and offers to install it, only if you say yes.
 5. **Set up version control.** If the vault isn't a git repo yet, the agent recommends one and offers to create it: `git init`, a `.gitignore` for Obsidian's per-device files, and a first commit. It also gives you the commands to do it yourself, in two copy-and-run sections filled in for your vault: setting up git on your computer (once), and creating this vault's repo, optionally on GitHub. It asks whether a GitHub repo should be public or private. Private is recommended, since a vault usually holds personal notes. You see the commands before anything runs, and again in the setup report, marked done or still to run. A GitHub repo is only created when you say yes to that specific question, and the report states whether one was created, public or private, and its name, which matches the vault folder. The Obsidian Git plugin can commit and push automatically. If the repo has a remote, the agent checks for changes made on your other computers at the start of each session (fetching at most once a day by default) and offers to pull them before it starts work. It never pulls, pushes or commits without your yes. Change how often it fetches with `Operation: config git-check-interval <6 hours | 2 days | off>`.
 
-`_2b/` holds the installed framework (`_2b/framework/`), what the agent has learned about how you like things done (`_2b/memory/`), and a record of what's installed (`_2b/lock.json`). It's hidden from Obsidian's search and graph by the standard settings, but it's an ordinary folder, so every sync method copies it (Obsidian Sync skips folders starting with a dot, which is why it isn't `.2b/`). Commit it with the rest of the vault if you use git. You can delete `2b-init.md` after setup; setup offers to.
+`_2b/` holds the installed framework (`_2b/framework/`), what the agent has learned about how you like things done (`_2b/memory/`), module settings you've changed from their defaults (`_2b/config/`), the last health check on each of your computers (`_2b/health.json`), and a record of what's installed (`_2b/lock.json`). It's hidden from Obsidian's search and graph by the standard settings, but it's an ordinary folder, so every sync method copies it (Obsidian Sync skips folders starting with a dot, which is why it isn't `.2b/`). Commit it with the rest of the vault if you use git. You can delete `2b-init.md` after setup; setup offers to.
 
 ## Update an existing vault
 
@@ -74,11 +74,11 @@ Every vault has these folders. Modules add their own on top.
 | `Wiki/` | The knowledge layer the agent maintains: `Index.md`, `Log.md`, `Entities/`, `Concepts/`, `Summaries/`, and `Arguments/` for open questions and speculation |
 | `Outputs/` | Finished conclusions and deliverables, every claim cited |
 | `Projects/` | Kanban boards for tracking real work, one page per project |
-| `Routines/` | Recurring jobs and their last-run status |
+| `Routines/` | Recurring jobs and their last-run status; scheduled jobs, one-off triggers (`Triggers.md`) and what unattended runs left for you (`Pending.md`) |
 | `Ecosystem.md` | Tools, subscriptions and integrations the vault uses |
 | `Dashboard.md` | Optional overview page, built with `Operation: dashboard` |
 | `Archived/` | Finished topics moved out of the way, restorable |
-| `_2b/` | The installed framework, the vault's memory and its install record. Hidden from Obsidian's search and graph |
+| `_2b/` | The installed framework, the vault's memory, settings and health record, and its install record. Hidden from Obsidian's search and graph |
 
 Other conventions:
 - Pages link to each other by name.
@@ -86,11 +86,12 @@ Other conventions:
 - Dates are always absolute.
 - Standard Obsidian settings and graph colors are applied for you, with your confirmation.
 - Pages you never want shared can carry `publish: false`. This only matters if you use the Vault Publishing module.
+- A page can carry a `visibility` that says who its content may reach: `private` (only you), `contained:<group>` (one standing group), `shared:<context>` (a 1:1 pair, project or team) or `org` (anyone in your organization). Anything the agent writes for other people draws only on pages whose visibility allows that audience, and a page mixing different groups' material counts as private. Groups and contexts, and the channels, documents and trackers your modules read, are listed once in a source registry, changed with `Operation: config sources`. Vault Publishing asks whether an export is public or for your organization, and leaves out labelled pages that audience may not see; unlabelled pages are exported as before.
 - Vault Publishing's `Publish Config.md` can list documents under `include-full` that must be exported in full, even from a normally excluded folder such as `Raw/`. An entry can be an exact path, a folder (`Projections/**`) or a partial name (`Projections/*.md`, `Raw/*Franchise*`), and new matching files are picked up on each export. Spreadsheets are exported as markdown tables. A source article exported in full is confirmed once, since it shares someone else's text. The publish run shows likely candidates and records confirmed choices for later exports.
 
 ## Operations
 
-Tell your agent `Run Operation: <name>`. `Operation: help` lists what's available in your vault.
+Tell your agent `Run Operation: <name>`. `Operation: help` lists what's available in your vault. With command adapters on (asked at setup, or `Operation: config command-adapters on`), each operation is also a command: type `/2b-ingest <url>` in Claude Code, or `$2b-ingest <url>` in Codex.
 
 **Vault setup and updates**
 
@@ -107,7 +108,8 @@ Tell your agent `Run Operation: <name>`. `Operation: help` lists what's availabl
 | Operation | What it does |
 |---|---|
 | `help [module or recipe]` | Module and recipe menu, or the operations available in this vault |
-| `config [key] [value]` | Review or change vault-wide settings: citation rigor, digest topics, and how often to check the git remote for changes. Also shows the output folder's name, which is fixed at setup |
+| `config [key or settings name] [path] [value]` | Review or change vault-wide settings: citation rigor, digest topics, and how often to check the git remote for changes. Also shows the output folder's name, which is fixed at setup. For modules with structured settings (lists, schedules, per-person entries), shows each setting with its default and description and changes one at a time, showing the before and after first; you can also just describe the change |
+| `health [module \| all] [fix]` | Check that what your modules need works on this computer: Python, packages, connected tools (calendar, chat and so on) and settings files. Problems first, with the fix; repairs only on your yes. Runs after setup, updates and enabling a module |
 | `memory [list \| show \| forget]` | Review or correct what the agent has remembered about this vault |
 | `ingest <url or file>` | Add a source: saved to Raw, summarized, then linked into the wiki |
 | `query <question>` | Answer from the wiki, and save the answer if it's new synthesis |
@@ -120,6 +122,8 @@ Tell your agent `Run Operation: <name>`. `Operation: help` lists what's availabl
 | `find-open-questions [scope] [focus]` | Find open, unclear or conflicting points in what's been added |
 | `dashboard` | Build or refresh `Dashboard.md` |
 | `plan-day` / `close-day` | Morning plan (due items plus one old item resurfaced) and evening log |
+| `schedule [setup \| list \| add \| remove]` | Run operations on a schedule or at a set time ("15 minutes before this meeting"). Your computer's own scheduler calls one command every few minutes, which starts the agent only when something is due; `schedule setup` gives you the exact command and an example to paste |
+| `run-due` / `pending` | Run what's due now by hand; go through what unattended runs couldn't do on their own (messages to send, edits to shared documents, questions for you) |
 | `plan-project [board] <topic>` | Scope a project into milestones and move it to In Progress. For bigger projects it offers milestone dependencies, phases, a budget and a close-out punch list; you only get the ones you accept |
 | `new-board <topic>` | Create a separate Projects board (also used to give a large project a board of its own) |
 | `check-project <project>` | What's ready next, what's waiting, what's overdue, and how the budget looks |

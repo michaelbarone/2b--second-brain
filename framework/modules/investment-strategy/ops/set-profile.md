@@ -3,6 +3,8 @@ name: set-profile
 kind: module-op
 module: investment-strategy
 load-before: Operation: set-profile
+commands:
+  - {"name": "set-profile", "args": "", "description": "Create or revise the Investor Profile by interview"}
 ---
 
 # Operation: set-profile

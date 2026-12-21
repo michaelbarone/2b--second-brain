@@ -43,6 +43,7 @@ check below before anything else. Release zip: https://github.com/michaelbarone/
 - output-folder: <name>             (only if renamed from Outputs)
 - git-check-interval: <interval>    (only if set)
 - digest-topics: <topics>           (only if the user wants digest)
+- command-adapters: <on | off>      (asked at setup; see core/ops/standard-files.md)
 - <setup key>: <answer>             (one line per enabled module's setup question, e.g. crm-log: per-contact)
 
 ## Vault extensions (local)
@@ -83,7 +84,7 @@ Generated from each enabled module's `modules/<slug>/module.md` frontmatter and 
 - **Other files** a module has (`templates.md`, reference files) aren't listed: its `module.md` says when to read each.
 - Leave out a line that would be empty (e.g. no `Always`). The entry copies `always` lines word for word, never rephrases them.
 
-**Module frontmatter fields** used here: `name` (slug), `title`, `version`, `kind` (`standalone`, `base`, `flavor`), `requires` (slugs), `citation-rigor` (flavors only), `folders`, `operations`, `load-before` (`paths`: folders and fixed pages that trigger loading; its own operations always do), `hooks` (operation, core or another module's → file), `always` (list of one-line boundaries), `setup` (questions asked when the module is enabled; see below), `scaffold` (pages created when it's enabled, each from its `templates.md` or `module.md`).
+**Module frontmatter fields** used here: `name` (slug), `title`, `version`, `kind` (`standalone`, `base`, `flavor`), `requires` (slugs), `citation-rigor` (flavors only), `folders`, `operations`, `load-before` (`paths`: folders and fixed pages that trigger loading; its own operations always do), `hooks` (operation, core or another module's → file), `always` (list of one-line boundaries), `setup` (questions asked when the module is enabled; see below), `scaffold` (pages created when it's enabled, each from its `templates.md` or `module.md`), `config` (`true` when the module has `config.schema.json` and reads its settings from `_2b/config/<slug>.json`; see `core/ops/config.md`, Central settings), `needs` (runtimes, packages and connectors it uses, one JSON object per line; see `core/ops/health.md`).
 
 ## Module setup questions
 

@@ -1,7 +1,7 @@
 ---
 name: competitive-intelligence
 title: Competitive Intelligence
-version: 4.1
+version: 4.2
 kind: flavor
 requires: [research]
 citation-rigor: standard
@@ -14,11 +14,13 @@ hooks:
   draft: module.md
 always: []
 scaffold: [Outputs/Competitive Intelligence/_Template.md]
+commands:
+  - {"name": "research-competitor", "args": "<entity> <objective>", "description": "Research a competitor against a stated objective, flagging claims that need primary verification"}
 ---
 
 # Competitive Intelligence
 
-**Module version: 4.1**
+**Module version: 4.2**
 
 **Use case:** tracking how entities (competitors, products, markets) change over time. Narrowed from the former "Product / Competitive Intelligence" module back to its original scope — discovery, ideation, and prioritization work now belongs to the separate Product Discovery / Decision-Making flavor below instead.
 

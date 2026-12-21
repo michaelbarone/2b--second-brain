@@ -1,7 +1,7 @@
 ---
 name: opportunity-cost-options-comparison
 title: Opportunity Cost / Options Comparison
-version: 4.2
+version: 4.3
 kind: flavor
 requires: [research, projections]
 citation-rigor: standard
@@ -18,11 +18,13 @@ hooks:
   update-projection: module.md
 always: []
 scaffold: [Options/_Template.md, Outputs/Opportunity Cost Options Comparison/_Template.md]
+commands:
+  - {"name": "compare-options", "args": "<option set>", "description": "Compare options with musts and wants, a weighted matrix, foreclosed costs and a regret check"}
 ---
 
 # Opportunity Cost / Options Comparison
 
-**Module version: 4.2**
+**Module version: 4.3**
 
 **Use case:** comparing mutually exclusive options against what pursuing each one forecloses, via a musts/wants filter, weighted matrix, and foreclosed-cost analysis, gated by an explicit defer-or-decide check — distinct from Product Discovery / Decision-Making's single-opportunity scoring, this flavor is about the tradeoff between options rather than whether any one of them clears a bar on its own.
 

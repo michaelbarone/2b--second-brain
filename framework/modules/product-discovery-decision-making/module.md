@@ -1,7 +1,7 @@
 ---
 name: product-discovery-decision-making
 title: Product Discovery / Decision-Making
-version: 3.1
+version: 3.2
 kind: flavor
 requires: [research, projections]
 citation-rigor: standard
@@ -17,11 +17,13 @@ hooks:
   update-projection: module.md
 always: []
 scaffold: [Opportunities/_Template.md, Outputs/Product Discovery/_Template.md]
+commands:
+  - {"name": "score-idea", "args": "<opportunity or solution>", "description": "Score an opportunity or solution with RICE, or ICE when reach data is missing"}
 ---
 
 # Product Discovery / Decision-Making
 
-**Module version: 3.1**
+**Module version: 3.2**
 
 **Use case:** deciding what to build or pursue — opportunity mapping, needs identification, and evidence-informed prioritization. Split out from the former "Product / Competitive Intelligence" module's accumulated discovery/ideation material, which was solving a different problem than tracking competitor timelines (that stays with the Competitive Intelligence flavor above).
 

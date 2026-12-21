@@ -1,7 +1,7 @@
 ---
 name: projections
 title: Projections
-version: 3.3
+version: 3.4
 kind: base
 requires: [research]
 folders: [Projections/]
@@ -22,7 +22,7 @@ scaffold: [Projections/_Template.md, Projections/Presets/_Template.md]
 
 # Projections
 
-**Module version: 3.3**
+**Module version: 3.4**
 
 **Base module — never selected on its own; pulled in automatically by any flavor that declares a `**Projection profile:**` line (currently Due Diligence, Opportunity Cost / Options Comparison, Product Discovery / Decision-Making).** Requires Research itself, since every assumption cites where it came from.
 

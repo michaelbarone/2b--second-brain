@@ -3,6 +3,8 @@ name: build-policy
 kind: module-op
 module: investment-strategy
 load-before: Operation: build-policy
+commands:
+  - {"name": "build-policy", "args": "", "description": "Create or revise the Portfolio Policy from the profile"}
 ---
 
 # Operation: build-policy

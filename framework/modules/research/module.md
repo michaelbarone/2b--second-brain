@@ -1,7 +1,7 @@
 ---
 name: research
 title: Research
-version: 2.2
+version: 2.3
 kind: base
 requires: []
 folders: []
@@ -17,11 +17,13 @@ always: []
 setup:
   - {"key": "research-sources", "ask": "Keep source credibility on each Raw source page, or on separate pages in Sources/ for finer-grained tracking?", "options": ["raw", "sources-folder"], "default": "raw", "folders": {"sources-folder": ["Sources/"]}, "scaffold": {"sources-folder": ["Sources/_Template.md"]}}
 scaffold: [Bibliography.md]
+commands:
+  - {"name": "track-citation", "args": "<claim> <source>", "description": "Record which source backs which claim, for citation audits"}
 ---
 
 # Research
 
-**Module version: 2.2**
+**Module version: 2.3**
 
 **Base module — never selected on its own; pulled in automatically by any flavor that requires it (Academic Paper, Competitive Intelligence, Product Discovery / Decision-Making, Product Feasibility, Opportunity Cost / Options Comparison, Due Diligence, Investment Strategy, Product Requirements).**
 

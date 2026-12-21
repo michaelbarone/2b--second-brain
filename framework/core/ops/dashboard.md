@@ -2,6 +2,8 @@
 name: dashboard
 kind: core-op
 load-before: Operation: dashboard; editing Dashboard.md or a Bases/Dataview view
+commands:
+  - {"name": "dashboard", "args": "", "description": "Build or refresh Dashboard.md"}
 ---
 
 # Dashboard and Operation: dashboard

@@ -1,0 +1,17 @@
+{
+  "type": "object",
+  "title": "Scheduling",
+  "description": "What calls run-due, on which machines, and how unattended runs behave. See core/ops/schedule.md.",
+  "config-version": 1,
+  "additionalProperties": false,
+  "properties": {
+    "clock": {"type": "string", "enum": ["manual", "scheduler"], "default": "manual", "description": "scheduler: the user's own scheduler calls schedule.py tick every interval. manual: run-due runs only when the user asks, offered at session start when something is due"},
+    "interval": {"type": "integer", "minimum": 1, "maximum": 1440, "default": 10, "description": "Minutes between ticks; set the scheduler to the same interval"},
+    "machines": {"type": "array", "default": [], "items": {"type": "string"}, "description": "Machine names (as in _2b/health.json) allowed to run scheduled work, highest priority first. Empty: any machine"},
+    "agent-command": {"type": "string", "default": "", "description": "The non-interactive agent command tick starts when something is due; {prompt} is replaced by the quoted prompt. Empty: tick reports what is due and starts nothing"},
+    "on-missing-source": {"type": "string", "enum": ["continue", "hold"], "default": "continue", "description": "When a source is unreachable in an unattended run: continue with a note naming it, or hold the entry for the user"},
+    "notify": {"type": "string", "default": "none", "description": "none, or a source ID from the registry (e.g. a chat message to the user) for a short notice when a run needs the user"},
+    "lock-stale-minutes": {"type": "integer", "minimum": 5, "maximum": 1440, "default": 60, "description": "After this long a run lock is taken to be left over from a run that crashed"},
+    "keep-finished-days": {"type": "integer", "minimum": 1, "maximum": 365, "default": 30, "description": "Days finished triggers stay in Routines/Triggers.json before they are pruned"}
+  }
+}

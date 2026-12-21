@@ -3,6 +3,8 @@ name: pack
 kind: module-op
 module: travel-planning
 load-before: Operation: pack
+commands:
+  - {"name": "pack", "args": "<trip>", "description": "Build or refresh a trip's packing list"}
 ---
 
 # Operation: pack

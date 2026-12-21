@@ -1,7 +1,7 @@
 ---
 name: personal-crm-relationships
 title: Personal CRM / Relationships
-version: 3.3
+version: 3.4
 kind: standalone
 requires: []
 folders: [Contacts/]
@@ -17,11 +17,13 @@ always:
 setup:
   - {"key": "crm-log", "ask": "Log interactions on each contact's page, or as separate pages in Interactions/? Separate pages suit group meetings or high volume.", "options": ["per-contact", "interactions-folder"], "default": "per-contact", "folders": {"interactions-folder": ["Interactions/"]}, "scaffold": {"interactions-folder": ["Interactions/_Template.md"]}}
 scaffold: [Contacts/_Template.md]
+commands:
+  - {"name": "log-interaction", "args": "<contact> <notes>", "description": "Log a dated interaction with a contact and update when you last spoke"}
 ---
 
 # Personal CRM / Relationships
 
-**Module version: 3.3**
+**Module version: 3.4**
 
 **Use case:** tracking people and the relationship/interaction history with them — this makes the people layer primary rather than supporting.
 

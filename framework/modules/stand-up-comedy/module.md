@@ -1,7 +1,7 @@
 ---
 name: stand-up-comedy
 title: Stand-up Comedy
-version: 5.2
+version: 5.3
 kind: standalone
 requires: []
 folders: [Comedy/]
@@ -23,7 +23,7 @@ scaffold: [Comedy/Premises/_Template.md, Comedy/Bits/_Template.md, Comedy/Sets/_
 
 # Stand-up Comedy
 
-**Module version: 5.2**
+**Module version: 5.3**
 
 **Use case:** developing your own stand-up material, from idea → premise → branches → bit → (chunk) → set, with performance feedback flowing back into the bits. All joke content is the user's. Claude structures, links, times, checks, researches, gives feedback and suggests, but never writes into the user's wording.
 

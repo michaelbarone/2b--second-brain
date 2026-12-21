@@ -3,6 +3,8 @@ name: update-prd
 kind: module-op
 module: product-requirements
 load-before: Operation: update-prd
+commands:
+  - {"name": "update-prd", "args": "<prd> [change | source | baseline]", "description": "Change a PRD with cited evidence and a version bump"}
 ---
 
 # Operation: update-prd

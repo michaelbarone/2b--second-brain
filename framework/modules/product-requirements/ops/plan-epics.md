@@ -3,6 +3,8 @@ name: plan-epics
 kind: module-op
 module: product-requirements
 load-before: Operation: plan-epics
+commands:
+  - {"name": "plan-epics", "args": "<prd>", "description": "Draft the epics and tasks that deliver a PRD"}
 ---
 
 # Operation: plan-epics

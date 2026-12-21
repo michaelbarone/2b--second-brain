@@ -2,6 +2,8 @@
 name: ingest
 kind: core-op
 load-before: Operation: ingest; adding anything to Raw/
+commands:
+  - {"name": "ingest", "args": "<url or file>", "description": "Save a source to Raw, summarize it and ripple it into the Wiki"}
 ---
 
 # Operation: ingest \<url or file\>

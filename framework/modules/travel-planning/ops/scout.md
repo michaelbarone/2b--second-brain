@@ -3,6 +3,8 @@ name: scout
 kind: module-op
 module: travel-planning
 load-before: Operation: scout
+commands:
+  - {"name": "scout", "args": "<place | criteria>", "description": "Research a destination, or find destinations matching criteria"}
 ---
 
 # Operation: scout

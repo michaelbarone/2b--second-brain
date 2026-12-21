@@ -1,7 +1,7 @@
 ---
 name: investment-strategy
 title: Investment Strategy
-version: 6.2
+version: 6.3
 kind: flavor
 requires: [research]
 citation-rigor: standard
@@ -27,7 +27,7 @@ scaffold: [Investing/Portfolio/Investor Profile.md, Investing/Portfolio/Portfoli
 
 # Investment Strategy
 
-**Module version: 6.2**
+**Module version: 6.3**
 
 **Use case:** building your own investing rules from cited research, grouping them into strategies for specific needs, running those strategies inside a portfolio policy derived from your investor profile, grading strategies on imported backtests and your own trades, and recording every improvement or invalidation. **Requires the Research base module** for sourcing and credibility. Every rule's reasoning cites where it came from. All rules and decisions are the user's. Claude structures, checks, imports, computes from imported data, flags weaknesses and suggests, but never places trades and never presents a rule as advice about a specific security.
 

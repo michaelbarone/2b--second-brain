@@ -3,6 +3,8 @@ name: check-trip
 kind: module-op
 module: travel-planning
 load-before: Operation: check-trip
+commands:
+  - {"name": "check-trip", "args": "<trip>", "description": "Find gaps and risks in a trip plan"}
 ---
 
 # Operation: check-trip

@@ -3,6 +3,8 @@ name: add-expense
 kind: module-op
 module: travel-planning
 load-before: Operation: add-expense
+commands:
+  - {"name": "add-expense", "args": "<trip> <amount> <what>", "description": "Add a line to a trip's spending table"}
 ---
 
 # Operation: add-expense

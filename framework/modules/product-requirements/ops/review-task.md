@@ -3,6 +3,8 @@ name: review-task
 kind: module-op
 module: product-requirements
 load-before: Operation: review-task
+commands:
+  - {"name": "review-task", "args": "<task | epic>", "description": "Review a built task against its requirements and acceptance criteria"}
 ---
 
 # Operation: review-task

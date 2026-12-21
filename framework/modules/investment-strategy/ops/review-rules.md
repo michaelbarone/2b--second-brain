@@ -3,6 +3,8 @@ name: review-rules
 kind: module-op
 module: investment-strategy
 load-before: Operation: review-rules
+commands:
+  - {"name": "review-rules", "args": "", "description": "List strategies, grades and rules that need attention"}
 ---
 
 # Operation: review-rules

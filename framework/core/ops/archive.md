@@ -2,6 +2,10 @@
 name: archive
 kind: core-op
 load-before: Operation: archive, restore, delete; anything under Archived/
+commands:
+  - {"name": "archive", "args": "<topic | page>", "description": "Move a finished topic or page out of the vault's active content into Archived"}
+  - {"name": "restore", "args": "<archive>", "description": "Bring an archived topic back into the vault"}
+  - {"name": "delete", "args": "<archive> [files]", "description": "Permanently delete archived content, with its own confirmation"}
 ---
 
 # Operation: archive, restore and delete

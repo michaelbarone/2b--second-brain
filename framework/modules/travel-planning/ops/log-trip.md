@@ -3,6 +3,8 @@ name: log-trip
 kind: module-op
 module: travel-planning
 load-before: Operation: log-trip
+commands:
+  - {"name": "log-trip", "args": "<trip>", "description": "Record how a trip went, after it"}
 ---
 
 # Operation: log-trip

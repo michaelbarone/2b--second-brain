@@ -3,6 +3,8 @@ name: add-property
 kind: module-op
 module: physical-projects
 load-before: Operation: add-property
+commands:
+  - {"name": "add-property", "args": "<name>", "description": "Create or update a property page"}
 ---
 
 # Operation: add-property

@@ -2,6 +2,8 @@
 name: help
 kind: core-op
 load-before: Operation: help
+commands:
+  - {"name": "help", "args": "[module or recipe]", "description": "Show the module and recipe menu, or what this vault has enabled"}
 ---
 
 # Operation: help \<optional: module or recipe name\>

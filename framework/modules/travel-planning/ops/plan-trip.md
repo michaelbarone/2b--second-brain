@@ -3,6 +3,8 @@ name: plan-trip
 kind: module-op
 module: travel-planning
 load-before: Operation: plan-trip
+commands:
+  - {"name": "plan-trip", "args": "<idea | trip>", "description": "Create or continue a trip plan"}
 ---
 
 # Operation: plan-trip

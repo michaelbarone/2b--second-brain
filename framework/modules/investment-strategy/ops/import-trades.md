@@ -3,6 +3,8 @@ name: import-trades
 kind: module-op
 module: investment-strategy
 load-before: Operation: import-trades
+commands:
+  - {"name": "import-trades", "args": "<broker export>", "description": "Ingest a broker trade history into Trade pages"}
 ---
 
 # Operation: import-trades

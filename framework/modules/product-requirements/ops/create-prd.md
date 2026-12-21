@@ -3,6 +3,8 @@ name: create-prd
 kind: module-op
 module: product-requirements
 load-before: Operation: create-prd
+commands:
+  - {"name": "create-prd", "args": "<subject> [project]", "description": "Create a PRD from what the vault already knows"}
 ---
 
 # Operation: create-prd
