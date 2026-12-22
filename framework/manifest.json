@@ -1,17 +1,17 @@
 {
-  "release": "6.0",
-  "core": "6.0",
+  "release": "6.1",
+  "core": "6.1",
   "files": {
-    "CHANGELOG.md": "eeb35376259679aa384e6f72542be12a77868926d05c1654b57b84f3906000d8",
-    "core/catalog.md": "50b5d946f7702a7e40ff369a498f2a32e5c971b5eb3d9308906f36468fc422e4",
+    "CHANGELOG.md": "1c1dd618e539e312b5657723769be334a0da864b37b93fe1b3425d9207250c8e",
+    "core/catalog.md": "9d333086d8a0d31de4794a06e8b2df51d6fa97a074cb688a23fc12cdb8719abf",
     "core/config/schedule.schema.json": "5bb914a83fa4e0a982224cffb5e8e752f803826802f45fac7d64f1fae3bdd274",
     "core/config/sources.schema.json": "8f5888d62da8b35f911bf024183e77386c9182c89fcea5b40f677d8f1cbb34e3",
-    "core/kernel.md": "07ca5873281937d330dfc86ee3a374709bf1cf7d7829bbd74628db21ab6bcd54",
-    "core/lifecycle/add-use-case.md": "1ddd4b5c7c74c8f7dc02e05e022c9e51e7634f673ed1f468620b0d450c2dcd60",
-    "core/lifecycle/init-vault.md": "67b63d194b5d13d08386c61801ca211b67adf31989b02f3771ee933a88fc0a60",
-    "core/lifecycle/instructions-file.md": "999ef239e716c59a4f43e6b8868729e491e8c5a8541885d2c2e266da11e1a80d",
+    "core/kernel.md": "cea0fab89d5fc7c2c430f159f468a36b4677e93e0a9aa2e424134acf9dc4bada",
+    "core/lifecycle/add-use-case.md": "25104abbd963e1938eec031237cd5de56c465ab24fd29856c1b9e5075fe6a9e1",
+    "core/lifecycle/init-vault.md": "df60fda7fc85dd58b8e5052b3d436f6b521f2cff0710c7fab0440f8b5960a805",
+    "core/lifecycle/instructions-file.md": "0debb7176ac05aad415a50689e5881747bb0e66b37a0de1c194f23e2762ceef2",
     "core/lifecycle/migrate.md": "73037941074b3845a66f164f1f812da87ca37ad1a7b5d55c8f87e7a7fe5d0a57",
-    "core/lifecycle/update-vault.md": "1960cd896b82e6f645616c616837cba9608d42617340025b48512ab66bde0fae",
+    "core/lifecycle/update-vault.md": "338d43f0a0a0be81a3b9be75b4d71117d5ed9641b3f65e20e102715a8cf2000b",
     "core/ops/archive.md": "dc1fd9759c3af5b13f066dd4efbfead1a31c1ea7fb70a8b4ea8bc788f7dee989",
     "core/ops/check-watchlist.md": "5b840dff9e336949c8dbe45882f511c27a6b21b5709ed9cbc59d5754f838d915",
     "core/ops/config.md": "e9865d6a7af38b93efee28b1fb5eac382379f806b5a38ec9ad1a4e994a12de9e",
@@ -45,7 +45,7 @@
     "core/scripts/store.py": "ce0e3f64b45c727e4af1fe91ff205fe9250921d0b61387add194552ebb39d8d6",
     "core/scripts/vault.py": "246311caa8a20fdf3d090a36a864b17ecede40413b73c1883e96aae9c6a8966b",
     "core/scripts/visibility.py": "aab7249bbaffa4f3c3622ccd9d8058c04be3c08b72fc4e489ac718d33dd4144b",
-    "core/templates.md": "ff17895dc6aadcebb74b73cfa0d3805e1049137980aafb5b294bcfb12679146f",
+    "core/templates.md": "65a857a4fd8986357df36adf2c53ebf7d46a232d1d071259b72bbd2f36d12854",
     "modules/academic-paper/module.md": "6ab41cf0f0cb35abeb7bfabf57b32b7019db9e902a638e942b073225ab28e82c",
     "modules/academic-paper/templates.md": "efa07ba4d86103ba96419d575da516e4a67390b7e040dd3d2f79da6db6ebcee1",
     "modules/competitive-intelligence/module.md": "7b84598a68f852d30eb12d69c14f4c8421a318d94540c8d29970f6f64eb973ec",
@@ -54,6 +54,13 @@
     "modules/content-production/templates.md": "4ffe4bb62b153efe2a0d476441ae455e1029bf488630ae80522a3fcaa55d645d",
     "modules/due-diligence/module.md": "8b1d3f53014cd7e0795343e3aba32a080723f81ac8885d181fcc8d50c0cde612",
     "modules/due-diligence/templates.md": "41e2b46f883056f767fbc240806d80797311a2ab5476e43bcf6804bf6eb3752e",
+    "modules/follow-up-tracker/config.schema.json": "4358b5093c560ce30bfd70e61a696b325c60ec3313fdfd24b64fbaab9aa199ed",
+    "modules/follow-up-tracker/module.md": "d789761cf49e4f90f9f17a81086e14edf5e219ac7c3f1e5094e71bc83c6f1990",
+    "modules/follow-up-tracker/ops/threads.md": "e2e8a3b8870d08a2b75255864fd79eb113e18a58fa3d8f9b0e95dcf57e3d3466",
+    "modules/follow-up-tracker/ops/tracker.md": "61bcc89f768e2b801621f979cc11686058e7f87d3c5193398f7f70d91d17da61",
+    "modules/follow-up-tracker/ops/update-tracker.md": "dc9d2a72eb6d159d79dd576af41e0b8215abb4465470451fc8c89230a1b6d487",
+    "modules/follow-up-tracker/scripts/self_test.py": "802cd26f42dfeeeb805b3f38151731e7dec70cf9a799a4f6514de4856ba466d8",
+    "modules/follow-up-tracker/scripts/tracker.py": "e3c15d0767ca245090ea7a3ea2e39d267d029a92f57abdd4f3c79c8b72529db2",
     "modules/general-wiki/module.md": "cae32bde8f5371ee0ee5a81883ba15cff4eb5a958395b0c7a67f871c77ec3bd5",
     "modules/investment-strategy/module.md": "708b2afafa4af30e0c05a4b96998a0ef5326a647bb0ea78fd92f71dc84685e53",
     "modules/investment-strategy/ops/add-indicator.md": "e2c38036047347c42c3963d78ff2fe34bbd89e8c75911754ec024fa3f0e71166",
@@ -69,8 +76,32 @@
     "modules/investment-strategy/ops/set-profile.md": "71493b369799a58acaf6a3a2f445433fb1c199189dcfed20661990585ca59e94",
     "modules/investment-strategy/portfolio.md": "0d9ae61e0242f0b359c22b38d25b2e824f919cceebba2cdb04fe7fa992c7eeb1",
     "modules/investment-strategy/templates.md": "cf26c0c0b38968e42b6d91f55014ba8b2a41127712adbc1c8ad50294bd95a98d",
-    "modules/meeting-transcript-ingestion/module.md": "7bc920e581fc212efe5f379ea7abba2ad103d1dbd77cf4abfcd6b3e1a91e07e8",
-    "modules/meeting-transcript-ingestion/templates.md": "55ea5e2e2cc455a9b4b87969dd0737e3674d7301146ead6b92fbcacf04866a5a",
+    "modules/meeting-cadence/config.schema.json": "bf708f6cbe08295e3c99f03d4962afce99b6df1adb6f79497e466ec2ddb5d0f8",
+    "modules/meeting-cadence/hooks/series-setup.md": "cfd0277f90fca889a5d65d1e73d5c40cf10137af3529eff6608a8c19d2f69bf8",
+    "modules/meeting-cadence/module.md": "c00ed0437752e19f87e24d027ea760c42f0a82d7e6364d817fde76f6df81cbf4",
+    "modules/meeting-cadence/ops/agent-guide.md": "5a0d13e8e52c503da3f9d32eb7aa83a920402cb296369cdc3525b212c72c6c5b",
+    "modules/meeting-cadence/ops/next-meeting.md": "2a623a0370d0e5aaff1c5bc2c15746141570f8e699ffabe4bb8d767cf9e11d00",
+    "modules/meeting-cadence/ops/prep-meetings.md": "415488ecbaf3a339cf691f9c6540e8c83e0c8cf6df720668889baf7f41cc76f6",
+    "modules/meeting-cadence/ops/wrap-meetings.md": "fa7278c7cdc28b46e76a057efde2bca1d020a51146d5523294b5a97fe63ae92e",
+    "modules/meeting-cadence/ops/wrap-review.md": "d6a745779894bb6f5dd46b68f4fb798dcc5c122730214bff2c440abedc2304da",
+    "modules/meeting-cadence/scripts/cadence.py": "7f71961ce3f008a9b2378bc02ec44e15c6bc5488918502808643624b64a83451",
+    "modules/meeting-cadence/scripts/self_test.py": "088702ed0559355c49f63d4ec6cac938597855a8b1fc703e420ad0349158eff5",
+    "modules/meeting-cadence/templates.md": "cdab22fe64269994a6081b7a6cabae1649d78ff1728d4ae78d33d948244c0a52",
+    "modules/meeting-cadence/types/1on1-other-leads.md": "1c6c675675b5aae24c35203a30b7db6693914b12003d1da57c4bcaf98543855b",
+    "modules/meeting-cadence/types/1on1-user-leads.md": "3cefe58ba655df3f1f151394b66ac7e67be64f26d9bdc1ff7097c90088b04204",
+    "modules/meeting-cadence/types/project.md": "a109fffbd4ac87f0b3c0dbe585f4b2b33f64364299176112b24d694bfe50c02d",
+    "modules/meeting-cadence/types/standing-group.md": "89017538da1ac3662ae8720ec4f2eaf3c7bb0990f979f3a4a5ea9130cbe1e218",
+    "modules/meeting-cadence/types/team-ceremony.md": "ad3c4955a4321ed0ed794deb6ac31295e59ac5ef795eda977f3715340420bad7",
+    "modules/meeting-library/config.schema.json": "fffa0a632ede6c9f7dea0219464c3c2c2752504f7252e3204954a0e6eff14033",
+    "modules/meeting-library/module.md": "9ec6a72771458b36065ae761f659726ed19c711f018bc7d6c1c9a54b17061ce1",
+    "modules/meeting-library/ops/ingest-meeting.md": "29b5f5f918392d202567a5e83ab1f617e74309087a23126d6974b7ba4eed6df3",
+    "modules/meeting-library/ops/meeting-series.md": "4f4ce2902afd89c990802c50986fae2ab5e84ed1bfbab6ba75d5e5d8fe5b48c9",
+    "modules/meeting-library/ops/meetings.md": "082b236208ceec397d1be1089c851a247ab8afe50215ecac828306a2060d10b1",
+    "modules/meeting-library/ops/reject-meeting.md": "ccaf62fc893ccfb3d68d4f088ff7e2236dc5b5b71ad8027ecadb05a8ffb331fa",
+    "modules/meeting-library/ops/sync-meetings.md": "8c1ba069c93620c667c96abbdddc0baeccf7ef82e9ee79f80abdce07972cda8f",
+    "modules/meeting-library/scripts/library.py": "561dc350be075b4209bc6a2d3debfbf49eada62ad52e2e9b11ceb897611acbe5",
+    "modules/meeting-library/scripts/self_test.py": "5dda6dac07109dd98a64c99023269f484b2367d48dfdbf95833b35119461929c",
+    "modules/meeting-library/templates.md": "fcabe4b3d69632a39ac9fe09f268faeac26645e8d5f0d11dd03c07dd79e71461",
     "modules/opportunity-cost-options-comparison/module.md": "fbd2b088b076c9bc2603c8057f8edfc058f446473c70c92c307fe4890dbf0b46",
     "modules/opportunity-cost-options-comparison/templates.md": "82b7bedf1cceba64d5ba63187c46b38006ed590d771be46afa2f469e30938420",
     "modules/personal-crm-relationships/module.md": "199e445044805ec39e8edb823050855e0911521bcfb485794d205b3c9d1a0371",
@@ -96,6 +127,18 @@
     "modules/product-requirements/ops/review-task.md": "f34136f84ac96277e39771099620c296479dd06288eb101ccd33ce7f1df9ec29",
     "modules/product-requirements/ops/update-prd.md": "0727ca4f497403daa83e7ec55c9706e1e1ee09d22e0eb8b651b0a40212bb3c7f",
     "modules/product-requirements/templates.md": "6cb4e36b9278620865bac44e2cc97b6947176e568784db544f58aaa4a5e640c6",
+    "modules/professional-base/config.schema.json": "ab82d029fef4838b1bf46f0afc5bd56bd7362509307901d5e9c037ac1fa9cd63",
+    "modules/professional-base/guidance.md": "62332c15a5b9157283d590d2c62c8675e9c9788f0a9132076084689edb84707c",
+    "modules/professional-base/module.md": "67b381b5bef19e09c1d9a21a4dc6a38f0e6d49aedb769ae5672e370d7eb4bf37",
+    "modules/professional-base/ops/person-add.md": "101797cb7b774a2d8cb158fb7463ca6f1b1e569a3281cb3a6dbcf96a74185ba0",
+    "modules/professional-base/ops/person-remove.md": "1d7277937ca8b8c98cfaa80f4ed384881816b3519dd532901b96303756e30c89",
+    "modules/professional-base/ops/person-review.md": "6b68ce267e607bf0da351962fe0240ccf4874b5ab03b56e4090e3cfa3aaa1000",
+    "modules/professional-base/roles-examples.md": "fcd5bf2a384c22d0b1a6c38f18de3d5990904022333680e24da2e9fccc8fa15f",
+    "modules/professional-base/scripts/people.py": "bcd623b33b39e76da28e69e8da9ff3cdd0d46fdb3900760b52770ee49a710316",
+    "modules/professional-base/scripts/self_test.py": "a40336511a873001317a3fd16a5a4253e6a2530a1930288a523b9aee96a23875",
+    "modules/professional-base/scripts/shared_doc.py": "2baac3426b1d07aa76ff7bf53b00057d7a8d9040f28475da88a37aff533a98d8",
+    "modules/professional-base/scripts/workhours.py": "544bfc6a28d5150b3e097803e9cb15855252ab59cf470d8e027956573af0be89",
+    "modules/professional-base/templates.md": "211d3cea2e27fd2b5b910e0b05102fe717285fb2c88ccc15a93fcd7c8cefacc1",
     "modules/projections/module.md": "b3f4e1968ef57f832e9cad7b07195eede2bb84a2e1f222d3bc770949b69eb7ad",
     "modules/projections/ops/audit-projection.md": "6031b2f631e3bdf51ccacb9d9fd2f27a4de62e31c48cea696226762dff5fac4c",
     "modules/projections/ops/build-projection.md": "805b72ae152fcba87cf3f286b8d4fefa4c0f431ed9080a3463fed343ffadac6b",
@@ -177,6 +220,15 @@
       ],
       "citation-rigor": "standard"
     },
+    "follow-up-tracker": {
+      "title": "Follow-up Tracker",
+      "version": "1.0",
+      "kind": "standalone",
+      "requires": [
+        "professional-base",
+        "meeting-library"
+      ]
+    },
     "general-wiki": {
       "title": "General Wiki",
       "version": "2.0",
@@ -192,11 +244,23 @@
       ],
       "citation-rigor": "standard"
     },
-    "meeting-transcript-ingestion": {
-      "title": "Meeting Transcript Ingestion",
-      "version": "2.2",
+    "meeting-cadence": {
+      "title": "Meeting Cadence",
+      "version": "1.0",
       "kind": "standalone",
-      "requires": []
+      "requires": [
+        "professional-base",
+        "meeting-library"
+      ]
+    },
+    "meeting-library": {
+      "title": "Meeting Library",
+      "version": "3.0",
+      "kind": "standalone",
+      "requires": [],
+      "replaces": [
+        "meeting-transcript-ingestion"
+      ]
     },
     "opportunity-cost-options-comparison": {
       "title": "Opportunity Cost / Options Comparison",
@@ -247,6 +311,14 @@
         "research"
       ],
       "citation-rigor": "standard"
+    },
+    "professional-base": {
+      "title": "Professional Base",
+      "version": "1.0",
+      "kind": "base",
+      "requires": [
+        "personal-crm-relationships"
+      ]
     },
     "projections": {
       "title": "Projections",

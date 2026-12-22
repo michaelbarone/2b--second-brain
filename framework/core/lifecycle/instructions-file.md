@@ -77,14 +77,14 @@ Generated from each enabled module's `modules/<slug>/module.md` frontmatter and 
   - Always: <one line per `always` entry>
 ```
 
-- **Module order** (index, header line, Index sections and scaffolding): bases first, in dependency order (Research before Projections), then the other enabled modules in the order the user confirmed them; a module added later goes at the end.
+- **Module order** (index, header line, Index sections and scaffolding): bases first, in dependency order (Research before Projections), with any module a base requires placed before it (Personal CRM before Professional Base), then the other enabled modules in the order the user confirmed them; a module added later goes at the end.
 - **No `requires`:** write `(<kind>)`, e.g. `(standalone)`.
 - **Folders:** the module's `folders`, plus any folders its setup answers add (a setup question's `folders` for the chosen answer). Leave the line out if there are none. The Load before line's paths are the module's `load-before` `paths` plus those same answer folders.
 - **Hooks:** list hooks into core operations and into operations of enabled modules only. A hook into a module that isn't enabled is left out (it comes back when that module is enabled, since `add-use-case` regenerates the index).
 - **Other files** a module has (`templates.md`, reference files) aren't listed: its `module.md` says when to read each.
 - Leave out a line that would be empty (e.g. no `Always`). The entry copies `always` lines word for word, never rephrases them.
 
-**Module frontmatter fields** used here: `name` (slug), `title`, `version`, `kind` (`standalone`, `base`, `flavor`), `requires` (slugs), `citation-rigor` (flavors only), `folders`, `operations`, `load-before` (`paths`: folders and fixed pages that trigger loading; its own operations always do), `hooks` (operation, core or another module's → file), `always` (list of one-line boundaries), `setup` (questions asked when the module is enabled; see below), `scaffold` (pages created when it's enabled, each from its `templates.md` or `module.md`), `config` (`true` when the module has `config.schema.json` and reads its settings from `_2b/config/<slug>.json`; see `core/ops/config.md`, Central settings), `needs` (runtimes, packages and connectors it uses, one JSON object per line; see `core/ops/health.md`).
+**Module frontmatter fields** used here: `name` (slug), `title`, `version`, `kind` (`standalone`, `base`, `flavor`), `requires` (slugs), `replaces` (slugs of earlier modules this one takes over, which `update-vault` swaps for it; the build refuses a replaced slug that still exists as a module), `citation-rigor` (flavors only), `folders`, `operations`, `load-before` (`paths`: folders and fixed pages that trigger loading; its own operations always do), `hooks` (operation, core or another module's → file), `always` (list of one-line boundaries), `setup` (questions asked when the module is enabled; see below), `scaffold` (pages created when it's enabled, each from its `templates.md` or `module.md`), `config` (`true` when the module has `config.schema.json` and reads its settings from `_2b/config/<slug>.json`; see `core/ops/config.md`, Central settings), `needs` (runtimes, packages and connectors it uses, one JSON object per line; see `core/ops/health.md`).
 
 ## Module setup questions
 

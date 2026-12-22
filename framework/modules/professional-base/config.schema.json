@@ -1,0 +1,83 @@
+{
+  "type": "object",
+  "title": "Professional Base",
+  "description": "Organization, roles and output style for the professional modules. See modules/professional-base/module.md.",
+  "config-version": 1,
+  "additionalProperties": false,
+  "properties": {
+    "organization": {
+      "type": "object",
+      "description": "The organization the user works in",
+      "additionalProperties": false,
+      "properties": {
+        "internal-domains": {"type": "array", "default": [], "items": {"type": "string"}, "description": "Email domains that count as internal, e.g. example.com"},
+        "timezone": {"type": "string", "default": "", "description": "The organization's main timezone as an IANA name, e.g. America/New_York. Empty: the user's timezone"},
+        "working-hours": {"type": "string", "default": "mon-fri 09:00-17:00", "description": "Standard working days and hours, e.g. mon-fri 09:00-17:00 or mon,tue,thu 08:00-16:00"},
+        "holidays": {"type": "array", "default": [], "items": {"type": "string"}, "description": "Company holidays as YYYY-MM-DD dates, skipped by working-hour counts"},
+        "holidays-source": {"type": "string", "default": "", "description": "A source ID from the registry (e.g. a holiday calendar) the agent reads holidays from, instead of or as well as the list"},
+        "user-timezone": {"type": "string", "default": "", "description": "The user's own timezone as an IANA name. Empty: this computer's timezone"},
+        "reference": {"type": "string", "default": "", "description": "A source ID for a company reference these values come from, cited when used"}
+      }
+    },
+    "roles": {
+      "type": "array",
+      "default": [],
+      "description": "Roles people hold. A person's own fields add to or override their roles'",
+      "items": {
+        "type": "object",
+        "required": ["id", "name"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "description": "Short stable ID used in a contact's roles field, e.g. qa-engineer"},
+          "name": {"type": "string", "description": "Display name"},
+          "description": {"type": "string", "description": "What the role does, in a line or two"},
+          "focus-areas": {"type": "array", "items": {"type": "string"}, "description": "What to pay attention to for people in this role"},
+          "checks": {
+            "type": "array",
+            "description": "Things to check for people in this role",
+            "items": {
+              "type": "object",
+              "required": ["id", "description"],
+              "additionalProperties": false,
+              "properties": {
+                "id": {"type": "string", "description": "Short stable ID"},
+                "description": {"type": "string", "description": "What is checked"},
+                "threshold": {"type": "string", "description": "When it is flagged, e.g. over 2 working hours"},
+                "sharing": {"type": "string", "enum": ["private", "shared"], "default": "private", "description": "private: for the user only. shared: may appear in material the person sees"}
+              }
+            }
+          },
+          "extra-sources": {"type": "array", "items": {"type": "string"}, "description": "Source IDs from the registry to read for people in this role"},
+          "working-hours": {"type": "string", "description": "Working days and hours for this role, when different from the organization's"},
+          "timezone": {"type": "string", "description": "Timezone for this role, when different"},
+          "reference": {"type": "string", "description": "Source ID of the company's role or ladder document"},
+          "page": {"type": "string", "description": "A People/ role page, when Team / Org Knowledge Base is enabled"}
+        }
+      }
+    },
+    "output": {
+      "type": "object",
+      "description": "How reports are written",
+      "additionalProperties": false,
+      "properties": {
+        "style": {"type": "string", "enum": ["bullets", "narrative", "action-items", "terse"], "default": "bullets", "description": "Shape of report bodies"},
+        "emoji": {"type": "string", "enum": ["full", "status", "off"], "default": "full", "description": "full: the emoji set on headings and status labels. status: status labels only. off: none"},
+        "overrides": {
+          "type": "array",
+          "default": [],
+          "description": "Style for a meeting group, overriding the above",
+          "items": {
+            "type": "object",
+            "required": ["group"],
+            "additionalProperties": false,
+            "properties": {
+              "group": {"type": "string", "description": "Meeting group ID"},
+              "style": {"type": "string", "enum": ["bullets", "narrative", "action-items", "terse"], "description": "Style for this group"},
+              "emoji": {"type": "string", "enum": ["full", "status", "off"], "description": "Emoji level for this group"}
+            }
+          }
+        }
+      }
+    }
+  }
+}

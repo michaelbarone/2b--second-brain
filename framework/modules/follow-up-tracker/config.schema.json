@@ -1,0 +1,75 @@
+{
+  "type": "object",
+  "title": "Follow-up Tracker",
+  "description": "Look-back, prompts, priority rules, watched sources, reminders and source recommendations. See modules/follow-up-tracker/module.md.",
+  "config-version": 1,
+  "additionalProperties": false,
+  "properties": {
+    "first-run-days": {"type": "integer", "default": 14, "minimum": 1, "description": "How far back the first update run looks"},
+    "untouched-days": {"type": "integer", "default": 30, "minimum": 1, "description": "Open items unchanged this long are listed as a prompt to reprioritize, reword or drop"},
+    "due-soon-working-days": {"type": "integer", "default": 3, "minimum": 0, "description": "Items due within this many working days are listed as due soon"},
+    "priority-rules": {
+      "type": "array",
+      "default": [
+        {"match": {"person-role": "manager"}, "level": "high"},
+        {"match": {"person-role": "level-above"}, "level": "high"}
+      ],
+      "description": "Ordered; the first rule whose every condition matches sets the priority. Watched sources' own priority applies when no rule matches",
+      "items": {
+        "type": "object",
+        "required": ["match", "level"],
+        "additionalProperties": false,
+        "properties": {
+          "match": {
+            "type": "object",
+            "description": "All conditions must hold",
+            "additionalProperties": false,
+            "properties": {
+              "source": {"type": "string", "description": "A source ID or set ID from the registry"},
+              "series": {"type": "string", "description": "A Meeting Library series key"},
+              "series-type": {"type": "string", "description": "A meeting type, e.g. 1on1-other-leads"},
+              "person-role": {"type": "string", "enum": ["manager", "level-above", "report"], "description": "The item's person, relative to the user (Professional Base relationships)"},
+              "type": {"type": "string", "enum": ["todo", "raise", "waiting", "aware"]},
+              "due-within-days": {"type": "integer", "minimum": 0}
+            }
+          },
+          "level": {"type": "string", "enum": ["top", "high", "normal"]},
+          "note": {"type": "string"}
+        }
+      }
+    },
+    "watched": {
+      "type": "array",
+      "default": [],
+      "description": "Sources read on every run for candidate items and as evidence for closing",
+      "items": {
+        "type": "object",
+        "required": ["source"],
+        "additionalProperties": false,
+        "properties": {
+          "source": {"type": "string", "description": "A source ID from the registry"},
+          "priority": {"type": "string", "enum": ["top", "high", "normal"], "default": "normal"},
+          "look-for": {"type": "array", "items": {"type": "string"}, "description": "What counts as an item here, e.g. direct asks, decisions, deadlines, escalations, waiting questions"}
+        }
+      }
+    },
+    "reminders": {
+      "type": "object",
+      "description": "The user's reminders to themself",
+      "additionalProperties": false,
+      "properties": {
+        "source": {"type": "string", "default": "", "description": "Source ID of the user's messages to themself in the chat tool"},
+        "offer-close": {"type": "boolean", "default": true, "description": "When a reminder item is done, offer to mark it done in the tool"}
+      }
+    },
+    "recommend": {
+      "type": "object",
+      "description": "When a channel is recommended as a watched source",
+      "additionalProperties": false,
+      "properties": {
+        "mentions": {"type": "integer", "default": 5, "minimum": 1},
+        "runs": {"type": "integer", "default": 3, "minimum": 1}
+      }
+    }
+  }
+}

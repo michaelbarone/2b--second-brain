@@ -1,0 +1,76 @@
+{
+  "type": "object",
+  "title": "Meeting Library",
+  "description": "Meeting series, ignored meetings, the sync window and summary limits. See modules/meeting-library/module.md.",
+  "config-version": 1,
+  "additionalProperties": false,
+  "properties": {
+    "series": {
+      "type": "array",
+      "default": [],
+      "description": "Meetings worth keeping. Each series is matched by its recurring event first, then by title and attendees; first match wins",
+      "items": {
+        "type": "object",
+        "required": ["key", "name", "type"],
+        "additionalProperties": false,
+        "properties": {
+          "key": {"type": "string", "description": "Short stable ID, lowercase with hyphens, e.g. sprint-retro; also the meeting folder name"},
+          "name": {"type": "string", "description": "The citation label, e.g. Sprint Retro or 1:1 with Sam"},
+          "type": {"type": "string", "enum": ["1on1-user-leads", "1on1-other-leads", "standing-group", "project", "ceremony", "other"], "description": "The meeting type the series maps to"},
+          "visibility": {"type": "string", "default": "private", "description": "A visibility label (private, contained:<id>, shared:<id>, org); every item from the series inherits it"},
+          "match": {
+            "type": "object",
+            "description": "How a meeting is recognized as part of this series",
+            "additionalProperties": false,
+            "properties": {
+              "recurring-id": {"type": "string", "description": "The calendar's recurring-event ID; the surest match"},
+              "title": {"type": "string", "description": "Words in the meeting title"},
+              "title-mode": {"type": "string", "enum": ["contains", "exact"], "default": "contains", "description": "contains, or exact for short titles that appear inside other titles"},
+              "attendees": {"type": "array", "items": {"type": "string"}, "description": "Emails or names; at least half must attend"}
+            }
+          },
+          "sources": {"type": "string", "description": "A source or set ID from the source registry: where this series' transcripts and notes come from"},
+          "project": {"type": "string", "description": "A project context ID, for queries by project"},
+          "not-before": {"type": "string", "description": "YYYY-MM-DD: ignore this series' meetings before this date"},
+          "status": {"type": "string", "enum": ["active", "closed"], "default": "active", "description": "closed: no longer matched; its meetings stay"},
+          "offer-decisions": {"type": "boolean", "default": false, "description": "Offer the decisions found to Team / Org Knowledge Base's Decisions page at the end of a sync"}
+        }
+      }
+    },
+    "ignored": {
+      "type": "array",
+      "default": [],
+      "description": "Meetings the user said never to ask about again",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "event-id": {"type": "string", "description": "One meeting"},
+          "recurring-id": {"type": "string", "description": "Every meeting of a recurring event"},
+          "title": {"type": "string", "description": "Any meeting whose title contains these words"},
+          "note": {"type": "string", "description": "Why, in a few words"}
+        }
+      }
+    },
+    "user-ids": {"type": "array", "default": [], "items": {"type": "string"}, "description": "The user's own emails or names in calendars and transcripts. With Professional Base, the user's own contact page is used as well"},
+    "sync": {
+      "type": "object",
+      "description": "How far a sync looks",
+      "additionalProperties": false,
+      "properties": {
+        "first-window-days": {"type": "integer", "default": 28, "minimum": 1, "description": "How far back the first sync looks"},
+        "overlap-days": {"type": "integer", "default": 3, "minimum": 0, "description": "Later syncs start this many days before the last one, to catch late recordings and notes"},
+        "retry-days": {"type": "integer", "default": 7, "minimum": 0, "description": "Days after a meeting to keep looking for its recording or notes before marking it no-recording"},
+        "prefer": {"type": "string", "enum": ["notes", "transcript"], "default": "notes", "description": "Which source a summary leans on; the other confirms and fills gaps"}
+      }
+    },
+    "summary": {
+      "type": "object",
+      "description": "Summary limits",
+      "additionalProperties": false,
+      "properties": {
+        "max-quote-words": {"type": "integer", "default": 8, "minimum": 0, "description": "The longest quotation a summary may carry; longer ones are paraphrased"}
+      }
+    }
+  }
+}

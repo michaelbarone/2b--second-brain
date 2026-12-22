@@ -1,0 +1,163 @@
+{
+  "type": "object",
+  "title": "Meeting Cadence",
+  "description": "Prep settings per meeting series (keyed by the Meeting Library series key), shared metrics, the priority mapping, the work review and the daily rhythm. See modules/meeting-cadence/module.md.",
+  "config-version": 1,
+  "additionalProperties": false,
+  "properties": {
+    "series": {
+      "type": "object",
+      "default": {},
+      "description": "Prep settings for each Meeting Library series of the five Cadence types, under the same key",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "cadence": {"type": "string", "enum": ["weekly", "biweekly", "monthly", "ad-hoc"], "default": "weekly", "description": "How often it meets; weekly series name occurrences 'Week of <Monday>', others by date"},
+          "people": {
+            "type": "array",
+            "description": "Who is in the series and their role in it",
+            "items": {
+              "type": "object",
+              "required": ["page", "role"],
+              "additionalProperties": false,
+              "properties": {
+                "page": {"type": "string", "description": "Contact page name"},
+                "role": {"type": "string", "enum": ["report", "manager", "member", "organizer", "level-above", "guest", "owner", "stakeholder"], "description": "Their role in this series"},
+                "why": {"type": "string", "description": "For guests: why they attend"}
+              }
+            }
+          },
+          "record": {
+            "type": "object",
+            "description": "Where the record of truth lives",
+            "additionalProperties": false,
+            "properties": {
+              "platform": {"type": "string", "enum": ["google-docs", "confluence", "local", "none"], "default": "local", "description": "local: Work/Cadence/<series>/Record.md"},
+              "location": {"type": "string", "description": "Document ID or URL, Confluence page ID, or the local page path"},
+              "owner": {"type": "string", "enum": ["user", "other"], "default": "user", "description": "other: the other person's document, written only where the section map allows"}
+            }
+          },
+          "extra-sources": {"type": "array", "items": {"type": "string"}, "description": "Source or set IDs from the registry beyond the library series' own"},
+          "style": {"type": "string", "enum": ["bullets", "narrative", "action-items", "terse"], "description": "Output style for this series; default from Professional Base"},
+          "messages": {
+            "type": "object",
+            "description": "Post-meeting message drafts, sent only on an explicit 'send'",
+            "additionalProperties": false,
+            "properties": {
+              "mode": {"type": "string", "enum": ["off", "recap", "reminders"], "default": "off"},
+              "exclude": {"type": "array", "items": {"type": "string"}, "description": "Contact pages never to draft for"}
+            }
+          },
+          "work-review": {"type": "boolean", "description": "The work review section; default on for 1:1s the user leads and projects when a tracker is set"},
+          "template": {"type": "string", "description": "Record template name from modules/meeting-cadence/templates.md; default per type"},
+          "status": {"type": "string", "enum": ["active", "closed"], "default": "active"},
+          "metrics": {"type": "array", "items": {"type": "string"}, "description": "1:1 the other person leads: metric IDs from the shared list"},
+          "own-metrics": {
+            "type": "array",
+            "description": "Metrics of this series only",
+            "items": {"type": "object", "required": ["id", "name"], "additionalProperties": false, "properties": {
+              "id": {"type": "string"}, "name": {"type": "string"}, "source": {"type": "string"}, "query": {"type": "string"},
+              "target": {"type": "string"}, "unit": {"type": "string"}}}
+          },
+          "charter": {"type": "string", "description": "Standing group: a reference source ID for the group's charter"},
+          "thread-prefix": {"type": "string", "description": "Standing group: prefix of the group's threads"},
+          "sub-meetings": {
+            "type": "array",
+            "description": "Standing group: named sub-meetings sharing the group's context",
+            "items": {"type": "object", "required": ["name", "series", "focus"], "additionalProperties": false, "properties": {
+              "name": {"type": "string"},
+              "series": {"type": "string", "description": "Its Meeting Library series key"},
+              "focus": {"type": "string", "enum": ["full-session", "organizers", "report-up"]},
+              "audience": {"type": "string", "description": "Who attends, in a few words"},
+              "sources": {"type": "array", "items": {"type": "string"}}}}
+          },
+          "project": {"type": "string", "description": "Project: its context ID in the source registry; several series may share one"},
+          "link": {"type": "string", "description": "Project: where it's tracked (tracker epic, wiki page, Projects card)"},
+          "start": {"type": "string", "description": "Project: YYYY-MM-DD"},
+          "end": {"type": "string", "description": "Project: expected end, YYYY-MM-DD; a passed end only asks 'extend or close?'"},
+          "variant": {"type": "string", "enum": ["full", "standup"], "default": "full", "description": "Project: the full template or the standup variant"},
+          "kind": {"type": "string", "enum": ["retro", "architecture-review", "planning", "custom"], "description": "Team ceremony: which template"},
+          "format": {"type": "array", "items": {"type": "string"}, "description": "Team ceremony: retro columns or agenda sections; default from the kind (retro: Continue, Stop, Puzzle)"},
+          "facilitator": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Team ceremony: who facilitates",
+            "properties": {
+              "mode": {"type": "string", "enum": ["fixed", "rotating", "announced"]},
+              "who": {"type": "string", "description": "Fixed: the contact page; rotating: names in order, comma-separated"},
+              "where": {"type": "string", "description": "Announced: the source ID where the rotation is posted"}
+            }
+          },
+          "actions-posted": {"type": "string", "description": "Team ceremony: source ID where agreed actions are posted"},
+          "work-signals": {"type": "array", "items": {"type": "string"}, "description": "Team ceremony: tracker queries for the period (rollover, scope added, blocked, bugs, reopens)"},
+          "min-window-days": {"type": "integer", "minimum": 0, "description": "Shortest look-back, e.g. 14 for a fortnightly retro"}
+        }
+      }
+    },
+    "metrics": {
+      "type": "array",
+      "default": [],
+      "description": "Shared metrics list several series can draw on; every number is read live",
+      "items": {"type": "object", "required": ["id", "name"], "additionalProperties": false, "properties": {
+        "id": {"type": "string"}, "name": {"type": "string"},
+        "source": {"type": "string", "description": "Source ID where it lives"},
+        "query": {"type": "string", "description": "Tracker query or dashboard reference"},
+        "target": {"type": "string"}, "unit": {"type": "string"}}}
+    },
+    "priority-mapping": {
+      "type": "object",
+      "description": "How tracker priorities show in the work review",
+      "additionalProperties": false,
+      "properties": {
+        "preset": {"type": "string", "enum": ["p0-p6", "critical-low", "custom"], "default": "p0-p6"},
+        "levels": {
+          "type": "array",
+          "default": [],
+          "description": "Custom levels, highest first",
+          "items": {"type": "object", "required": ["code"], "additionalProperties": false, "properties": {
+            "code": {"type": "string", "description": "Shown in the table, e.g. P1"},
+            "names": {"type": "array", "items": {"type": "string"}, "description": "Tracker priority names that map to it"},
+            "on-hold": {"type": "boolean", "description": "Never flagged stale"}}}
+        },
+        "reference": {"type": "string", "default": "", "description": "A company reference source ID the mapping comes from"}
+      }
+    },
+    "work-review": {
+      "type": "object",
+      "description": "The work review section",
+      "additionalProperties": false,
+      "properties": {
+        "tracker": {"type": "string", "default": "", "description": "Source ID of the work tracker"},
+        "stale-days": {"type": "integer", "default": 10, "minimum": 1, "description": "Days in one status before an item is flagged stale"}
+      }
+    },
+    "rhythm": {
+      "type": "object",
+      "description": "The daily rhythm (times in the user's timezone)",
+      "additionalProperties": false,
+      "properties": {
+        "morning-prep": {"type": "string", "default": "07:30", "description": "HH:MM, or off"},
+        "check-minutes": {"type": "integer", "default": 15, "minimum": 0, "description": "Pre-meeting check this many minutes before; 0 is off"},
+        "wrap-minutes": {"type": "integer", "default": 30, "minimum": 0, "description": "Wrap this many minutes after the end; 0 is off"},
+        "end-of-day": {"type": "string", "default": "17:30", "description": "End-of-day wrap HH:MM, or off"},
+        "lookback-weeks": {"type": "integer", "default": 8, "minimum": 1, "description": "Furthest back prep looks for the last occurrence that happened"}
+      }
+    },
+    "wrap": {
+      "type": "object",
+      "description": "How wraps hand proposals to the user",
+      "additionalProperties": false,
+      "properties": {
+        "auto-add-tracker-items": {"type": "boolean", "default": false, "description": "true: tracker items from wraps are added without asking and listed for correction; false: they wait in Wrap Review like every other proposal"},
+        "stale-reviews": {"type": "integer", "default": 3, "minimum": 1, "description": "Reviews a proposal may stay stale before it's offered for cleanup or archive"}
+      }
+    },
+    "shortcuts": {
+      "type": "object",
+      "default": {},
+      "description": "Vault-local shortcuts: a short name to an operation with arguments, e.g. \"sam\": \"prep-meetings 1on1-sam\"",
+      "additionalProperties": {"type": "string"}
+    }
+  }
+}

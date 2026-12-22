@@ -46,7 +46,7 @@ Modules stay independent when several are enabled: no module's board, log or tra
 
 ## 3. Scaffold
 
-Create exactly the following, reading `core/templates.md` and every enabled module's `templates.md` first (some modules add fields to core templates). Write every `Outputs/` path with the vault's `output-folder`. Create nothing else: other folders and pages appear when an operation first needs them (`Archived/` with the first archive, `Routines/Watchlists.md` with the first `check-watchlist`, `Dashboard.md` with `Operation: dashboard`).
+Create exactly the following, reading `core/templates.md` and every enabled module's `templates.md` first (some modules add fields to core templates or to a required module's templates). Write every `Outputs/` path with the vault's `output-folder`. Create nothing else: other folders and pages appear when an operation first needs them (`Archived/` with the first archive, `Routines/Watchlists.md` with the first `check-watchlist`, `Dashboard.md` with `Operation: dashboard`).
 
 1. **Core folders:** `Raw/`, `Inbox/`, `Assets/`, `Wiki/Entities/`, `Wiki/Concepts/`, `Wiki/Summaries/`, `Wiki/Arguments/`, `Outputs/`, `Projects/Board-Tasks/`, `Routines/`.
 2. **Starter pages** from `core/templates.md`: `Wiki/Index.md` (a section per enabled module that keeps pages), `Wiki/Log.md` (with the init-vault line already in it), `Ecosystem.md`, `Projects/Board.md`, `Projects/Directory.md`.

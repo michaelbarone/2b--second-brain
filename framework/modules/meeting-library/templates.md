@@ -1,19 +1,19 @@
 ---
-name: meeting-transcript-ingestion-templates
+name: meeting-library-templates
 kind: module-reference
-module: meeting-transcript-ingestion
-load-before: creating any Meeting Transcript Ingestion page, or scaffolding the module
+module: meeting-library
+load-before: creating any Meeting Library page, or scaffolding the module
 ---
 
-# Meeting Transcript Ingestion: page templates
+# Meeting Library: page templates
 
-Part of Meeting Transcript Ingestion: read `modules/meeting-transcript-ingestion/module.md` first.
+Part of Meeting Library: read `modules/meeting-library/module.md` first.
 
 ## Scaffolded pages
 
 - `Raw/_Meeting Transcript Template.md`: Meeting transcript, below.
 
-This module keeps no pages of its own beyond Raw sources, so it adds no section to `Wiki/Index.md`.
+Its own pages are Raw sources and the library under `Work/Meetings/`, which the script writes and which is outside the Wiki layers, so it adds no section to `Wiki/Index.md`.
 
 ## Templates
 

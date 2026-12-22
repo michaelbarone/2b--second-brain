@@ -15,14 +15,14 @@ Every module is already installed in `_2b/framework/modules/`. Enabling one adds
 
 Run any time.
 
-1. Read `_2b/lock.json` for the enabled modules; list the modules in `core/catalog.md` that aren't enabled.
-2. **Recipe check first:** if an enabled module is a core member of a recipe whose other core members aren't enabled, suggest them (e.g. a vault with Due Diligence but not Meeting Transcript Ingestion). A suggestion only.
+1. Read `_2b/lock.json` for the enabled modules; list the modules in `core/catalog.md` that aren't enabled. An enabled slug that an installed module names in `replaces` counts as that module: the vault's update didn't finish, so finish it as `update-vault` step 5 describes before going on.
+2. **Recipe check first:** if an enabled module is a core member of a recipe whose other core members aren't enabled, suggest them (e.g. a vault with Due Diligence but not Meeting Library). A suggestion only.
 3. Walk the user through the catalog entries for the modules not yet enabled, in plain language, as `init-vault`'s Interview does (including the base and flavor, citation-rigor and shared-storage explanations), and ask which to add. None is a fine answer: stop cleanly.
 4. **Required bases:** add every module a picked module `requires`, transitively (adding Due Diligence to a vault with neither base adds Research and Projections). Confirm with the user, naming what each base does; never add one silently.
 5. **Setup questions:** ask each picked module's `setup` questions, as `init-vault`'s Interview step 6 does, and add the answers to `## Vault config` (create the section if needed).
 6. For each module to enable, read its `module.md`, then:
    - add its entry to the module-index region of `2b-instructions.md` (bases first), and its slug to the header line;
-   - scaffold as `init-vault`'s Scaffold step 4 does: its folders, folders and pages its setup answers add, and its `scaffold` pages from `templates.md`, writing `Outputs/` paths with the vault's `output-folder`, with `.gitkeep` in any folder left empty; and add any fields it lists for core templates to the vault's existing core `_Template.md` files (adding lines only, never changing the user's own edits);
+   - scaffold as `init-vault`'s Scaffold step 4 does: its folders, folders and pages its setup answers add, and its `scaffold` pages from `templates.md`, writing `Outputs/` paths with the vault's `output-folder`, with `.gitkeep` in any folder left empty; and add any fields it lists for core templates, or for a required module's templates, to the vault's existing `_Template.md` files (adding lines only, never changing the user's own edits);
    - check for collisions: a path or page name another enabled module or an existing page already uses is flagged, never merged or overwritten.
 7. **Citation rigor:** if a new module declares a tier, recompute the strictest across all enabled modules. If the vault's value would change, propose it through `Operation: config`'s confirm step; create `## Vault config` if it doesn't exist yet.
 8. **Extensions and memory:** never edit them. Flag any extension line or memory that conflicts with a newly enabled module.

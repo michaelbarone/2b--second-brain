@@ -138,7 +138,7 @@ Modules add their own operations, listed with each module below.
 
 ## Modules
 
-Most vaults use one or two. Research and Projections are **base modules**: you never pick them directly, and they're added automatically (with your confirmation) when a module that needs them is chosen.
+Most vaults use one or two. Research, Projections and Professional Base are **base modules**: you never pick them directly, and they're added automatically (with your confirmation) when a module that needs them is chosen.
 
 | Module | Use it for | Operations |
 |---|---|---|
@@ -146,11 +146,20 @@ Most vaults use one or two. Research and Projections are **base modules**: you n
 | Content Production | A recurring content pipeline (video, newsletter, podcast) with sponsors or collaborators | `new-topic`, `prep-piece`, `update-sponsor`, `analyze-performance` |
 | Team / Org Knowledge Base | Shared team memory, including the reasons behind decisions | `compare-sop-to-source` |
 | Personal CRM / Relationships | People, interactions and follow-ups | `log-interaction` |
-| Meeting Transcript Ingestion | Keeping full meeting transcripts as sources, with decisions and action items pulled out | `ingest-meeting` |
+| Meeting Library (formerly Meeting Transcript Ingestion) | A private library of your meetings, synced from calendar and transcript tools and summarized once each, queryable by person, series or project with citations; or full transcripts ingested into the wiki as sources, with decisions and action items pulled out | `sync-meetings`, `meeting-series`, `meetings`, `reject-meeting`, `ingest-meeting` |
 | Stand-up Comedy | Writing and performing your own material: premises, versioned bits, sets, stage results | `develop-bit`, `feedback-bit`, `research-bit`, `check-prior-use`, `build-set`, `log-set`, `review-burn`, `review-material` |
 | Travel Planning | Planning vacations and road trips, at home or abroad: destinations, routes, stays and activities with cost estimates, dated prep, packing, country checks for international trips, and an itinerary built from your bookings | `plan-trip`, `scout`, `find-routes`, `choose`, `add-booking`, `add-expense`, `build-itinerary`, `pack`, `check-trip`, `trip-brief`, `log-trip` |
 | Physical Projects | Renovations, sheds and garages, vehicle restorations, woodworking, landscaping and moves, as ordinary projects with extras: pages for each home, vehicle or yard that outlive projects, project-type profiles, local rules researched for your area, materials and parts lists, bids, and maintenance hand-off | `add-property`, `check-local`, `weigh-options`, `add-bid`, `compare-bids`, `redate`, plus extra steps in the core project operations |
 | Vault Publishing | Sharing a vault with people who can't open it: exports a dated, self-contained set of files for a Gemini Notebook (formerly NotebookLM), with citations linking to the original sources and a reference page saying what was left out. `include-full` entries (exact paths, folders or partial names) keep selected core documents, sources and projections complete, even under excluded folders such as `Raw/`. You upload the files and share the notebook yourself. Works alongside any other module | `publish`, `publish setup` |
+
+**Professional modules** (each adds Professional Base, Personal CRM and Meeting Library):
+
+| Module | Use it for | Operations |
+|---|---|---|
+| Meeting Cadence | Prep, a pre-meeting check and a wrap for 1:1s (yours and your manager's), standing groups, project meetings and team ceremonies: records made ready with goals and open items carried, proposals you approve, private briefings | `prep-meetings`, `next-meeting`, `wrap-meetings`, `wrap-review`, `agent-guide` |
+| Follow-up Tracker | Your private list of what you'll do, need to raise, are waiting on or should know, from meetings, chat, reminders and watched documents, with threads and evidence-backed "looks done" | `update-tracker`, `tracker`, `threads` |
+
+Professional Base keeps person pages at work complete: identifiers across email, chat and tracker, roles, working hours and time off, manager and report links, and joiners and leavers (`person-add`, `person-remove`, `person-review`). It also holds the shared 1:1 documents and the guidance for feedback, reviews and other outputs about people that the professional modules use.
 
 **Research modules** (each adds Research, a shared citation system and source list):
 
@@ -179,12 +188,12 @@ Recipes are common module combinations. Name one during setup, for example "set 
 |---|---|---|
 | General Knowledge Base | General Wiki | — |
 | Academic Research | Academic Paper | — |
-| Team / Org Knowledge Base + Meetings | Team / Org Knowledge Base, Meeting Transcript Ingestion | Personal CRM |
+| Team / Org Knowledge Base + Meetings | Team / Org Knowledge Base, Meeting Library | Personal CRM |
 | Content Creator Operations | Content Production, Competitive Intelligence | Personal CRM |
 | Competitive / Market Watch | Competitive Intelligence | — |
 | Product Strategy & Roadmap Decisions | Product Discovery, Product Feasibility, Opportunity Cost | Competitive Intelligence, Product Requirements |
-| Investment / Deal Due Diligence | Due Diligence, Meeting Transcript Ingestion | Product Feasibility, Opportunity Cost, Personal CRM |
-| Personal CRM / Relationship-First | Personal CRM | Meeting Transcript Ingestion |
+| Investment / Deal Due Diligence | Due Diligence, Meeting Library | Product Feasibility, Opportunity Cost, Personal CRM |
+| Personal CRM / Relationship-First | Personal CRM | Meeting Library |
 | Comedy Writer / Performer | Stand-up Comedy | Content Production, Personal CRM |
 | Investor / Trader Strategy Development | Investment Strategy | Due Diligence, Competitive Intelligence, Opportunity Cost |
 | Travel Planner | Travel Planning | Opportunity Cost, Personal CRM |
