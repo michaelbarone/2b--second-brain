@@ -50,8 +50,10 @@
           "extra-sources": {"type": "array", "items": {"type": "string"}, "description": "Source IDs from the registry to read for people in this role"},
           "working-hours": {"type": "string", "description": "Working days and hours for this role, when different from the organization's"},
           "timezone": {"type": "string", "description": "Timezone for this role, when different"},
-          "reference": {"type": "string", "description": "Source ID of the company's role or ladder document"},
-          "page": {"type": "string", "description": "A People/ role page, when Team / Org Knowledge Base is enabled"}
+          "reference": {"type": "string", "description": "Older single form of references, still read as a one-item list"},
+          "references": {"type": "array", "items": {"type": "string"}, "description": "Source IDs of the company's documents for this position (position description, ladder, expectations), linked from the role page and cited, never copied"},
+          "page": {"type": "string", "description": "The role page. Empty: Work/Roles/<role name>.md, written by roles.py"},
+          "shared-url": {"type": "string", "description": "URL of a shared copy of the role page (Google Docs, Confluence), used to link the role from 1:1 records"}
         }
       }
     },

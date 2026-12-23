@@ -2,7 +2,7 @@
 name: professional-base-roles-examples
 kind: module-reference
 module: professional-base
-load-before: setting up roles in _2b/config/professional-base.json for the first time
+load-before: setting up roles for the first time (Operation: role add)
 ---
 
 # Professional Base: example roles
@@ -20,4 +20,6 @@ Six generic roles to start from when roles are first set up. Offer them as a lis
 | `qa-engineer` | QA engineer | Test planning, automated and manual testing, defect quality, release readiness | Items waiting in testing past a set number of working hours; defects without steps or severity |
 | `implementation-engineer` | Implementation engineer | Customer onboarding and configuration, project milestones, handoff to support | Implementation milestones past their date; handoffs without notes |
 
-Each picked role becomes an entry in `roles` with `id`, `name`, `description` (from the focus areas), `focus-areas` and `checks` (each with an `id`, a `description`, a `threshold` the user sets and `sharing: private`). Add a `reference` when the company has a role or ladder document registered as a source.
+Each example also carries three or four example core responsibilities, each with what done looks like (`roles.py examples` lists them). A sprint engineer's, for instance: keep their work items current (status and blockers visible without asking), review teammates' changes (no review waits on them past a working day), estimate and commit at planning, raise risks to the sprint early.
+
+`Operation: role add` with `roles.py add <id> --example <id>` turns a picked role into an entry in `roles` with `id`, `name`, `description` (from the focus areas), `focus-areas` and `checks` (each with an `id`, a `description` and `sharing: private`; the user sets a `threshold`), and writes its role page with the example responsibilities. Add `references` when the company has position, ladder or expectations documents registered as sources.

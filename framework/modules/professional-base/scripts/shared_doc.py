@@ -27,7 +27,11 @@ script itself, only if it still matches what was read (--expected <sha256> from 
 
 Section paths join headings with " > " (prefixed by the tab title when a Google document has several tabs);
 a heading alone works when it is unique. A section's text runs to the next heading of any level. Content is
-plain paragraphs and "- " bullets (indent two spaces per level); headings in content are refused.
+plain paragraphs, "- " bullets (indent two spaces per level), checkboxes ("- [ ] " or "- [x] "), links written
+[text](url) ("#heading=<id>" links a heading in the same Google document) and markdown tables (first row the
+header; in Google Docs a table follows the line before it); headings in content are refused. Comparisons ignore
+checkbox markers and link targets. In a Google document, content that only adds lines at a section's end, or only
+removes lines, is written as just that ("mode": "append" or "delete"), so ticked checkboxes stay ticked.
 --allowed names the sections this meeting type may write (the section itself or a parent); others are refused.
 Output is JSON on stdout. Exit codes: 0 done or a call to make, 1 error or refused.
 """
@@ -41,6 +45,15 @@ from vault import VaultError, option, safe_path  # noqa: E402
 
 SEP = ' > '
 BULLET = re.compile(r'^(\s*)[-*]\s+(.*)$')
+CHECK = re.compile(r'^\[([ xX])\]\s+')
+LINK = re.compile(r'\[([^\]\n]+)\]\(([^()\s]+)\)')
+ROW = re.compile(r'^\s*\|(.*)\|\s*$')
+ROW_SEP = re.compile(r'^\s*\|?(\s*:?-{3,}:?\s*\|)*\s*:?-{3,}:?\s*\|?\s*$')
+TABLE = 'table'
+
+
+class Table(list):
+    """Rows of cell texts; the first row is the header."""
 
 
 def u16(s):
@@ -48,14 +61,57 @@ def u16(s):
     return len(s.encode('utf-16-le')) // 2
 
 
+def cells_of(line):
+    return [c.strip() for c in ROW.match(line)[1].split('|')]
+
+
+def row_text(cells):
+    return '| ' + ' | '.join(cells) + ' |'
+
+
+def unlink(s):
+    """Text with markdown links reduced to their text: [KEY-1](url) -> KEY-1."""
+    return LINK.sub(lambda m: m[1], s)
+
+
+def links_of(s):
+    """(plain text, [(offset, length, url)]) with offsets in UTF-16 units."""
+    out, plain, last = [], '', 0
+    for m in LINK.finditer(s):
+        plain += s[last:m.start()]
+        out.append((u16(plain), u16(m[1]), m[2]))
+        plain += m[1]
+        last = m.end()
+    return plain + s[last:], out
+
+
+def link_style(u, tab):
+    """A Docs link: a URL, or "#heading=<id>" for a heading in the same document."""
+    if u.startswith('#heading='):
+        hid = u.split('=', 1)[1]
+        return {'heading': {'id': hid, 'tabId': tab}} if tab else {'headingId': hid}
+    return {'url': u}
+
+
+def norm_text(t):
+    t = unlink(t).strip()
+    if t.startswith('~~') and t.endswith('~~') and len(t) > 4:
+        t = t[2:-2]
+    if ROW.match(t):
+        t = row_text(cells_of(t))
+    return re.sub(r'\s+', ' ', CHECK.sub('', t)).strip()
+
+
 def norm(items):
-    """Comparable (text, bullet) pairs, blank lines dropped."""
-    return [(re.sub(r'\s+', ' ', t).strip(), b) for t, b in items if t.strip()]
+    """Comparable (text, bullet) pairs: blank lines and table separator rows dropped, links reduced to their text,
+    checkbox markers left out (a Google document doesn't report them)."""
+    return [(norm_text(t), b) for t, b in items if t.strip() and not ROW_SEP.match(t)]
 
 
 # ---------- content ----------
 
 def content_lines(path):
+    """[(text, indent)] for paragraphs (indent None) and bullets, and [(Table, 'table')] for a markdown table."""
     text = Path(path).read_text(encoding='utf-8')
     out = []
     for line in text.splitlines():
@@ -63,16 +119,33 @@ def content_lines(path):
             continue
         if re.match(r'\s*#{1,6}\s', line):
             raise VaultError('content may not contain headings: they would create new sections')
+        if ROW.match(line) or (ROW_SEP.match(line) and '|' in line):
+            if ROW_SEP.match(line):
+                continue
+            if out and out[-1][1] == TABLE:
+                out[-1][0].append(cells_of(line))
+            else:
+                out.append((Table([cells_of(line)]), TABLE))
+            continue
         m = BULLET.match(line)
         if m:
             out.append((m[2].strip(), len(m[1].replace('\t', '  ')) // 2))
         else:
             out.append((line.strip(), None))
+    for t, n in out:
+        if n == TABLE and len({len(r) for r in t}) > 1:
+            raise VaultError('every row of a table needs the same number of cells')
     return out
 
 
 def as_pairs(lines):
-    return [(t, n is not None) for t, n in lines]
+    out = []
+    for t, n in lines:
+        if n == TABLE:
+            out += [(row_text(r), False) for r in t]
+        else:
+            out.append((t, n is not None))
+    return out
 
 
 def with_marker(lines, version):
@@ -122,12 +195,22 @@ def load_gdoc(d):
         for e in content:
             para = e.get('paragraph')
             if para is None:
+                if e.get('table'):
+                    rows = [[''.join((r.get('textRun') or {}).get('content', '') for x in c.get('content') or []
+                                     for r in (x.get('paragraph') or {}).get('elements') or []).replace('\n', ' ').strip()
+                             for c in row.get('tableCells') or []] for row in e['table'].get('tableRows') or []]
+                    paras.append({'start': e.get('startIndex', 0), 'end': e['endIndex'], 'text': '', 'level': None,
+                                  'bullet': False, 'rows': rows})
                 continue
-            text = ''.join((r.get('textRun') or {}).get('content', '') for r in para.get('elements') or []).rstrip('\n')
+            runs = [r.get('textRun') or {} for r in para.get('elements') or []]
+            text = ''.join(r.get('content', '') for r in runs).rstrip('\n')
+            if text.strip() and all((r.get('textStyle') or {}).get('strikethrough') for r in runs if r.get('content', '').strip()):
+                text = f'~~{text.strip()}~~'
             style = (para.get('paragraphStyle') or {}).get('namedStyleType', '')
             m = re.fullmatch(r'HEADING_([1-6])', style)
             paras.append({'start': e.get('startIndex', 0), 'end': e['endIndex'], 'text': text,
-                          'level': int(m[1]) if m else None, 'bullet': 'bullet' in para})
+                          'level': int(m[1]) if m else None, 'bullet': 'bullet' in para,
+                          'heading-id': (para.get('paragraphStyle') or {}).get('headingId')})
         stack = []
         heads = [i for i, x in enumerate(paras) if x['level']]
         for k, i in enumerate(heads):
@@ -139,9 +222,18 @@ def load_gdoc(d):
             path = SEP.join(s[1] for s in stack)
             if len(tabs) > 1:
                 path = tab_title + SEP + path
+            items, spans = [], []
+            for x in body:
+                if 'rows' in x:
+                    items += [(row_text(r), False) for r in x['rows']]
+                    spans += [(x['start'], x['end'], True)] * len(x['rows'])
+                else:
+                    items.append((x['text'], x['bullet']))
+                    spans.append((x['start'], x['end'], False))
             sections.append({'path': path, 'title': h['text'].strip(), 'level': h['level'], 'tab': tab_id,
+                             'heading-id': h.get('heading-id'),
                              'head-start': h['start'], 'body-start': h['end'], 'body-end': body_end, 'seg-end': seg_end,
-                             'items': [(x['text'], x['bullet']) for x in body]})
+                             'items': items, 'spans': spans})
     if not d.get('revisionId'):
         raise VaultError('the Google Docs dump has no revisionId: read the document again with its revision')
     first = tabs[0]
@@ -157,12 +249,24 @@ def strip_tags(s):
 
 
 def html_items(fragment):
+    """(text, bullet) pairs: list items, paragraphs, task-list items as "[x] " or "[ ] " bullets, table rows as
+    "| a | b |" lines."""
     items = []
-    for m in re.finditer(r'<li[^>]*>(.*?)</li\s*>|<p[^>]*>(.*?)</p\s*>', fragment, re.S | re.I):
-        if m[1] is not None:
-            items.append((strip_tags(re.sub(r'<(ul|ol)[^>]*>.*', '', m[1], flags=re.S | re.I)), True))
+    pat = (r'<table[^>]*>(?P<table>.*?)</table\s*>|<ac:task>(?P<task>.*?)</ac:task\s*>|<li[^>]*>(?P<li>.*?)</li\s*>'
+           r'|<p[^>]*>(?P<p>.*?)</p\s*>')
+    for m in re.finditer(pat, fragment, re.S | re.I):
+        if m['table'] is not None:
+            for tr in re.findall(r'<tr[^>]*>(.*?)</tr\s*>', m['table'], re.S | re.I):
+                items.append((row_text([strip_tags(c) for c in re.findall(r'<t[hd][^>]*>(.*?)</t[hd]\s*>', tr, re.S | re.I)]), False))
+        elif m['task'] is not None:
+            st = re.search(r'<ac:task-status>\s*(\w+)', m['task'])
+            body = re.search(r'<ac:task-body>(.*?)</ac:task-body\s*>', m['task'], re.S)
+            mark = '[x] ' if st and st[1].lower() == 'complete' else '[ ] '
+            items.append((mark + strip_tags(body[1] if body else ''), True))
+        elif m['li'] is not None:
+            items.append((strip_tags(re.sub(r'<(ul|ol)[^>]*>.*', '', m['li'], flags=re.S | re.I)), True))
         else:
-            items.append((strip_tags(m[2]), False))
+            items.append((strip_tags(m['p']), False))
     return items
 
 
@@ -226,49 +330,117 @@ def find(doc, path):
 
 # ---------- writing ----------
 
-def gdoc_requests(tab, start, lines, delete=None, insert_at=None, prefix='', heading=None):
-    """Requests that delete a range, insert prefix + lines at insert_at, and style the new paragraphs.
+def entries_of(lines):
+    """Content lines as builder entries: ('p', None, text), ('b', indent, text), ('t', None, Table)."""
+    return [('t', None, t) if n == TABLE else ('p', None, t) if n is None else ('b', n, t) for t, n in lines]
 
-    The content's first paragraph starts at `start` once the insert is made."""
+
+def gdoc_build(tab, at, entries, prefix='', suffix='\n'):
+    """Requests that insert entries (headings 'h', paragraphs 'p', bullets 'b', checkboxes as bullets whose text
+    starts "[ ] ", tables 't') at index `at` as prefix + text + suffix, then style them. Links written
+    [text](url) become linked text. Structural requests (bullets, tables) go last, highest position first, so each
+    leaves the positions below it unchanged."""
     def rng(a, b):
         r = {'startIndex': a, 'endIndex': b}
         if tab:
             r['tabId'] = tab
         return r
+
+    def loc(i):
+        x = {'index': i}
+        if tab:
+            x['tabId'] = tab
+        return x
+    if entries and entries[0][0] == 't':
+        entries = [('p', None, '')] + list(entries)
+    paras, tables = [], []
+    for k, n, x in entries:
+        if k == 't':
+            tables.append((len(paras) - 1, x))
+            continue
+        check = k == 'b' and CHECK.match(x)
+        plain, links = links_of(CHECK.sub('', x) if check else x)
+        lead = '\t' * n if k == 'b' else ''
+        paras.append({'kind': k, 'n': n, 'text': lead + plain, 'links': [(o + len(lead), ln, u) for o, ln, u in links],
+                      'preset': 'BULLET_CHECKBOX' if check else 'BULLET_DISC_CIRCLE_SQUARE'})
+    joined = '\n'.join(p['text'] for p in paras)
+    reqs = []
+    if not paras and not prefix:
+        return reqs
+    reqs.append({'insertText': {'location': loc(at), 'text': prefix + joined + suffix}})
+    pos = start = at + u16(prefix)
+    for p in paras:
+        p['a'], p['len'] = pos, u16(p['text'])
+        pos += p['len'] + 1
+    for p in paras:
+        style = f'HEADING_{p["n"]}' if p['kind'] == 'h' else 'NORMAL_TEXT'
+        reqs.append({'updateParagraphStyle': {'range': rng(p['a'], p['a'] + p['len'] + 1),
+                                              'paragraphStyle': {'namedStyleType': style}, 'fields': 'namedStyleType'}})
+    if paras:
+        reqs.append({'deleteParagraphBullets': {'range': rng(start, pos)}})
+    for p in paras:
+        for o, ln, u in p['links']:
+            reqs.append({'updateTextStyle': {'range': rng(p['a'] + o, p['a'] + o + ln), 'textStyle': {'link': link_style(u, tab)},
+                                             'fields': 'link'}})
+    structural, cur = [], None
+    for p in paras + [None]:
+        if p and p['kind'] == 'b' and cur and cur['preset'] == p['preset']:
+            cur['b'] = p['a'] + p['len']
+            continue
+        if cur:
+            structural.append((cur['a'], {'createParagraphBullets': {'range': rng(cur['a'], cur['b']),
+                                                                    'bulletPreset': cur['preset']}}))
+            cur = None
+        if p and p['kind'] == 'b':
+            cur = {'a': p['a'], 'b': p['a'] + p['len'], 'preset': p['preset']}
+    for anchor, t in tables:
+        i = paras[anchor]['a'] + paras[anchor]['len']
+        structural.append((i, table_requests(t, i, rng, loc, tab)))
+    for _, r in sorted(structural, key=lambda x: -x[0]):
+        if isinstance(r, list):
+            reqs += r
+        else:
+            reqs.append(r)
+    return reqs
+
+
+def table_requests(t, i, rng, loc, tab=None):
+    """A table inserted at index i (the end of the paragraph before it), its cells filled last first; the header
+    row bold, links in cells linked. Cell (r, c) starts at i + 4 + r * (2 * columns + 1) + 2 * c when empty."""
+    rows, cols = len(t), len(t[0])
+    reqs = [{'insertTable': {'rows': rows, 'columns': cols, 'location': loc(i)}}]
+    base = lambda r, c: i + 4 + r * (2 * cols + 1) + 2 * c  # noqa: E731
+    cells = [[links_of(x) for x in row] for row in t]
+    for r in range(rows - 1, -1, -1):
+        for c in range(cols - 1, -1, -1):
+            if cells[r][c][0]:
+                reqs.append({'insertText': {'location': loc(base(r, c)), 'text': cells[r][c][0]}})
+    shift = 0
+    for r in range(rows):
+        for c in range(cols):
+            s, links = cells[r][c]
+            a = base(r, c) + shift
+            if s:
+                reqs.append({'updateTextStyle': {'range': rng(a, a + u16(s)), 'textStyle': {'bold': r == 0},
+                                                 'fields': 'bold,link'}})
+                for o, ln, u in links:
+                    reqs.append({'updateTextStyle': {'range': rng(a + o, a + o + ln), 'textStyle': {'link': link_style(u, tab)},
+                                                     'fields': 'link'}})
+            shift += u16(s)
+    return reqs
+
+
+def gdoc_requests(tab, start, lines, delete=None, insert_at=None, prefix=''):
+    """Requests that delete a range, then insert prefix + lines at insert_at and style them; the content's first
+    paragraph starts at `start` once the insert is made."""
     reqs = []
     if delete and delete[1] > delete[0]:
-        reqs.append({'deleteContentRange': {'range': rng(*delete)}})
-    texts = ['\t' * (n or 0) + t if n is not None else t for t, n in lines]
-    joined = '\n'.join(texts)
-    trailing = insert_at is not None and insert_at.get('trailing-newline')
-    if joined or prefix:
-        loc = {'index': insert_at['index']}
+        r = {'startIndex': delete[0], 'endIndex': delete[1]}
         if tab:
-            loc['tabId'] = tab
-        reqs.append({'insertText': {'location': loc, 'text': prefix + joined + ('\n' if trailing else '')}})
-    if heading:
-        reqs.append({'updateParagraphStyle': {'range': rng(*heading), 'paragraphStyle': {'namedStyleType': 'HEADING_1'},
-                                              'fields': 'namedStyleType'}})
-    if not joined:
-        return reqs
-    end = start + u16(joined) + 1
-    reqs.append({'updateParagraphStyle': {'range': rng(start, end), 'paragraphStyle': {'namedStyleType': 'NORMAL_TEXT'},
-                                          'fields': 'namedStyleType'}})
-    reqs.append({'deleteParagraphBullets': {'range': rng(start, end)}})
-    runs, pos, cur = [], start, None
-    for (t, n), txt in zip(lines, texts):
-        a, b = pos, pos + u16(txt)
-        if n is not None:
-            cur = [cur[0], b] if cur else [a, b]
-        elif cur:
-            runs.append(cur)
-            cur = None
-        pos = b + 1
-    if cur:
-        runs.append(cur)
-    for a, b in reversed(runs):  # last first: removing leading tabs shifts only later text
-        reqs.append({'createParagraphBullets': {'range': rng(a, b), 'bulletPreset': 'BULLET_DISC_CIRCLE_SQUARE'}})
-    return reqs
+            r['tabId'] = tab
+        reqs.append({'deleteContentRange': {'range': r}})
+    suffix = '\n' if insert_at.get('trailing-newline') else ''
+    return reqs + gdoc_build(tab, insert_at['index'], entries_of(lines), prefix=prefix, suffix=suffix)
 
 
 def gdoc_replace(doc, s, lines):
@@ -282,23 +454,66 @@ def gdoc_replace(doc, s, lines):
     return gdoc_requests(s['tab'], a, lines, insert_at={'index': a - 1}, prefix='\n')  # empty last section
 
 
+def gdoc_append(doc, s, lines):
+    """Requests that add lines at the end of section s, leaving what's there (and its ticked checkboxes) alone."""
+    b, seg = s['body-end'], s['seg-end']
+    if b < seg:
+        return gdoc_requests(s['tab'], b, lines, insert_at={'index': b, 'trailing-newline': True})
+    return gdoc_requests(s['tab'], seg, lines, insert_at={'index': seg - 1}, prefix='\n')
+
+
+def gdoc_delete(doc, s, drop):
+    """Requests that delete the paragraphs at the given item positions of section s, last first."""
+    reqs = []
+    for i in sorted(drop, reverse=True):
+        a, b, _ = s['spans'][i]
+        if b >= s['seg-end']:
+            a, b = a - 1, b - 1
+        r = {'startIndex': a, 'endIndex': b}
+        if s['tab']:
+            r['tabId'] = s['tab']
+        reqs.append({'deleteContentRange': {'range': r}})
+    return reqs
+
+
 def gdoc_call(doc, reqs):
     return {'kind': 'google-docs-batch-update', 'documentId': doc['id'], 'requests': reqs,
             'writeControl': {'requiredRevisionId': doc['revision']}}
 
 
+def inline_html(t):
+    out, last = [], 0
+    for m in LINK.finditer(t):
+        out.append(html.escape(t[last:m.start()]))
+        out.append(f'<a href="{html.escape(m[2], quote=True)}">{html.escape(m[1])}</a>')
+        last = m.end()
+    return ''.join(out) + html.escape(t[last:])
+
+
 def html_of(lines):
-    out, in_list = [], False
-    for t, n in lines:
-        if n is not None and not in_list:
-            out.append('<ul>')
-            in_list = True
-        if n is None and in_list:
-            out.append('</ul>')
-            in_list = False
-        out.append(f'<li>{html.escape(t)}</li>' if n is not None else f'<p>{html.escape(t)}</p>')
-    if in_list:
-        out.append('</ul>')
+    """Confluence storage format: paragraphs, bullet lists, task lists for "[ ] " bullets, tables, links."""
+    out, open_ = [], None
+    for t, n in lines + [('', 'end')]:
+        kind = 'end' if n == 'end' else TABLE if n == TABLE else 'p' if n is None else 'task' if CHECK.match(t) else 'li'
+        want = {'li': 'ul', 'task': 'ac:task-list'}.get(kind)
+        if open_ and open_ != want:
+            out.append(f'</{open_}>')
+            open_ = None
+        if want and not open_:
+            out.append(f'<{want}>')
+            open_ = want
+        if kind == 'p':
+            out.append(f'<p>{inline_html(t)}</p>')
+        elif kind == 'li':
+            out.append(f'<li>{inline_html(t)}</li>')
+        elif kind == 'task':
+            st = 'complete' if CHECK.match(t)[1].lower() == 'x' else 'incomplete'
+            out.append(f'<ac:task><ac:task-status>{st}</ac:task-status><ac:task-body>{inline_html(CHECK.sub("", t))}'
+                       '</ac:task-body></ac:task>')
+        elif kind == TABLE:
+            rows = ''.join('<tr>' + ''.join(f'<{"th" if i == 0 else "td"}>{inline_html(c)}</{"th" if i == 0 else "td"}>'
+                                            for c in r) + '</tr>' for i, r in enumerate(t))
+            out.append(f'<table><tbody>{rows}</tbody></table>')
     return ''.join(out)
 
 
@@ -308,7 +523,13 @@ def confluence_call(doc, body):
 
 
 def local_lines(lines):
-    return [('  ' * n + '- ' + t) if n is not None else t for t, n in lines]
+    out = []
+    for t, n in lines:
+        if n == TABLE:
+            out += [row_text(t[0]), '|' + '|'.join(' --- ' for _ in t[0]) + '|'] + [row_text(r) for r in t[1:]]
+        else:
+            out.append(('  ' * n + '- ' + t) if n is not None else t)
+    return out
 
 
 def local_write(doc, new_text, expected):
@@ -343,10 +564,8 @@ def replace(doc, s, lines, expected):
 
 def append_section(doc, title, lines, expected):
     if doc['kind'] == 'google-docs':
-        idx = doc['first-seg-end'] - 1
-        start = idx + 1 + u16(title) + 1
-        reqs = gdoc_requests(doc['first-tab'], start, lines, insert_at={'index': idx}, prefix='\n' + title + '\n',
-                             heading=(idx + 1, idx + 1 + u16(title) + 1))
+        reqs = gdoc_build(doc['first-tab'], doc['first-seg-end'] - 1, [('h', 1, title)] + entries_of(lines),
+                          prefix='\n', suffix='')
         return {'call': gdoc_call(doc, reqs)}
     if doc['kind'] == 'confluence':
         return {'call': confluence_call(doc, doc['body'] + f'<h1>{html.escape(title)}</h1>' + html_of(lines))}
@@ -366,7 +585,14 @@ def outline_of(path):
             continue
         m = re.match(r'(#{1,6})\s+(.*?)\s*$', line)
         b = BULLET.match(line)
-        if m:
+        if ROW_SEP.match(line) and '|' in line:
+            continue
+        if ROW.match(line):
+            if out and out[-1][0] == 't':
+                out[-1][2].append(cells_of(line))
+            else:
+                out.append(('t', None, Table([cells_of(line)])))
+        elif m:
             out.append(('h', len(m[1]), m[2]))
         elif b:
             out.append(('b', len(b[1].replace('\t', '  ')) // 2, b[2].strip()))
@@ -391,39 +617,7 @@ def subtree_end(doc, s):
 
 def gdoc_insert(tab, index, paras, lead):
     """Insert paragraphs at index (the start of a paragraph), or, with lead, just before a segment's last newline."""
-    def rng(a, b):
-        r = {'startIndex': a, 'endIndex': b}
-        if tab:
-            r['tabId'] = tab
-        return r
-    texts = [('\t' * n + x) if k == 'b' else x for k, n, x in paras]
-    loc = {'index': index}
-    if tab:
-        loc['tabId'] = tab
-    joined = '\n'.join(texts)
-    reqs = [{'insertText': {'location': loc, 'text': ('\n' + joined) if lead else (joined + '\n')}}]
-    start = index + 1 if lead else index
-    pos, spans = start, []
-    for (k, n, x), txt in zip(paras, texts):
-        spans.append((k, n, pos, pos + u16(txt) + 1, u16(txt)))
-        pos += u16(txt) + 1
-    for k, n, a, b, _ in spans:
-        style = f'HEADING_{n}' if k == 'h' else 'NORMAL_TEXT'
-        reqs.append({'updateParagraphStyle': {'range': rng(a, b), 'paragraphStyle': {'namedStyleType': style},
-                                              'fields': 'namedStyleType'}})
-    reqs.append({'deleteParagraphBullets': {'range': rng(start, pos)}})
-    runs, cur = [], None
-    for k, n, a, b, ln in spans:
-        if k == 'b':
-            cur = [cur[0], a + ln] if cur else [a, a + ln]
-        elif cur:
-            runs.append(cur)
-            cur = None
-    if cur:
-        runs.append(cur)
-    for a, b in reversed(runs):
-        reqs.append({'createParagraphBullets': {'range': rng(a, b), 'bulletPreset': 'BULLET_DISC_CIRCLE_SQUARE'}})
-    return reqs
+    return gdoc_build(tab, index, paras, prefix='\n' if lead else '', suffix='' if lead else '\n')
 
 
 def cmd_insert(doc, outline, where, target, rules, expected):
@@ -480,7 +674,7 @@ def cmd_insert(doc, outline, where, target, rules, expected):
                 if n:
                     frag.append(f'<h{n}>{html.escape(x)}</h{n}>')
             else:
-                group.append((x, n))
+                group.append((x, TABLE if k == 't' else n))
         pos = at['head-start'] if at is not None else len(doc['body'])
         return {'done': False, 'section': new_path,
                 'call': confluence_call(doc, doc['body'][:pos] + ''.join(frag) + doc['body'][pos:])}
@@ -488,7 +682,7 @@ def cmd_insert(doc, outline, where, target, rules, expected):
     nl = '\r\n' if '\r\n' in doc['text'] else '\n'
     rows = []
     for k, n, x in paras:
-        rows += ['', '#' * n + ' ' + x, ''] if k == 'h' else [local_lines([(x, n)])[0]]
+        rows += ['', '#' * n + ' ' + x, ''] if k == 'h' else local_lines([(x, TABLE if k == 't' else n)])
     rows = [r for i, r in enumerate(rows) if r or (i and rows[i - 1])]
     block = nl.join(rows).strip('\r\n') + nl
     if at is not None:
@@ -530,9 +724,45 @@ def cmd_next(doc, path, content, rules, expected):
     if not allowed(s['path'], rules):
         raise VaultError(f'section "{s["path"]}" is not one this meeting type may write')
     lines = content_lines(content)
-    if norm(s['items']) == norm(as_pairs(lines)):
+    have, want = norm(s['items']), norm(as_pairs(lines))
+    if have == want:
         return {'done': True, 'section': s['path']}
-    return dict(replace(doc, s, lines, expected), done=False, section=s['path'])
+    if doc['kind'] == 'google-docs':
+        # Leave existing paragraphs in place where only lines are added at the end or only lines are removed:
+        # the API can't set a checkbox's ticked state, so rewriting would untick what people ticked.
+        tail = tail_lines(lines, len(have)) if have and want[:len(have)] == have else None
+        if tail:
+            return {'call': gdoc_call(doc, gdoc_append(doc, s, tail)), 'done': False, 'section': s['path'], 'mode': 'append'}
+        drop = removed(s['items'], want)
+        if drop and not any(s['spans'][i][2] for i in drop):
+            return {'call': gdoc_call(doc, gdoc_delete(doc, s, drop)), 'done': False, 'section': s['path'], 'mode': 'delete'}
+    return dict(replace(doc, s, lines, expected), done=False, section=s['path'], mode='replace')
+
+
+def tail_lines(lines, k):
+    """The content lines after the first k comparable lines, or None when k falls inside a table."""
+    seen = 0
+    for i, (t, n) in enumerate(lines):
+        if seen == k:
+            return lines[i:]
+        seen += len(norm(as_pairs([(t, n)])))
+        if seen > k:
+            return None
+    return None
+
+
+def removed(items, want):
+    """Positions of the section's items to delete so what's left equals want, or None if more than deletions
+    are needed."""
+    keep, j = [], 0
+    for i, (t, b) in enumerate(items):
+        if not t.strip() or ROW_SEP.match(t):
+            continue
+        if j < len(want) and norm([(t, b)])[0] == want[j]:
+            j += 1
+        else:
+            keep.append(i)
+    return keep if j == len(want) and keep else None
 
 
 def cmd_guide(doc, version, content, title, expected):

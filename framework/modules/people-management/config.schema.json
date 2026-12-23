@@ -1,0 +1,97 @@
+{
+  "type": "object",
+  "title": "People Management",
+  "description": "Flags, the rubric review prep is arranged by, company references and the summary period. See modules/people-management/module.md.",
+  "config-version": 1,
+  "additionalProperties": false,
+  "properties": {
+    "flags": {
+      "type": "object",
+      "description": "Early flags on a timeline, each on or off",
+      "additionalProperties": false,
+      "properties": {
+        "gap": {
+          "type": "object", "additionalProperties": false, "description": "Too long since the last 1:1 held",
+          "properties": {
+            "on": {"type": "boolean", "default": true},
+            "days": {"type": "integer", "default": 10, "minimum": 1, "description": "For a weekly series; scaled to the cadence (the cadence's days plus the difference over 7). Holidays and the person's time off aren't counted"}
+          }
+        },
+        "moves": {
+          "type": "object", "additionalProperties": false, "description": "1:1s moved, declined or skipped repeatedly",
+          "properties": {
+            "on": {"type": "boolean", "default": true},
+            "count": {"type": "integer", "default": 2, "minimum": 1},
+            "of": {"type": "integer", "default": 4, "minimum": 1, "description": "Out of the last this many periods"}
+          }
+        },
+        "stalled-goal": {
+          "type": "object", "additionalProperties": false, "description": "An open goal with no progress and no criterion met across records, or at risk or blocked",
+          "properties": {
+            "on": {"type": "boolean", "default": true},
+            "records": {"type": "integer", "default": 2, "minimum": 1}
+          }
+        },
+        "carried-action": {
+          "type": "object", "additionalProperties": false, "description": "An action item still open across records",
+          "properties": {
+            "on": {"type": "boolean", "default": true},
+            "records": {"type": "integer", "default": 3, "minimum": 2}
+          }
+        }
+      }
+    },
+    "rubric": {
+      "type": "object",
+      "description": "The rubric review prep is arranged by when no company rubric is registered in references: assessment areas with expectations per level. The 1-5 meanings describe what each level's evidence looks like; the agent never assigns a rating",
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "default": "fallback", "description": "Your rubric's name; 'fallback' until you set your own"},
+        "levels": {"type": "array", "default": [], "items": {"type": "string"}, "description": "Level names, lowest first, e.g. the ladder's levels; a person's level is the page field level"},
+        "areas": {
+          "type": "array",
+          "default": [
+            {"id": "results", "name": "Results and delivery", "expectations": {}},
+            {"id": "quality", "name": "Quality of work", "expectations": {}},
+            {"id": "collaboration", "name": "Collaboration and communication", "expectations": {}},
+            {"id": "ownership", "name": "Ownership and initiative", "expectations": {}},
+            {"id": "growth", "name": "Growth and learning", "expectations": {}}
+          ],
+          "items": {
+            "type": "object",
+            "required": ["id", "name"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {"type": "string"},
+              "name": {"type": "string"},
+              "expectations": {"type": "object", "description": "What the area expects at each level: {level: text}", "additionalProperties": {"type": "string"}}
+            }
+          }
+        },
+        "meanings": {
+          "type": "object",
+          "description": "What evidence at each point of the 1-5 scale looks like, for the user's own judgment",
+          "additionalProperties": {"type": "string"},
+          "default": {
+            "1": "Below the current level, improvement required, with no clear progress or intent; never a surprise at review time: raised and coached before",
+            "2": "Below the current level, but clearly closing the gap",
+            "3": "At the expected level",
+            "4": "Consistently above the expected level",
+            "5": "Essentially can't get better; rare, for exceptional cases"
+          }
+        }
+      }
+    },
+    "references": {
+      "type": "object",
+      "description": "Company sources read first, live, and cited",
+      "additionalProperties": false,
+      "properties": {
+        "rubric": {"type": "string", "default": "", "description": "Source ID of the company's review rubric or scale"},
+        "ladder": {"type": "string", "default": "", "description": "Source ID of the career ladder (level expectations)"}
+      }
+    },
+    "summary-period": {"type": "string", "enum": ["month", "quarter", "half", "year"], "default": "quarter", "description": "Summaries and review prep cover since the start of this period unless told otherwise"},
+    "history-entries": {"type": "integer", "default": 6, "minimum": 1, "description": "Entries a person history shows"}
+  }
+}

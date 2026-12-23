@@ -12,7 +12,54 @@ Part of Professional Base: read `modules/professional-base/module.md` first.
 
 ## Scaffolded pages
 
-None of its own. `Work/` is created empty; each professional module adds its own subfolder.
+None of its own. `Work/` is created empty; each professional module adds its own subfolder. `Work/Roles/` is created by the first `roles.py add`.
+
+## Role page
+
+Written by `roles.py`, never scaffolded. Headings are fixed, since the script reads them; items keep their IDs.
+
+```markdown
+---
+type: role
+role: qa-engineer
+visibility: org
+updated: 2026-12-23
+---
+
+# QA engineer
+
+What the role does, in a line or two.
+
+## Company references
+
+- `qa-ladder`: Engineering ladder (https://...) (read live and cited; never copied here)
+
+## Core responsibilities
+
+### Daily
+
+- C1 Test items as they reach testing Done when: nothing waits in testing past the agreed time Backup: another QA engineer
+
+### Weekly
+
+### Ongoing
+
+### Per event
+
+- C2 Write a test plan for each release Done when: the plan is reviewed before testing starts
+
+## Extra criteria for senior and lead holders
+
+### Senior
+
+- A1 Sets the test strategy for a product area
+
+## Change log
+
+- 2026-12-23 · effective 2026-12-23 · role page created from the example qa-engineer · why: role set up
+```
+
+Empty groups are left out, and the extra criteria section appears only when there are some.
 
 ## Contact fields
 

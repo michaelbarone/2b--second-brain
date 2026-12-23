@@ -2,7 +2,7 @@
 name: professional-base-guidance
 kind: module-reference
 module: professional-base
-load-before: drafting written feedback, a review or assessment, an evidence brief, a promotion case, a development plan, a first 1:1, or 1:1 sections the other person leads
+load-before: drafting written feedback, preparing for a performance review or a promotion, an evidence brief, a development plan, a first 1:1, or 1:1 sections the other person leads
 ---
 
 # Professional Base: guidance for outputs about people
@@ -33,14 +33,14 @@ Structure, positive or corrective:
 - Positive feedback in the same form says exactly what to repeat.
 - Don't guess motives, stack several issues, or wrap criticism in praise.
 
-## Assessment or performance review
+## Preparing for a performance review
 
-Structure: period and criteria; summary; evidence by criterion (outcome, example, impact); strengths; growth areas; goals for the next period. Manager-only notes go on a separate private page.
+The framework doesn't write reviews or give ratings: it gathers what the user needs to write one. Structure: period and the rubric used; per criterion, the expectations at the person's level, the evidence that matches (outcome, example, impact, each cited and dated), counter evidence, and criteria with nothing on record; goals and how they moved; earlier coaching on weak areas. Manager-only notes stay on a separate private page.
 
-- Write down the criteria before assessing (the company rubric when registered).
-- Rate each criterion on its own evidence, so one strong or weak trait doesn't color the rest.
-- Give two or three specific outcomes per criterion; vague praise or criticism is where unfair differences between people creep in.
-- When the user reviews several people, offer a side-by-side check of length, tone and specificity.
+- Write down the criteria first (the company rubric when registered).
+- Keep each criterion's evidence on its own, so one strong or weak trait doesn't color the rest; the user judges each.
+- Two or three specific outcomes per criterion; vague praise or criticism is where unfair differences between people creep in.
+- Never a rating, a readiness call, an average across criteria, activity counts or comparisons between people.
 - Keep the pay conversation separate from the development conversation where the company allows.
 
 ## Evidence brief
@@ -49,16 +49,16 @@ A dated, factual collection of someone's work before a review or promotion case,
 
 Structure: period; goals; projects and impact; collaboration and mentoring; designs and documents; team and organization work; what was learned; themes; links.
 
-- Date every entry; add to it every week or two rather than reconstructing months at once.
+- Date every entry; gather it from what's on record (meetings, 1:1 records, tracker, notes) rather than from memory.
 - The person's own contribution and its effect, with numbers where they exist; fill in results later.
 - Include work that's easy to miss: reviews, mentoring, onboarding, recruiting, process and on-call fixes, design writing.
 - Facts and links only; no ratings.
 
-## Promotion case
+## Preparing for a promotion
 
-Structure: summary and target level; evidence against each dimension of the next level's ladder; key projects (goal, role, impact, complexity, links); wider impact; mentoring and team work; supporting statements from advocates; gaps and the plan for each.
+The same preparation against the next level, for the user to build the case from: evidence against each dimension of the next level's ladder; key projects (goal, role, impact, complexity, links); wider impact; mentoring and team work; who could speak for the person; gaps and the plan for each. No readiness call.
 
-- Show the person already working at the next level, not potential.
+- Look for the person already working at the next level, not potential.
 - Keep project entries short and link to the detail.
 - An honest gaps section makes the rest more credible.
 - Suggest peer review by someone at the target level before the user's final pass.

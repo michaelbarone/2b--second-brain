@@ -152,14 +152,15 @@ Most vaults use one or two. Research, Projections and Professional Base are **ba
 | Physical Projects | Renovations, sheds and garages, vehicle restorations, woodworking, landscaping and moves, as ordinary projects with extras: pages for each home, vehicle or yard that outlive projects, project-type profiles, local rules researched for your area, materials and parts lists, bids, and maintenance hand-off | `add-property`, `check-local`, `weigh-options`, `add-bid`, `compare-bids`, `redate`, plus extra steps in the core project operations |
 | Vault Publishing | Sharing a vault with people who can't open it: exports a dated, self-contained set of files for a Gemini Notebook (formerly NotebookLM), with citations linking to the original sources and a reference page saying what was left out. `include-full` entries (exact paths, folders or partial names) keep selected core documents, sources and projections complete, even under excluded folders such as `Raw/`. You upload the files and share the notebook yourself. Works alongside any other module | `publish`, `publish setup` |
 
-**Professional modules** (each adds Professional Base, Personal CRM and Meeting Library):
+**Professional modules** (each adds Professional Base, Personal CRM and Meeting Library). The easiest start is the **Work / Professional** recipe: tick the options you need (meeting prep and wraps, 1:1s and people, follow-up tracking, shared team pages), and the guided `work-setup` gets the vault working the same day:
 
 | Module | Use it for | Operations |
 |---|---|---|
 | Meeting Cadence | Prep, a pre-meeting check and a wrap for 1:1s (yours and your manager's), standing groups, project meetings and team ceremonies: records made ready with goals and open items carried, proposals you approve, private briefings | `prep-meetings`, `next-meeting`, `wrap-meetings`, `wrap-review`, `agent-guide` |
 | Follow-up Tracker | Your private list of what you'll do, need to raise, are waiting on or should know, from meetings, chat, reminders and watched documents, with threads and evidence-backed "looks done" | `update-tracker`, `tracker`, `threads` |
+| People Management | A private history of each person you manage and of your own career, from your 1:1s: flags, summaries, upward points, feedback and development plan drafts, and review prep by your company's rubric (never a rating). Adds Meeting Cadence | `person-history`, `person-summary`, `upward-points`, `person-note`, `people-draft`, `review-prep`, `backfill-timeline` |
 
-Professional Base keeps person pages at work complete: identifiers across email, chat and tracker, roles, working hours and time off, manager and report links, and joiners and leavers (`person-add`, `person-remove`, `person-review`). It also holds the shared 1:1 documents and the guidance for feedback, reviews and other outputs about people that the professional modules use.
+Professional Base keeps person pages at work complete: identifiers across email, chat and tracker, roles, working hours and time off, manager and report links, joiners and leavers (`person-add`, `person-remove`, `person-review`), and role pages with each role's core responsibilities and a change log (`role`). It also holds the shared 1:1 documents and the guidance for feedback, review preparation and other outputs about people that the professional modules use.
 
 **Research modules** (each adds Research, a shared citation system and source list):
 

@@ -61,7 +61,7 @@ def people_tests(vault, v):
 
     code, out, _ = run('people.py', 'check', *v)
     kinds = sorted(p['kind'] for p in out['problems'])
-    check('check finds problems', code == 1 and kinds == ['duplicate-id', 'missing-page', 'one-sided', 'status', 'unknown-role'], out)
+    check('check finds problems', code == 1 and kinds == ['duplicate-id', 'missing-page', 'one-sided', 'role-page-missing', 'status', 'unknown-role'], out)
     check('check lists unverified', out['unverified'] == [{'page': 'Bo Park', 'id': 'chat:bo'}], out)
 
     code, out, _ = run('people.py', 'link', 'Sam Lee', 'manager', 'Ana Diaz', '--dry-run', *v)
@@ -276,7 +276,183 @@ def insert_tests(t, vault):
           '<h1>2026</h1><h2>Week of 2026-12-21</h2><h3>Goals</h3><ul><li>G01 Ship</li></ul><h2>Week of 2026-12-14</h2><p>old</p>', out)
 
 
+def rich_tests(t, vault):
+    """Checkboxes, links, tables and in-place writes (Professional Base 1.1)."""
+    def j(name, obj):
+        f = t / name
+        f.write_text(json.dumps(obj), encoding='utf-8')
+        return str(f)
+
+    def c(name, text):
+        f = t / name
+        f.write_text(text, encoding='utf-8')
+        return str(f)
+    # positions: Goals 1-7, goal line 7-25 (emoji count as one or two UTF-16 units), Set 25-32, label 32-50, criterion 50-57, Notes 57
+    spec = [('Goals', 'HEADING_1', False), ('Goal G1: Ship \u2705 \u21ba', 'NORMAL_TEXT', False), ('Set: x', 'NORMAL_TEXT', False),
+            ('Success criteria:', 'NORMAL_TEXT', False), ('\U0001f3af one', 'NORMAL_TEXT', True), ('Notes', 'HEADING_1', False)]
+    g = j('g.json', gdoc(spec))
+    body = 'Goal G1: Ship \u2705 \u21ba\nSet: x\nSuccess criteria:\n- [ ] \U0001f3af one\n'
+    code, out, _ = run('shared_doc.py', 'next', g, '--section', 'Goals', '--content', c('a.md', body), '--allowed', 'Goals')
+    check('checkbox marker ignored when comparing', code == 0 and out.get('done') is True, out)
+    code, out, _ = run('shared_doc.py', 'next', g, '--section', 'Goals', '--allowed', 'Goals',
+                       '--content', c('b.md', body + '- [ ] two \U0001f600 [ATL-1](https://t/ATL-1)\n'))
+    reqs = out['call']['requests'] if code == 0 else []
+    check('append leaves existing lines alone', code == 0 and out['mode'] == 'append'
+          and reqs[0] == {'insertText': {'location': {'index': 57}, 'text': 'two \U0001f600 ATL-1\n'}}
+          and {'updateTextStyle': {'range': {'startIndex': 64, 'endIndex': 69}, 'textStyle': {'link': {'url': 'https://t/ATL-1'}},
+                                   'fields': 'link'}} in reqs
+          and reqs[-1] == {'createParagraphBullets': {'range': {'startIndex': 57, 'endIndex': 69}, 'bulletPreset': 'BULLET_CHECKBOX'}}, reqs)
+    code, out, _ = run('shared_doc.py', 'next', g, '--section', 'Goals', '--allowed', 'Goals',
+                       '--content', c('d.md', 'Goal G1: Ship \u2705 \u21ba\nSet: x\nSuccess criteria:\n'))
+    check('delete removes only that line', code == 0 and out['mode'] == 'delete'
+          and out['call']['requests'] == [{'deleteContentRange': {'range': {'startIndex': 50, 'endIndex': 57}}}], out)
+    code, out, _ = run('shared_doc.py', 'next', g, '--section', 'Goals', '--allowed', 'Goals',
+                       '--content', c('e.md', 'Goal G1: Ship \u2705 \u21ba\nSet: y\nSuccess criteria:\n- [ ] \U0001f3af one\n'
+                                      '- \u21ba old (changed 2026-12-21: why)\nLast discussed [2026-12-14](#heading=h.abc)\n'))
+    reqs = out['call']['requests'] if code == 0 else []
+    ins = reqs[1]['insertText'] if len(reqs) > 1 else {}
+    # the rewritten section: goal 7-25, Set 25-32, label 32-50, criterion 50-57, changed line 57-89, last line 89-115
+    check('replace with several emoji lines counts UTF-16 units', code == 0 and out['mode'] == 'replace'
+          and reqs[0] == {'deleteContentRange': {'range': {'startIndex': 7, 'endIndex': 57}}} and ins.get('location') == {'index': 7}
+          and {'updateParagraphStyle': {'range': {'startIndex': 57, 'endIndex': 89}, 'paragraphStyle': {'namedStyleType': 'NORMAL_TEXT'},
+                                        'fields': 'namedStyleType'}} in reqs
+          and {'updateTextStyle': {'range': {'startIndex': 104, 'endIndex': 114}, 'textStyle': {'link': {'headingId': 'h.abc'}},
+                                   'fields': 'link'}} in reqs
+          and [r['createParagraphBullets'] for r in reqs if 'createParagraphBullets' in r] == [
+              {'range': {'startIndex': 57, 'endIndex': 88}, 'bulletPreset': 'BULLET_DISC_CIRCLE_SQUARE'},
+              {'range': {'startIndex': 50, 'endIndex': 56}, 'bulletPreset': 'BULLET_CHECKBOX'}], reqs)
+
+    w = j('w.json', gdoc([('Work review', 'HEADING_1', False), ('old', 'NORMAL_TEXT', False)]))
+    table = 'Head\n| Item | Flags |\n|---|---|\n| [A-1](https://t/A-1) (p1) | stale |\n'
+    code, out, _ = run('shared_doc.py', 'next', w, '--section', 'Work review', '--allowed', 'Work review', '--content', c('t.md', table))
+    reqs = out['call']['requests'] if code == 0 else []
+    check('table after its header line', code == 0 and reqs[:2] == [
+        {'deleteContentRange': {'range': {'startIndex': 13, 'endIndex': 16}}}, {'insertText': {'location': {'index': 13}, 'text': 'Head'}}]
+          and {'insertTable': {'rows': 2, 'columns': 2, 'location': {'index': 17}}} in reqs
+          and [r['insertText'] for r in reqs if 'insertText' in r][1:] == [
+              {'location': {'index': 28}, 'text': 'stale'}, {'location': {'index': 26}, 'text': 'A-1 (p1)'},
+              {'location': {'index': 23}, 'text': 'Flags'}, {'location': {'index': 21}, 'text': 'Item'}]
+          and {'updateTextStyle': {'range': {'startIndex': 35, 'endIndex': 38}, 'textStyle': {'link': {'url': 'https://t/A-1'}},
+                                   'fields': 'link'}} in reqs
+          and {'updateTextStyle': {'range': {'startIndex': 21, 'endIndex': 25}, 'textStyle': {'bold': True}, 'fields': 'bold,link'}} in reqs, reqs)
+    dump = gdoc([('Work review', 'HEADING_1', False), ('Head', 'NORMAL_TEXT', False)])
+    cellp = lambda s: {'content': [{'paragraph': {'elements': [{'textRun': {'content': s + '\n'}}]}}]}  # noqa: E731
+    dump['body']['content'].append({'startIndex': 18, 'endIndex': 40, 'table': {'tableRows': [
+        {'tableCells': [cellp('Item'), cellp('Flags')]}, {'tableCells': [cellp('A-1 (p1)'), cellp('stale')]}]}})
+    code, out, _ = run('shared_doc.py', 'next', j('w2.json', dump), '--section', 'Work review', '--allowed', 'Work review',
+                       '--content', c('t.md', table))
+    check('a table read back compares equal', code == 0 and out.get('done') is True, out)
+
+    cf = j('cf.json', {'id': '9', 'title': 'T', 'version': {'number': 3}, 'body': {'storage': {'value':
+        '<h1>Actions</h1><ac:task-list><ac:task><ac:task-status>complete</ac:task-status><ac:task-body>Done one</ac:task-body></ac:task>'
+        '</ac:task-list><table><tbody><tr><th>A</th></tr><tr><td>1</td></tr></tbody></table>'}}})
+    code, out, _ = run('shared_doc.py', 'sections', cf)
+    check('confluence task list and table read', code == 0 and out['sections'][0]['text'] == ['- [x] Done one', '| A |', '| 1 |'], out)
+    code, out, _ = run('shared_doc.py', 'next', cf, '--section', 'Actions', '--allowed', 'Actions',
+                       '--content', c('cf.md', '- [x] Done one\n- [ ] New [ATL-2](https://t/ATL-2)\n'))
+    check('confluence task list written', code == 0 and out['call']['body'] == '<h1>Actions</h1><ac:task-list>'
+          '<ac:task><ac:task-status>complete</ac:task-status><ac:task-body>Done one</ac:task-body></ac:task>'
+          '<ac:task><ac:task-status>incomplete</ac:task-status><ac:task-body>New <a href="https://t/ATL-2">ATL-2</a></ac:task-body></ac:task>'
+          '</ac:task-list>', out)
+    loc = vault / 'Work' / 'wr.md'
+    loc.write_text('# Work review\n\nold\n', encoding='utf-8')
+    code, out, _ = run('shared_doc.py', 'next', str(loc), '--section', 'Work review', '--allowed', 'Work review',
+                       '--content', c('t.md', table), '--vault', str(vault))
+    check('local table written as markdown', code == 0 and loc.read_text(encoding='utf-8') ==
+          '# Work review\n\nHead\n| Item | Flags |\n| --- | --- |\n| [A-1](https://t/A-1) (p1) | stale |\n', loc.read_text(encoding='utf-8'))
+    code, out, _ = run('shared_doc.py', 'next', str(loc), '--section', 'Work review', '--allowed', 'Work review',
+                       '--content', c('t.md', table), '--vault', str(vault))
+    check('local table read back compares equal', code == 0 and out.get('done') is True, out)
+    struck = gdoc([('A', 'HEADING_1', False), ('gone', 'NORMAL_TEXT', True)])
+    struck['body']['content'][1]['paragraph']['elements'][0]['textRun']['textStyle'] = {'strikethrough': True}
+    code, out, _ = run('shared_doc.py', 'sections', j('s.json', struck))
+    check('struck-through text read as ~~', code == 0 and out['sections'][0]['text'] == ['- ~~gone~~'], out)
+
+
+def roles_tests(vault, v, tmp):
+    code, out, _ = run('roles.py', 'examples')
+    check('examples list six roles with core responsibilities', code == 0 and len(out['examples']) == 6
+          and all(e['core'] for e in out['examples']), out)
+    code, out, _ = run('roles.py', 'list', *v)
+    qa = out['roles'][0] if code == 0 else {}
+    check('list shows a role without its page and its holders', qa.get('exists') is False and qa.get('page') == 'Work/Roles/QA engineer.md'
+          and qa.get('holders') == ['Ana Diaz', 'Sam Lee'], out)
+    code, out, _ = run('roles.py', 'add', 'sprint-engineer', '--example', 'sprint-engineer', '--date', '2026-12-01', '--dry-run', *v)
+    check('add dry run writes nothing', code == 0 and out['written'] is False and not (vault / 'Work' / 'Roles').exists(), out)
+    code, out, _ = run('roles.py', 'add', 'sprint-engineer', '--example', 'sprint-engineer', '--date', '2026-12-01', *v)
+    pg = vault / 'Work' / 'Roles' / 'Sprint engineer.md'
+    cfg = json.loads((vault / '_2b' / 'config' / 'professional-base.json').read_text(encoding='utf-8'))
+    role = next((r for r in cfg['roles'] if r['id'] == 'sprint-engineer'), {})
+    check('add writes the page and the settings entry', code == 0 and pg.exists() and role.get('name') == 'Sprint engineer'
+          and all(c['sharing'] == 'private' for c in role.get('checks', [])), (out, role))
+    text = pg.read_text(encoding='utf-8')
+    check('page from the example', 'visibility: org' in text and '### Daily' in text and '- C1 Keep their work items current Done when:' in text
+          and '- 2026-12-01 \u00b7 effective 2026-12-01 \u00b7 role page created from the example sprint-engineer \u00b7 why: role set up' in text, text)
+    code, out, _ = run('roles.py', 'add', 'sprint-engineer', '--name', 'Again', *v)
+    check('add refuses an existing role', code == 1 and 'already exists' in out['error'], out)
+    code, out, _ = run('roles.py', 'add', 'Bad ID', '--name', 'X', *v)
+    check('add refuses a bad ID', code == 1, out)
+    code, out, _ = run('roles.py', 'show', 'Sprint engineer', *v)
+    check('show by name', code == 0 and len(out['core']) == 4 and out['core'][1]['group'] == 'daily' and len(out['log']) == 1, out)
+
+    (vault / '_2b' / 'config' / 'sources.json').write_text(json.dumps({'config-version': 1, 'sources': [
+        {'id': 'eng-ladder', 'kind': 'reference', 'name': 'Engineering ladder', 'locator': 'https://docs.example/ladder'}]}), encoding='utf-8')
+    changes = {'changes': [
+        {'action': 'add', 'group': 'weekly', 'text': 'Pair with a newer teammate', 'done-when': 'they can pick up work alone', 'why': 'team growing',
+         'effective': '2027-01-04'},
+        {'action': 'add', 'level': 'Senior', 'text': 'Leads the design of a feature end to end', 'why': 'clearer senior expectations'},
+        {'action': 'change', 'id': 'C2', 'text': 'Review teammates\' changes the same day', 'why': 'reviews were waiting'},
+        {'action': 'drop', 'id': 'C4', 'why': 'the planning meeting covers it'},
+        {'action': 'change', 'id': 'C9', 'text': 'x', 'why': 'y'},
+        {'action': 'add', 'group': 'daily', 'text': 'No reason given'}],
+        'references': {'add': ['eng-ladder', 'nope'], 'why': 'the company ladder'}}
+    f = Path(tmp) / 'rc.json'
+    f.write_text(json.dumps(changes), encoding='utf-8')
+    code, out, _ = run('roles.py', 'change', 'sprint-engineer', '--file', str(f), '--date', '2026-12-10', *v)
+    text = pg.read_text(encoding='utf-8')
+    check('change applies, logs and refuses', code == 0 and out['written'] and len(out['log']) == 5
+          and sorted(r['reason'][:10] for r in out['refused']) == ['every chan', 'no item C9', 'not a regi'], out)
+    check('change topic lines', out.get('topic-lines', [None])[0] ==
+          'Role change: Sprint engineer: added C5 "Pair with a newer teammate" (weekly) (2026-12-10, effective 2027-01-04)', out)
+    check('change writes the page', '### Weekly\n\n- C5 Pair with a newer teammate Done when: they can pick up work alone' in text
+          and '## Extra criteria for senior and lead holders\n\n### Senior\n\n- A1 Leads the design' in text
+          and '- C2 Review teammates\' changes the same day' in text and '- C4 ' not in text
+          and 'dropped C4 "Raise risks to the sprint early" \u00b7 why: the planning meeting covers it' in text
+          and '- `eng-ladder`: Engineering ladder (https://docs.example/ladder)' in text, text)
+    cfg = json.loads((vault / '_2b' / 'config' / 'professional-base.json').read_text(encoding='utf-8'))
+    role = next((r for r in cfg['roles'] if r['id'] == 'sprint-engineer'), {})
+    check('references saved in settings', role.get('references') == ['eng-ladder'], role)
+    code, out, _ = run('roles.py', 'changes', '--since', '2026-12-05', '--role', 'sprint-engineer', *v)
+    check('changes since a date', code == 0 and len(out['changes']) == 5 and out['topic-lines'][3].startswith('Role change: Sprint engineer: dropped C4'), out)
+    code, out, _ = run('roles.py', 'changes', '--since', '2026-12-10', '--role', 'sprint-engineer', *v)
+    check('changes after the date only', code == 0 and out['changes'] == [], out)
+    code, out, _ = run('roles.py', 'changes', '--since', '2026-11-01', '--person', 'Sam Lee', *v)
+    check('changes for a person\'s roles', code == 0 and out['changes'] == [], out)
+
+    pg.write_text(text.replace('### Weekly\n\n', '### Weekly\n\n- Keep the board tidy\n'), encoding='utf-8')
+    code, out, _ = run('roles.py', 'check', *v)
+    kinds = sorted(p['kind'] for p in out['problems'])
+    check('check finds a missing page and an item without an ID', code == 1 and kinds == ['role-item-without-id', 'role-page-missing'], out)
+    f.write_text(json.dumps({'changes': [{'action': 'change', 'id': 'C1', 'backup': 'a teammate on the same project', 'why': 'cover time off'}]}),
+                 encoding='utf-8')
+    code, out, _ = run('roles.py', 'change', 'sprint-engineer', '--file', str(f), '--date', '2026-12-12', *v)
+    text = pg.read_text(encoding='utf-8')
+    check('change gives an ID and logs it', code == 0 and '- C6 Keep the board tidy' in text and 'Backup: a teammate on the same project' in text
+          and 'ID C6 given to an item written without one' in text and out['topic-lines'] == [
+              'Role change: Sprint engineer: changed C1 backup "a teammate on the same project" (2026-12-12)'], out)
+    pg.write_text(text.replace('### Daily\n\n', '### Daily\n\nA stray paragraph\n'), encoding='utf-8')
+    code, out, _ = run('roles.py', 'change', 'sprint-engineer', '--file', str(f), *v)
+    check('change refuses a page with lines it can\'t read', code == 1 and 'A stray paragraph' in out['error'], out)
+    pg.write_text(text, encoding='utf-8')
+    (vault / 'Work' / 'Roles' / 'Old.md').write_text('# old\n', encoding='utf-8')
+    code, out, _ = run('roles.py', 'check', *v)
+    check('check finds a page without a role', any(p['kind'] == 'role-page-without-role' for p in out['problems']), out)
+    (vault / 'Work' / 'Roles' / 'Old.md').unlink()
+    (vault / '_2b' / 'config' / 'sources.json').unlink()
+
+
 def main():
+    sys.stdout.reconfigure(encoding='utf-8')
     with tempfile.TemporaryDirectory() as tmp:
         vault = Path(tmp) / 'vault'
         c = vault / 'Contacts'
@@ -301,8 +477,10 @@ def main():
             'roles': [{'id': 'qa-engineer', 'name': 'QA engineer', 'working-hours': 'mon-fri 07:00-15:00'}]}), encoding='utf-8')
         v = ['--vault', str(vault)]
         people_tests(vault, v)
+        roles_tests(vault, v, tmp)
         workhours_tests(vault, v)
         shared_doc_tests(tmp, vault)
+        rich_tests(Path(tmp), vault)
     for f in failures:
         print('FAIL', f)
     print(f'{len(failures)} failure(s)')

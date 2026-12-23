@@ -7,18 +7,30 @@ Usage (run in place, standard library only, Python 3.11+):
 plan --calendar <file> [--date D | --next-week] [--series K]
                          which series meet (calendar events as a JSON list: title, start, end, event-id,
                          recurring-id, attendees): occurrence name, window, last wrapped, sub-meeting, trigger times
-occurrence --series K --date D [--dump <doc>] [--out <file>]
-                         the new occurrence's outline with goals and open items carried, where to insert it, the
-                         sections the agent may write; a missing year section comes first
-carry --series K --date D --dump <doc> [--decisions <file> --next D | --missed --next D] [--out <file>]
+occurrence --series K --date D [--dump <doc>] [--checked <export>] [--out <file>]
+                         the new occurrence's outline with goal blocks and open items carried, where to insert it,
+                         the sections the agent may write; a missing year section comes first
+carry --series K --date D --dump <doc> [--checked <export>] [--decisions <file> --next D | --missed --next D] [--out <file>]
                          the open topics of occurrence D to sort; with decisions, the next occurrence's topic lines
-goals --series K --dump <doc> [--year Y] [--out <file>]
-                         the goal tracker lines rebuilt from the year's occurrences
+goals --series K --dump <doc> [--year Y] [--checked <export>] [--out <file>]
+                         the goal tracker table rebuilt from the year's occurrences, each goal's criteria and flags
+goal-apply --series K --date D --dump <doc> --file <updates> [--checked <export>] [--out <file>]
+                         occurrence D's Goals section with approved goal-update proposals applied
+focus (--series K --dump <doc> [--year Y] | --page P) [--file <changes> --date D] [--out <file>]
+                         a report's focus responsibilities on the record's year section (a 1:1 the user leads), or
+                         on a contact page (the user's own, or a 1:1 the other person leads); with --file, approved
+                         focus-update changes applied, each with its why; a missing section comes back to insert
+uncarry --series K --date D --dump <doc> [--checked <export>] [--out <file>]
+                         occurrence D's sections without carried lines already ticked where they came from
+messages --series K --file <drafts> [--send base | --send 1,3]
+                         reminder message drafts numbered and capped (messages.mode reminders); the texts to send
+links --series K --file <file> [--out <file>]
+                         work-item keys in the text linked, for the projects in work-review.link-projects
 section-map propose|save|check --series K --dump <doc> [--map <file>]
                          whose each section is in a document the other person leads; check refuses a changed layout
-work-review --series K --items <file> [--since D] [--out <file>]
-                         the work review lines from tracker results, with priority codes and flags
-briefing save|show --series K --date D [--file <file>]
+work-review --series K --items <file> [--since D] [--scope T] [--out <file>]
+                         the work review header line and table from tracker results, with priority codes and flags
+briefing save|show --series K --date D [--file <file>] [--changed <file>]
 run record --series K --kind prep|check|wrap --occurrence D [--note T] | run last --series K
 topics add --file F | event --id T --kind K [--note T] [--date D] | action --id T --owner O --text X [--due D]
        | action-set --id T --n N --status S | status --id T --to S | list [--status S]   (each with --series K)
@@ -30,6 +42,7 @@ review add --file F | list [--all] | decide [--approve N,..] [--dismiss N,..] [-
 check                     settings, library series, people, metrics and section maps (for health)
 
 <doc> is what shared_doc.py reads: a Google Docs or Confluence dump, or a local .md page in the vault.
+<export> shows tick state the read doesn't (Google Docs: the markdown export, "- [x] text" under each occurrence).
 Settings: _2b/config/meeting-cadence.json. See modules/meeting-cadence/module.md. Output is JSON on stdout.
 Exit codes: 0 done, 1 error or problems found, 2 usage.
 """
@@ -49,9 +62,25 @@ NAME = 'meeting-cadence'
 TYPES = ('1on1-user-leads', '1on1-other-leads', 'standing-group', 'project', 'ceremony')
 FLAGS = {'--next-week', '--missed', '--all', '--yes'}
 REVIEW_KINDS = ('tracker-item', 'record-update', 'goal-update', 'carried-topic', 'thread-note', 'message-draft',
-                'audience-preference', 'ceremony-topic', 'follow-up')
-GUIDE_VERSION = 1
-DONE = re.compile(r'^\s*(\[x\]|\u2705|~~|done:|done\b)', re.I)
+                'audience-preference', 'ceremony-topic', 'follow-up', 'person-note', 'focus-update')
+GUIDE_VERSION = 2
+DONE = re.compile(r'^\s*(\[x\]|\u2705|\u2611|\u2714|~~|done:|done\b)', re.I)
+CHECKBOX = re.compile(r'^\s*\[[ xX]\]\s+')
+GOAL_STATUSES = ('Not started', 'On track', 'At risk', 'Blocked', 'Done', 'Dropped')
+FINISHED = ('done', 'dropped', 'closed')
+GOAL_HEAD = re.compile(r'^(?:current\s+|new\s+)?goal(?:\s+(G\d+))?\s*:\s*(.*)$', re.I)
+LABEL_CRIT = re.compile(r'^success criteria\s*:?\s*$', re.I)
+LABEL_PROG = re.compile(r'^progress(?: this week)?\s*:?\s*$', re.I)
+META = re.compile(r'^(?:set|target|status)\s*:', re.I)
+DONE_WEEK = re.compile(r'\s*\(done week of [^()]*\)\s*$')
+CHANGED = '\u21ba'
+MET = '\u2705'
+PLACEHOLDER = '(set a new goal together)'
+NAMED_TOPICS = re.compile(r"^(.+?)['\u2019]s topics$", re.I)
+STALE_OCCURRENCES = 3
+BLOCKED = re.compile(r'block|on hold|waiting', re.I)
+REMINDER_SOURCES = ('asked', 'their-action')
+NAMES = (None, None)  # (the other person's first name, the user's), set per series by series_of
 GOAL = re.compile(r'^(G\d+)\s+(.*?)\s*(?:\(([^()]*:[^()]*)\))?\s*$')
 CARRIED = re.compile(r'\s*\((?:carried|follow-up) from (\d{4}-\d\d-\d\d)\)')
 OCC = re.compile(r'^(?:Week of )?(\d{4}-\d\d-\d\d)\b')
@@ -61,12 +90,13 @@ YEAR = re.compile(r'^\d{4}$')
 TEMPLATES = {
     '1on1': {'year': True, 'sections': ['Their topics', 'My topics', 'Goals', 'Action items', 'Notes'],
              'owned': ['My topics', 'Goals', 'Action items', 'Notes', 'Work review'], 'topics': ['Their topics', 'My topics'],
-             'carry': {'Goals': ('Goals', 'goals'), 'Action items': ('Action items', 'open')}},
+             'carry': {'Goals': ('Goals', 'goal-blocks'), 'Action items': ('Action items', 'open')}, 'checkbox': ('Action items',)},
     '1on1-own-doc': {'year': True, 'sections': ['Their topics', 'My topics', 'Support needed', 'Feedback requested', 'Goals',
                                                 'Action items', 'Notes'],
                      'owned': ['My topics', 'Support needed', 'Feedback requested', 'Goals', 'Action items', 'Notes'],
                      'topics': ['Their topics', 'My topics'],
-                     'carry': {'Goals': ('Goals', 'goals'), 'Action items': ('Action items', 'open')}},
+                     'carry': {'Goals': ('Goals', 'goal-blocks'), 'Action items': ('Action items', 'open')},
+                     'checkbox': ('Action items',)},
     'project': {'year': False, 'sections': ['Goals and milestones', 'Status since last time', 'Decisions', 'Risks and blockers',
                                             'Action items', 'Open questions', 'Notes'],
                 'owned': ['Goals and milestones', 'Status since last time', 'Decisions', 'Risks and blockers', 'Action items',
@@ -99,11 +129,15 @@ PRESETS = {
 TOPIC_EVENTS = ('raised', 'discussed', 'deferred', 'followed-up', 'note')
 TOPIC_STATUS = ('open', 'actions', 'looks-done', 'done', 'dropped')
 GUIDE = """This document is shared between the two of you for your 1:1s. If you use an AI agent with it, these are its rules.
-- Your agent may write in Their topics (your topics), update goal progress and status in Goals, add and tick your own items in Action items, and add notes marked as coming from your agent.
-- Your agent must never change My topics, the Work review, the Goal tracker, the section structure, markers, or any past occurrence.
-- Each occurrence is a section named Week of <Monday> (or a date), newest first, inside a section per year.
-- Mark a finished action item by starting it with [x]; finished items are not carried to the next occurrence.
-- Goals use the form G<number> <goal> (status: on-track, at-risk, blocked, done or dropped; target: YYYY-MM-DD)."""
+How it's laid out: a section per year, newest first, each with a Goal tracker, sometimes Focus responsibilities, and then one section per occurrence (Week of <Monday>, or a date), newest first; this guide is last.
+Which occurrence: use the one for the coming 1:1, or the one just held when asked about it afterwards. Never create an occurrence; if it isn't there yet, tell them it isn't there yet.
+What your agent may update, only when you ask: your topics (the topics section with your name); goal progress, status and new goal blocks; ticking a success criterion that's been met; your own action items (tick them, never delete them); notes, each starting "\U0001f916 From <your name>'s agent (before or after the 1:1, <date>): ".
+Goals use this block: "Goal G<n>: <one sentence>", then "Set: <date> \u00b7 Target: <date> \u00b7 Status: <Not started, On track, At risk, Blocked, Done or Dropped>", then "Success criteria:" with one checkbox per criterion, then "Progress this week:" with bullets. Success criteria are agreed in the 1:1: your agent never adds, rewords or removes one. Leave lines starting \u2705 (met) or \u21ba (changed in a 1:1) as they are.
+Mark something finished by ticking its checkbox, not by typing [x].
+Never changed by your agent: the other topics section, the Work review, the Goal tracker, Focus responsibilities (agreed in the 1:1), sections and headings, this guide, generated markers ("(carried from ...)", "(follow-up from ...)", "(from post-meeting notes ...)", the overlap number emoji), past occurrences except ticking an item, and anyone else's lines.
+What doesn't belong in this document: secrets and credentials, customer personal data, private messages, other people's private details, anything you weren't asked to add.
+How to change it: read the document fresh before writing and retry if it changed meanwhile, insert rather than replace, show the exact text before writing, and say afterwards what changed, with a link.
+Useful requests: "prep my topics for the 1:1", "update my goal progress", "what do I owe?", "after the 1:1: tick what's done and add my action items"."""
 
 
 # ---------- basics ----------
@@ -179,6 +213,8 @@ def series_of(root, fw, key):
     if lib.get('type') not in TYPES:
         raise VaultError(f'series {key} is of type {lib.get("type")}, which has no prep')
     entry = (cfg.get('series') or {}).get(key) or {}
+    global NAMES
+    NAMES = topic_names(root, fw, lib, entry)
     return cfg, lib, entry
 
 
@@ -262,10 +298,6 @@ def year_sections(doc):
     return [s for s in doc['sections'] if s['level'] == top and YEAR.match(s['title'].strip())]
 
 
-def sub(doc, occ, title):
-    return next((s for s in children(doc, occ) if s['title'].strip().lower() == title.lower()), None)
-
-
 def items_of(sec):
     return [(t.strip(), b) for t, b in (sec or {}).get('items', []) if t.strip()]
 
@@ -288,23 +320,278 @@ def carry_line(text, from_date):
     return f'{base} (carried from {first[1] if first else from_date})'
 
 
-def carried_items(doc, prev, tpl):
+def unmd(s):
+    """Markdown export text reduced to plain text: links to their text, emphasis and escapes removed."""
+    s = re.sub(r'\[([^\]]*)\]\([^)]*\)', r'\1', str(s))
+    s = re.sub(r'~~|\*\*|__', '', s)
+    return re.sub(r'\\([\\`*_{}\[\]()#+\-.!|~>])', r'\1', s).strip()
+
+
+def key_text(t):
+    """A line's text for matching across copies: plain, markers and carried notes left out, lower case."""
+    t = CHECKBOX.sub('', unmd(t))
+    t = re.sub(r'^\s*(\u2705|\u2611|\u2714)\s*', '', t)
+    t = CARRIED.sub('', DONE_WEEK.sub('', t))
+    return re.sub(r'\s+', ' ', t).strip().lower()
+
+
+def checked_of(path):
+    """{occurrence date: {key texts of ticked items}} from an export that shows tick state (Google Docs: the
+    markdown export, where a ticked item reads "- [x] text")."""
+    if not path:
+        return {}
+    out, cur = {}, None
+    p = Path(path)
+    if not p.is_file():
+        raise VaultError(f'no file {path}')
+    for line in p.read_text(encoding='utf-8-sig').splitlines():
+        h = re.match(r'^\s*#{1,6}\s+(.*)$', line)
+        if h:
+            od = occ_date(unmd(h[1]))
+            if od:
+                cur = od
+            continue
+        m = re.match(r'^\s*[-*+]\s+\[[xX]\]\s+(.*)$', line)
+        if m and cur:
+            out.setdefault(cur, set()).add(key_text(m[1]))
+    return out
+
+
+def is_done(text, od=None, checked=None):
+    t = text.strip()
+    return bool(DONE.match(t) or (checked and key_text(t) in checked.get(od, ())))
+
+
+def norm_status(s):
+    x = re.sub(r'[-_]', ' ', str(s or '')).strip().lower()
+    return next((st for st in GOAL_STATUSES if x.startswith(st.lower())), str(s or '').strip())
+
+
+def finished(status):
+    return str(status or '').strip().lower() in FINISHED
+
+
+def criterion(text, od, checked):
+    t = text.strip()
+    if t.startswith(CHANGED):
+        return {'text': t[len(CHANGED):].strip(), 'done': False, 'changed': True, 'line': t}
+    done = is_done(t, od, checked)
+    plain = re.sub(r'^(\u2705|\u2611|\u2714|\[[xX ]\])\s*', '', t)
+    if plain.startswith('~~') and plain.endswith('~~'):
+        plain = plain[2:-2]
+    return {'text': DONE_WEEK.sub('', plain).strip(), 'done': done, 'changed': False, 'line': t}
+
+
+def parse_goals(items, od=None, checked=None):
+    """Goals in a Goals section: blocks ("Goal G<n>: ...", "Set: · Target: · Status:", "Success criteria:",
+    "Progress this week:"), legacy blocks with no ID, or 1.0 one-line goals ("G<n> <goal> (status: ...; target: ...)")."""
+    goals = []
+    rows = [(CARRIED.sub('', t).strip() if not GOAL_HEAD.match(unmd(t)) else unmd(t), b) for t, b in items if t.strip()]
+    if not any(GOAL_HEAD.match(t) for t, _ in rows):
+        for t, _ in rows:
+            g = goal_fields(t)
+            if g:
+                goals.append({'id': g['id'], 'text': g['text'], 'set': '', 'target': g.get('target', ''),
+                              'status': norm_status(g.get('status', '')), 'criteria': [], 'progress': [],
+                              'placeholder': False, 'format': 'line'})
+        return goals
+    g, phase = None, 'progress'
+    for t, bullet in rows:
+        m = GOAL_HEAD.match(t)
+        if m:
+            text = m[2].strip()
+            g = {'id': m[1].upper() if m[1] else None, 'text': text, 'set': '', 'target': '', 'status': '',
+                 'criteria': [], 'progress': [], 'placeholder': not text or text == PLACEHOLDER or text.lower() == 'tbd',
+                 'format': 'block'}
+            goals.append(g)
+            phase = 'progress'
+            continue
+        if not g:
+            continue
+        if LABEL_CRIT.match(t):
+            phase = 'criteria'
+            continue
+        if LABEL_PROG.match(t):
+            phase = 'progress'
+            continue
+        if not bullet or META.match(t):
+            st = re.search(r'\bstatus\s*:\s*([^\u00b7|]+)', t, re.I)
+            se = re.search(r'\bset\s*:\s*([^\u00b7|]+)', t, re.I)
+            ta = re.search(r'\btarget\s*:\s*([^\u00b7|]+)', t, re.I)
+            if st or se or ta:
+                if st:
+                    g['status'] = norm_status(st[1])
+                if se:
+                    g['set'] = se[1].strip()
+                if ta:
+                    g['target'] = ta[1].strip()
+                continue
+        if phase == 'criteria':
+            g['criteria'].append(criterion(t, od, checked))
+        else:
+            g['progress'].append(t)
+    return goals
+
+
+def goal_history(doc, tpl, occs, checked=None):
+    """[(occurrence, goals)] oldest first, each goal with an ID: one written in the record, or the ID of the same
+    goal text earlier, or the next free number (legacy blocks with no ID)."""
+    seq = sorted(occs, key=lambda s: occ_date(s['title']))
+    parsed = [(o, parse_goals(items_of(sub(doc, o, 'Goals')), occ_date(o['title']), checked)) for o in seq]
+    used = {g['id'] for _, gs in parsed for g in gs if g['id']}
+    known = {}
+    for _, gs in parsed:
+        for g in gs:
+            if g['placeholder'] and not g['id']:
+                continue
+            k = key_text(g['text'])
+            if not g['id']:
+                g['id'] = known.get(k) or next_goal_id(used)
+                g['assigned'] = True
+                used.add(g['id'])
+            if not g['placeholder']:
+                known[k] = g['id']
+    return parsed
+
+
+def next_goal_id(used):
+    n = max((int(x[1:]) for x in used if re.fullmatch(r'G\d+', x or '')), default=0) + 1
+    return f'G{n}'
+
+
+def goal_block(g, set_default, done_week):
+    """Outline lines for a goal carried to a new occurrence: open criteria as checkboxes, met ones as
+    "✅ <criterion> (done week of <date>)", changed (↺) ones left behind; progress empty."""
+    lines = [f'Goal {g["id"]}: {g["text"] or PLACEHOLDER}',
+             f'Set: {g.get("set") or set_default} \u00b7 Target: {g.get("target") or "TBD"} \u00b7 Status: {g.get("status") or "Not started"}',
+             'Success criteria:']
+    for c in g.get('criteria') or []:
+        if c['changed']:
+            continue
+        if not c['done']:
+            lines.append(f'- [ ] {c["text"]}')
+        elif c['line'].startswith(MET):
+            lines.append(f'- {c["line"]}')
+        else:
+            lines.append(f'- {MET} {c["text"]} (done week of {done_week})')
+    lines.append('Progress this week:')
+    return lines
+
+
+def criteria_sig(g):
+    """The goal's criteria and whether each is met; changed (↺) lines stay in their occurrence, so they're left out."""
+    return tuple(sorted((key_text(c['text']), c['done']) for c in g.get('criteria') or [] if not c['changed']))
+
+
+def topic_names(root, fw, lib, entry):
+    """First names for the topic headings: (the other person's, the user's), None where unknown."""
+    library, _ = modules(fw)
+    their = None
+    pages = [p['page'] for p in entry.get('people') or []] or list(lib.get('people') or [])
+    try:
+        me = library.People(root, fw, library.settings(root, fw)).user_page()
+    except (VaultError, AttributeError):
+        me = None
+    for pg in pages:
+        if pg and pg != me:
+            their = str(pg).split()[0]
+            break
+    return their, (str(me).split()[0] if me else None)
+
+
+def display(title):
+    """A template section's heading in a new occurrence: topic sections carry people's names (D185)."""
+    their, mine = NAMES
+    if title == 'Their topics' and their:
+        return f"{their}'s topics"
+    if title == 'My topics' and mine:
+        return f"{mine}'s topics"
+    return title
+
+
+def sub(doc, occ, title):
+    """The occurrence's sub-section with this template title; topic sections are found by the 1.0 heading
+    ("Their topics", "My topics") or the named one ("<First name>'s topics")."""
+    if not occ:
+        return None
+    kids = children(doc, occ)
+    want = {title.lower(), display(title).lower()}
+    hit = next((s for s in kids if s['title'].strip().lower() in want), None)
+    if hit or title not in ('Their topics', 'My topics'):
+        return hit
+    mine = (NAMES[1] or '').lower()
+    for s in kids:
+        m = NAMED_TOPICS.match(s['title'].strip())
+        if not m:
+            continue
+        is_mine = bool(mine) and m[1].strip().lower() == mine
+        if (title == 'My topics') == is_mine:
+            return s
+    return None
+
+
+def link_keys(text, cfg):
+    """Work-item keys in text linked, only for the tracker projects in work-review.link-projects (D181); keys
+    already inside a link are left alone."""
+    wr = cfg.get('work-review') or {}
+    projects = {p.upper() for p in wr.get('link-projects') or []}
+    url = wr.get('key-url') or ''
+    if not projects or '{key}' not in url:
+        return text
+    out, last = [], 0
+    for m in re.finditer(r'\[[^\]\n]*\]\([^)\s]*\)|\b([A-Z][A-Z0-9]+)-(\d+)\b', text):
+        if m[1] and m[1] in projects:
+            out.append(text[last:m.start()] + f'[{m[0]}]({url.replace("{key}", m[0])})')
+            last = m.end()
+    return ''.join(out) + text[last:]
+
+
+def unlink(s):
+    return re.sub(r'\[([^\]\n]+)\]\([^()\s]+\)', r'\1', s)
+
+
+def link_lines(lines, cfg):
+    return [link_keys(x, cfg) if not x.lstrip().startswith('#') else x for x in lines]
+
+
+def carried_items(doc, prev, tpl, history=None, checked=None, new_date=None):
+    """{target section: [outline lines]} carried from occurrence prev: goal blocks (1:1s), open goal lines
+    (projects), open items; finished items (ticked, struck through, ✅, [x]) stay behind."""
     out = {}
     if not prev:
+        if 'goal-blocks' in [m for _, m in tpl['carry'].values()] and new_date:
+            out['Goals'] = goal_block({'id': next_goal_id(set()), 'text': ''}, new_date, new_date)
         return out
-    d = occ_date(prev['title']).isoformat()
+    pd = occ_date(prev['title'])
+    d = pd.isoformat()
     for src, (dst, mode) in tpl['carry'].items():
+        if mode == 'goal-blocks':
+            goals = next((gs for o, gs in history or [] if o is prev), None)
+            if goals is None:
+                goals = parse_goals(items_of(sub(doc, prev, src)), pd, checked)
+            used = {g['id'] for _, gs in history or [] for g in gs if g['id']}
+            open_ = [g for g in goals if not g['placeholder'] and not finished(g['status'])]
+            lines = []
+            for g in open_:
+                lines += goal_block(g, d, d)
+            if not open_:
+                ph = next((g for g in goals if g['placeholder'] and g['id']), None)
+                lines = goal_block({'id': ph['id'] if ph else next_goal_id(used), 'text': ''}, new_date or d, d)
+            out[dst] = lines
+            continue
         for text, _ in items_of(sub(doc, prev, src)):
             if mode == 'goals':
                 g = goal_fields(text)
-                if g and g.get('status', '').lower() in ('done', 'dropped', 'closed'):
+                if g and finished(g.get('status')):
                     continue
-                if not g and DONE.match(text):
+                if not g and is_done(text, pd, checked):
                     continue
-            elif DONE.match(text):
+            elif is_done(text, pd, checked):
                 continue
-            out.setdefault(dst, []).append(carry_line(text, d))
+            line = carry_line(CHECKBOX.sub('', text), d)
+            out.setdefault(dst, []).append(('- [ ] ' if dst in tpl.get('checkbox', ()) else '- ') + line)
     return out
+
 
 
 # ---------- plan ----------
@@ -398,12 +685,17 @@ def cmd_plan(root, fw, args):
 def outline(name, sections, carried):
     lines = [f'# {name}', '']
     for s in sections:
-        lines += [f'## {s}', '']
-        for x in carried.get(s, []):
-            lines.append(f'- {x}')
+        lines += [f'## {display(s)}', '']
+        lines += carried.get(s, [])
         if carried.get(s):
             lines.append('')
     return lines
+
+
+def all_occurrences(doc, tpl):
+    if tpl['year']:
+        return [s for y in year_sections(doc) for s in occurrences(doc, tpl, y)]
+    return occurrences(doc, tpl)
 
 
 def place(doc, occs, d, container_into=None, after=None, end_before=None):
@@ -421,7 +713,7 @@ def place(doc, occs, d, container_into=None, after=None, end_before=None):
     return {'mode': 'end', 'path': None}
 
 
-def cmd_occurrence(root, fw, key, d, dump, out):
+def cmd_occurrence(root, fw, key, d, dump, out, checked_file=None):
     cfg, lib, entry = series_of(root, fw, key)
     tname, tpl = template_of(lib, entry)
     if not tpl:
@@ -431,9 +723,10 @@ def cmd_occurrence(root, fw, key, d, dump, out):
     d = day(d)
     name = occurrence_name(entry.get('cadence', 'weekly'), d)
     doc = load_doc(root, fw, dump)
+    checked = checked_of(checked_file)
     guide = next((s for s in doc['sections'] if s['title'].strip().lower() == 'agent guide'), None)
     sections = list(tpl['sections']) + (['Work review'] if work_review_on(lib, entry, cfg) else [])
-    owned = [s for s in tpl['owned'] if s in sections]
+    owned = [display(s) for s in tpl['owned'] if s in sections]
     if tpl['year']:
         y = str(d.year)
         years = year_sections(doc)
@@ -443,19 +736,18 @@ def cmd_occurrence(root, fw, key, d, dump, out):
             yplace = ({'mode': 'before', 'path': newer_first[0]['path']} if newer_first else
                       {'mode': 'after', 'path': years[-1]['path']} if years else
                       {'mode': 'before', 'path': guide['path']} if guide else {'mode': 'end', 'path': None})
-            lines = [f'# {y}', '', '## Goal tracker', '']
+            lines = [f'# {y}', '', '## Goal tracker', ''] + (focus_carry(doc, years, y) if tname == '1on1' else [])
             return {'series': key, 'step': 'year', 'name': y, 'outline': lines, 'outline-file': write_out(out, lines),
                     'place': yplace, 'allowed': [y], 'then': 'insert it, read the document again and run occurrence again'}
         occs = occurrences(doc, tpl, ysec)
         parent = ysec['path']
         tracker = sub(doc, ysec, 'Goal tracker')
         where = place(doc, occs, d, container_into=ysec, after=tracker)
-        prev_all = [s for y_ in years for s in occurrences(doc, tpl, y_)]
     else:
         occs = occurrences(doc, tpl)
         parent = ''
         where = place(doc, occs, d, end_before=guide)
-        prev_all = occs
+    prev_all = all_occurrences(doc, tpl)
     path = (parent + ' > ' if parent else '') + name
     allowed = [parent] if parent else [name]
     write_paths = [f'{path} > {s}' for s in owned]
@@ -463,11 +755,13 @@ def cmd_occurrence(root, fw, key, d, dump, out):
         return {'series': key, 'step': 'exists', 'name': name, 'path': path, 'allowed': write_paths}
     earlier = sorted((s for s in prev_all if occ_date(s['title']) < d), key=lambda s: occ_date(s['title']))
     prev = earlier[-1] if earlier else None
-    carried = carried_items(doc, prev, tpl)
+    history = goal_history(doc, tpl, earlier, checked) if 'goal-blocks' in [m for _, m in tpl['carry'].values()] else None
+    carried = {k: link_lines(v, cfg) for k, v in carried_items(doc, prev, tpl, history, checked, d.isoformat()).items()}
     lines = outline(name, sections, carried)
     return {'series': key, 'step': 'occurrence', 'template': tname, 'name': name, 'path': path,
             'previous': prev['path'] if prev else None, 'carried': carried, 'outline': lines,
             'outline-file': write_out(out, lines), 'place': where, 'allowed': allowed, 'write-allowed': write_paths}
+
 
 
 # ---------- carry (topic check) ----------
@@ -488,13 +782,14 @@ def cmd_carry(root, fw, args):
         raise VaultError(f'series {key} has no topic sections to carry')
     d = day(option(args, '--date'))
     doc = load_doc(root, fw, option(args, '--dump'))
+    checked = checked_of(option(args, '--checked'))
     occ = find_occ(doc, d, tpl)
     if not occ:
         raise VaultError(f'no occurrence for {d} in the document')
     topics, n = [], 0
     for sec in tpl['topics']:
         for text, _ in items_of(sub(doc, occ, sec)):
-            if DONE.match(text):
+            if is_done(text, d, checked):
                 continue
             n += 1
             topics.append({'n': n, 'section': sec, 'text': text})
@@ -531,10 +826,10 @@ def cmd_carry(root, fw, args):
             raise VaultError(f'topic {t["n"]}: outcome must be covered, partly or not')
         if t['section'] != 'My topics' and '(from their topics)' not in line:
             line += ' (from their topics)'
-        if CARRIED.sub('', line).strip() not in {CARRIED.sub('', e).strip() for e in existing}:
-            new.append(line)
+        if CARRIED.sub('', line).strip() not in {CARRIED.sub('', unlink(e)).strip() for e in existing}:
+            new.append(link_keys(line, cfg))
     lines = [f'- {x}' for x in existing + new]
-    out.update({'next': target_name, 'section': f'{target["path"]} > My topics' if target else None,
+    out.update({'next': target_name, 'section': (mine['path'] if mine else f'{target["path"]} > {display("My topics")}') if target else None,
                 'needs-occurrence': target is None, 'added': new, 'content': lines,
                 'content-file': write_out(option(args, '--out'), lines)})
     return out
@@ -542,47 +837,489 @@ def cmd_carry(root, fw, args):
 
 # ---------- goals ----------
 
-def cmd_goals(root, fw, key, dump, year, out):
-    _, lib, entry = series_of(root, fw, key)
+def goal_link(doc, occ):
+    t = occ_date(occ['title']).isoformat()
+    if doc['kind'] == 'google-docs' and occ.get('heading-id'):
+        return f'[{t}](#heading={occ["heading-id"]})'
+    if doc['kind'] == 'local':
+        return f'[{t}](#{occ["title"].strip().replace(" ", "%20")})'
+    return t
+
+
+def cmd_goals(root, fw, key, dump, year, out, checked_file=None):
+    cfg, lib, entry = series_of(root, fw, key)
     _, tpl = template_of(lib, entry)
     if not tpl or not tpl['year']:
         raise VaultError(f'series {key} has no goal tracker (1:1 records only)')
     doc = load_doc(root, fw, dump)
+    checked = checked_of(checked_file)
     years = year_sections(doc)
     if not years:
         raise VaultError('no year section in the document')
     ysec = next((s for s in years if s['title'].strip() == str(year)), None) if year else years[0]
     if not ysec:
         raise VaultError(f'no {year} section in the document')
-    occs = sorted(occurrences(doc, tpl, ysec), key=lambda s: occ_date(s['title']))
-    goals = {}
-    for occ in occs:
+    # IDs come from every occurrence so far; the tracker shows this year's
+    history = goal_history(doc, tpl, all_occurrences(doc, tpl), checked)
+    mine = {id(o) for o in occurrences(doc, tpl, ysec)}
+    goals, seen = {}, {}
+    for n, (occ, gs) in enumerate(history):
         od = occ_date(occ['title']).isoformat()
-        for text, _ in items_of(sub(doc, occ, 'Goals')):
-            g = goal_fields(text)
-            if not g:
+        for g in gs:
+            if g['placeholder']:
                 continue
-            row = goals.setdefault(g['id'], {'id': g['id'], 'set': od})
-            row.update(text=g['text'], last=od, occurrence=occ['path'])
-            for k in ('status', 'target'):
-                if g.get(k):
-                    row[k] = g[k]
-            if row.get('status', '').lower() in ('done', 'dropped', 'closed'):
+            before = seen.get(g['id'])
+            discussed = (before is None or bool(g['progress']) or g['status'] != before['status']
+                         or criteria_sig(g) != criteria_sig(before))
+            seen[g['id']] = g
+            if id(occ) not in mine:
+                continue
+            row = goals.setdefault(g['id'], {'id': g['id'], 'set': g['set'] or od, 'last': od, 'last-n': n,
+                                             'occurrence': occ['path'], 'link': goal_link(doc, occ)})
+            row.update(text=g['text'], target=g['target'] or row.get('target', ''), status=g['status'] or row.get('status', ''),
+                       format=g['format'], **{'criteria-met': [c['text'] for c in g['criteria'] if c['done'] and not c['changed']],
+                                              'criteria-open': [c['text'] for c in g['criteria'] if not c['done'] and not c['changed']]})
+            if g.get('assigned'):
+                row['id-assigned'] = True
+            if discussed:
+                row.update(last=od, **{'last-n': n, 'occurrence': occ['path'], 'link': goal_link(doc, occ)})
+            if finished(row['status']):
                 row.setdefault('closed', od)
             else:
                 row.pop('closed', None)
-    rows = sorted(goals.values(), key=lambda r: r['id'])
-    lines = []
+    total = len(history)
+    rows = sorted(goals.values(), key=lambda r: int(r['id'][1:]))
     for r in rows:
-        parts = [r['id'], r['text'], f'set {r["set"]}']
-        if r.get('target'):
-            parts.append(f'target {r["target"]}')
-        parts += [r.get('status', 'no status'), f'last discussed {r["last"]}']
-        if r.get('closed'):
-            parts.append(f'closed {r["closed"]}')
-        lines.append('- ' + ' · '.join(parts))
+        f = []
+        if not finished(r['status']):
+            if r['status'] in ('At risk', 'Blocked'):
+                f.append(r['status'].lower())
+            if total - 1 - r['last-n'] >= STALE_OCCURRENCES:
+                f.append('stale')
+            if not r['criteria-open'] and not r['criteria-met']:
+                f.append('no criteria')
+        r['flags'] = f
+        r.pop('last-n', None)
+    lines = ['| Goal | Set | Target | Status | Last discussed | Closed |']
+    for r in rows:
+        lines.append(f'| {r["id"]} {cell(r["text"])} | {r["set"]} | {r["target"] or "TBD"} | {r["status"] or "Not started"} '
+                     f'| {r["link"]} | {r.get("closed", "")} |')
+    if not rows:
+        lines = ['No goals yet.']
     return {'series': key, 'section': f'{ysec["path"]} > Goal tracker', 'goals': rows, 'content': lines,
             'content-file': write_out(out, lines)}
+
+
+def cell(s):
+    return str(s or '').replace('|', '/').replace('\n', ' ').strip()
+
+
+def cmd_goal_apply(root, fw, args):
+    """The occurrence's Goals section with approved goal-update proposals applied, for shared_doc.py next."""
+    key = option(args, '--series')
+    cfg, lib, entry = series_of(root, fw, key)
+    _, tpl = template_of(lib, entry)
+    if not tpl or 'goal-blocks' not in [m for _, m in tpl['carry'].values()]:
+        raise VaultError(f'series {key} keeps no goal blocks (1:1 records only)')
+    d = day(option(args, '--date'))
+    doc = load_doc(root, fw, option(args, '--dump'))
+    checked = checked_of(option(args, '--checked'))
+    occ = find_occ(doc, d, tpl)
+    if not occ:
+        raise VaultError(f'no occurrence for {d} in the document')
+    sec = sub(doc, occ, 'Goals')
+    if not sec:
+        raise VaultError(f'occurrence {occ["path"]} has no Goals section')
+    history = goal_history(doc, tpl, all_occurrences(doc, tpl), checked)
+    goals = next(gs for o, gs in history if o is occ)
+    used = {g['id'] for _, gs in history for g in gs if g['id']}
+    ups = load_json_file(option(args, '--file'))
+    ups = [ups] if isinstance(ups, dict) else ups
+    stamp = d.isoformat()
+    for u in ups:
+        u = u.get('change', u) if isinstance(u, dict) else u
+        if not isinstance(u, dict) or not u.get('goal'):
+            raise VaultError('each update needs goal (an ID such as G2, or "new")')
+        if str(u['goal']).lower() == 'new':
+            if not str(u.get('text') or '').strip():
+                raise VaultError('a new goal needs text')
+            ph = next((g for g in goals if g['placeholder']), None)
+            g = ph or {'id': next_goal_id(used), 'criteria': [], 'progress': [], 'set': '', 'target': '', 'status': ''}
+            g.update(text=u['text'].strip(), placeholder=False, set=g.get('set') or stamp, format='block')
+            used.add(g['id'])
+            if not ph:
+                goals.append(g)
+        else:
+            g = next((x for x in goals if x['id'] == str(u['goal']).upper() and not x['placeholder']), None)
+            if not g:
+                raise VaultError(f'no goal {u["goal"]} in occurrence {occ["path"]}')
+        if u.get('status'):
+            st = norm_status(u['status'])
+            if st not in GOAL_STATUSES:
+                raise VaultError(f'status must be one of {", ".join(GOAL_STATUSES)}')
+            g['status'] = st
+        if u.get('target'):
+            g['target'] = day(u['target']).isoformat()
+        open_ = {key_text(c['text']): c for c in g['criteria'] if not c['done'] and not c['changed']}
+        for ch in u.get('criteria-change') or []:
+            if not str(ch.get('why') or '').strip():
+                raise VaultError(f'{g["id"]}: every criteria change needs its why')
+            c = open_.get(key_text(ch.get('from') or ''))
+            if not c:
+                raise VaultError(f'{g["id"]}: no open criterion "{ch.get("from")}"; nothing is guessed')
+            if not str(ch.get('to') or '').strip():
+                raise VaultError(f'{g["id"]}: a criteria change needs the new wording (to)')
+            i = g['criteria'].index(c)
+            g['criteria'][i:i + 1] = [
+                {'text': c['text'], 'done': False, 'changed': True, 'line': f'{CHANGED} {c["text"]} (changed {stamp}: {ch["why"].strip()})'},
+                {'text': ch['to'].strip(), 'done': False, 'changed': False, 'line': ch['to'].strip()}]
+            del open_[key_text(c['text'])]
+        for t in u.get('criteria-done') or []:
+            c = open_.get(key_text(t))
+            if not c:
+                raise VaultError(f'{g["id"]}: no open criterion "{t}" to mark met')
+            c.update(done=True, line=f'{MET} {c["text"]}')
+        for t in u.get('criteria') or []:
+            if str(t).strip() and key_text(t) not in {key_text(c['text']) for c in g['criteria']}:
+                g['criteria'].append({'text': str(t).strip(), 'done': False, 'changed': False, 'line': str(t).strip()})
+        for t in u.get('progress') or []:
+            if str(t).strip() and str(t).strip() not in g['progress']:
+                g['progress'].append(str(t).strip())
+    lead = []
+    for t, b in items_of(sec):
+        if GOAL_HEAD.match(unmd(t)):
+            break
+        lead.append(('- ' if b else '') + t)
+    lines = lead[:]
+    for g in goals:
+        lines.append(f'Goal {g["id"]}: {g["text"] or PLACEHOLDER}')
+        lines.append(f'Set: {g.get("set") or stamp} \u00b7 Target: {g.get("target") or "TBD"} \u00b7 Status: {g.get("status") or "Not started"}')
+        lines.append('Success criteria:')
+        for c in g['criteria']:
+            if c['changed']:
+                lines.append(f'- {c["line"]}')
+            elif c['done']:
+                lines.append(f'- {c["line"]}' if c['line'].startswith(MET) else f'- {MET} {c["text"]}')
+            else:
+                lines.append(f'- [ ] {c["text"]}')
+        lines.append('Progress this week:')
+        lines += [f'- {x}' for x in g['progress']]
+    lines = link_lines(lines, cfg)
+    return {'series': key, 'section': sec['path'], 'content': lines, 'content-file': write_out(option(args, '--out'), lines),
+            'next': 'show the change, then write it with shared_doc.py next --section <section> --allowed <section>'}
+
+
+# ---------- uncarry ----------
+
+# ---------- focus responsibilities (D199, D201) ----------
+
+FOCUS = 'Focus responsibilities'
+FOCUS_HEAD = ['Responsibility', 'From', 'How often', 'Since']
+FOCUS_ID = re.compile(r'^(F\d+)\s+(.*)$')
+FOCUS_ACTIONS = ('add', 'change', 'drop')
+
+
+def roles_mod(fw):
+    modules(fw)
+    import people as base  # noqa: E402
+    import roles  # noqa: E402
+    return base, roles
+
+
+def series_person(root, fw, lib, entry):
+    """The other person's page in a 1:1 series."""
+    library, _ = modules(fw)
+    try:
+        me = library.People(root, fw, library.settings(root, fw)).user_page()
+    except (VaultError, AttributeError):
+        me = None
+    pages = [p['page'] for p in entry.get('people') or []] or list(lib.get('people') or [])
+    return next((pg for pg in pages if pg and pg != me), None)
+
+
+def row_cells(text):
+    t = text.strip()
+    if not (t.startswith('|') and t.endswith('|')):
+        return None
+    return [c.strip() for c in t[1:-1].split('|')]
+
+
+def parse_focus(sec):
+    """(items, change lines) from a Focus responsibilities section."""
+    items, changes, in_changes = [], [], False
+    for text, bullet in items_of(sec):
+        cells = row_cells(text)
+        if cells is not None:
+            if cells[0].lower() == FOCUS_HEAD[0].lower() or set(''.join(cells)) <= set('-: '):
+                continue
+            cells += [''] * (4 - len(cells))
+            m = FOCUS_ID.match(cells[0])
+            items.append({'id': m[1] if m else '', 'text': (m[2] if m else cells[0]).strip(), 'from': cells[1],
+                          'often': cells[2], 'since': cells[3]})
+            continue
+        if text.lower().rstrip(':') == 'changes':
+            in_changes = True
+            continue
+        if in_changes and bullet:
+            changes.append(text)
+    for it in items:
+        if not it['id']:
+            used = [int(i['id'][1:]) for i in items if i['id']]
+            it['id'] = f'F{max(used, default=0) + 1}'
+    return items, changes
+
+
+def roles_line(root, fw, person, doc_kind):
+    base, roles = roles_mod(fw)
+    cfg, _ = roles.settings(root, fw)
+    rec = base.people(root).get(person) if person else None
+    ids = base.as_list((rec or {}).get('fm', {}).get('roles')) if rec else []
+    names = []
+    for r in cfg['roles']:
+        if r['id'] in ids:
+            names.append(f'[{r["name"]}]({r["shared-url"]})' if r.get('shared-url') and doc_kind != 'local' else r['name'])
+    return 'Roles: ' + (' \u00b7 '.join(names) if names else '(none set)')
+
+
+def focus_lines(roles_l, items, changes):
+    lines = [roles_l]
+    if items:
+        lines.append('| ' + ' | '.join(FOCUS_HEAD) + ' |')
+        lines += [f'| {i["id"]} {cell(i["text"])} | {cell(i["from"])} | {cell(i["often"])} | {i["since"]} |' for i in items]
+    else:
+        lines.append('No focus responsibilities yet.')
+    if changes:
+        lines += ['Changes:'] + [f'- {c}' for c in changes]
+    return lines
+
+
+def apply_focus(root, fw, items, changes, spec, d, occ_name):
+    """items and change lines with the approved focus-update changes applied; refused changes listed, never guessed."""
+    _, roles = roles_mod(fw)
+    cfg, _ = roles.settings(root, fw)
+    refused, pages = [], {}
+    stamp = f'{d.isoformat()}' + (f' ({occ_name})' if occ_name else '')
+    for ch in spec.get('changes') if isinstance(spec, dict) else spec or []:
+        action, why = ch.get('action'), str(ch.get('why') or '').strip()
+        if action not in FOCUS_ACTIONS:
+            refused.append({'change': ch, 'reason': 'action must be add, change or drop'})
+            continue
+        if not why:
+            refused.append({'change': ch, 'reason': 'every change needs its why'})
+            continue
+        src = None
+        if ch.get('role'):
+            try:
+                role = roles.find_role(cfg, ch['role'])
+            except VaultError as e:
+                refused.append({'change': ch, 'reason': str(e)})
+                continue
+            if role['id'] not in pages:
+                pages[role['id']] = roles.load_page(root, role)[1] or {'core': [], 'criteria': []}
+            ref = next((i for i in pages[role['id']]['core'] + pages[role['id']]['criteria']
+                        if i['id'] == str(ch.get('item') or '').upper()), None)
+            if ch.get('item') and not ref:
+                refused.append({'change': ch, 'reason': f'no item {ch.get("item")} on the {role["name"]} role page; never guessed'})
+                continue
+            src = (f'{role["name"]} {ref["id"]}' if ref else role['name'], ref)
+        if action == 'add':
+            text = str(ch.get('text') or (src[1]['text'] if src and src[1] else '')).strip()
+            if not text:
+                refused.append({'change': ch, 'reason': 'add needs text, or a role and item'})
+                continue
+            used = [int(i['id'][1:]) for i in items]
+            it = {'id': f'F{max(used, default=0) + 1}', 'text': text, 'from': src[0] if src else 'Own',
+                  'often': str(ch.get('often') or (dict(roles.GROUPS).get(src[1].get('group'), '') if src and src[1] else '')).strip(),
+                  'since': d.isoformat()}
+            items.append(it)
+            changes.append(f'{stamp}: added {it["id"]} "{it["text"]}" \u00b7 why: {why}')
+            continue
+        it = next((i for i in items if i['id'] == str(ch.get('id') or '').upper()), None)
+        if not it:
+            refused.append({'change': ch, 'reason': f'no focus responsibility {ch.get("id")}; never guessed'})
+            continue
+        if action == 'drop':
+            items.remove(it)
+            changes.append(f'{stamp}: dropped {it["id"]} "{it["text"]}" \u00b7 why: {why}')
+            continue
+        before = dict(it)
+        for k in ('text', 'often'):
+            if str(ch.get(k) or '').strip():
+                it[k] = str(ch[k]).strip()
+        if src:
+            it['from'] = src[0]
+        what = '; '.join(f'{k} "{before[k]}" \u2192 "{it[k]}"' for k in ('text', 'from', 'often') if before[k] != it[k])
+        if not what:
+            refused.append({'change': ch, 'reason': 'nothing would change'})
+            continue
+        changes.append(f'{stamp}: changed {it["id"]} {what} \u00b7 why: {why}')
+    return refused
+
+
+def cmd_focus(root, fw, args):
+    """A report's focus responsibilities on the year section of the 1:1 record the user leads, or on a contact page
+    (the user's own, or for a 1:1 the other person leads); with --file, approved focus-update changes applied."""
+    d = day(option(args, '--date')) if option(args, '--date') else date.today()
+    occ_name = None
+    if option(args, '--page'):
+        base, _ = roles_mod(fw)
+        person = base.link_name(option(args, '--page'))
+        rec = base.need(base.people(root), person)
+        doc = load_doc(root, fw, str(rec['path']))
+        sec = next((s for s in doc['sections'] if s['title'].strip().lower() == FOCUS.lower()), None)
+        top = [s for s in doc['sections'] if s['level'] == min((x['level'] for x in doc['sections']), default=1)]
+        kids = children(doc, top[0]) if top else []
+        place_ = ({'mode': 'after', 'path': kids[-1]['path']} if kids else
+                  {'mode': 'into', 'path': top[0]['path']} if top else {'mode': 'end', 'path': None})
+        allowed, key = [FOCUS], None
+    else:
+        key = option(args, '--series')
+        cfg, lib, entry = series_of(root, fw, key)
+        tname, tpl = template_of(lib, entry)
+        if lib.get('type') != '1on1-user-leads' or not tpl or not tpl['year']:
+            raise VaultError(f'series {key}: focus responsibilities go on the year section of a 1:1 the user leads; '
+                             'for the user\'s own or a 1:1 the other person leads, use --page with the contact page')
+        if (entry.get('record') or {}).get('owner') == 'other':
+            raise VaultError(f'series {key} uses the other person\'s document, which is never written: use --page')
+        person = series_person(root, fw, lib, entry)
+        doc = load_doc(root, fw, option(args, '--dump'))
+        years = year_sections(doc)
+        y = option(args, '--year') or (years[0]['title'].strip() if years else None)
+        ysec = next((s for s in years if s['title'].strip() == str(y)), None)
+        if not ysec:
+            raise VaultError(f'no {y or "year"} section in the document: run occurrence first')
+        sec = sub(doc, ysec, FOCUS)
+        tracker = sub(doc, ysec, 'Goal tracker')
+        place_ = {'mode': 'after', 'path': tracker['path']} if tracker else {'mode': 'into', 'path': ysec['path']}
+        allowed = [ysec['path']]
+        occ = next((o for o in occurrences(doc, tpl, ysec) if occ_date(o['title']) == d), None)
+        occ_name = occ['title'].strip() if occ else occurrence_name(entry.get('cadence', 'weekly'), d)
+    items, changes = parse_focus(sec)
+    refused = []
+    if option(args, '--file'):
+        refused = apply_focus(root, fw, items, changes, load_json_file(option(args, '--file')), d, occ_name)
+    lines = focus_lines(roles_line(root, fw, person, doc['kind']), items, changes)
+    out = {'series': key, 'person': person, 'items': items, 'changes': changes, 'refused': refused}
+    if sec:
+        out.update(step='write', section=sec['path'], allowed=[sec['path']] if not key else allowed + [sec['path']],
+                   content=lines, **{'content-file': write_out(option(args, '--out'), lines)})
+    else:
+        outline_ = [f'# {FOCUS}', ''] + lines + ['']
+        out.update(step='insert', outline=outline_, place=place_, allowed=allowed,
+                   **{'outline-file': write_out(option(args, '--out'), outline_)})
+    return out
+
+
+def focus_carry(doc, years, new_year):
+    """The previous year's focus responsibilities for the new year section, without its change lines."""
+    older = [s for s in years if s['title'].strip() < new_year]
+    if not older:
+        return []
+    sec = sub(doc, older[0], FOCUS)
+    if not sec:
+        return []
+    items, _ = parse_focus(sec)
+    if not items:
+        return []
+    roles_l = next((t for t, _ in items_of(sec) if t.startswith('Roles:')), 'Roles: (none set)')
+    return [f'## {FOCUS}', ''] + focus_lines(roles_l, items, []) + ['']
+
+
+def cmd_uncarry(root, fw, args):
+    """Carried lines in occurrence D that were already ticked where they came from: the section text without
+    them, for shared_doc.py next on the user's yes. Nothing else is removed."""
+    key = option(args, '--series')
+    cfg, lib, entry = series_of(root, fw, key)
+    _, tpl = template_of(lib, entry)
+    if not tpl:
+        raise VaultError(f'series {key} keeps no record')
+    d = day(option(args, '--date'))
+    doc = load_doc(root, fw, option(args, '--dump'))
+    checked = checked_of(option(args, '--checked'))
+    occ = find_occ(doc, d, tpl)
+    if not occ:
+        raise VaultError(f'no occurrence for {d} in the document')
+    occ_by_date = {occ_date(s['title']): s for s in all_occurrences(doc, tpl)}
+    sections = []
+    for src, (dst, mode) in tpl['carry'].items():
+        if mode != 'open':
+            continue
+        sec = sub(doc, occ, dst)
+        if not sec:
+            continue
+        keep, drop = [], []
+        for t, b in items_of(sec):
+            m = CARRIED.search(t)
+            origin = occ_by_date.get(day(m[1])) if m else None
+            done_there = False
+            if origin:
+                k = key_text(t)
+                done_there = any(key_text(x) == k and is_done(x, occ_date(origin['title']), checked)
+                                 for x, _ in items_of(sub(doc, origin, src)))
+            (drop if done_there else keep).append((t, b))
+        if drop:
+            lines = [('- ' + ('[ ] ' if dst in tpl.get('checkbox', ()) and not CHECKBOX.match(t) else '') + t) if b else t
+                     for t, b in keep]
+            sections.append({'section': sec['path'], 'remove': [t for t, _ in drop], 'content': lines})
+    out = option(args, '--out')
+    if out and sections:
+        for i, s in enumerate(sections):
+            s['content-file'] = write_out(out if len(sections) == 1 else f'{out}.{i + 1}', s['content'])
+    return {'series': key, 'occurrence': occ['path'], 'sections': sections,
+            'next': 'show what would be removed; on the user\'s yes write each with shared_doc.py next' if sections else 'nothing to remove'}
+
+
+# ---------- message reminders ----------
+
+def cmd_messages(root, fw, args):
+    """Wrap message drafts in reminders mode: a base message per person plus at most messages.max-lines reminder
+    lines, numbered across the wrap, required ones (asked for in the meeting) first, then the person's own new
+    action items. With --send base or --send 1,3: the messages to send."""
+    key = option(args, '--series')
+    cfg, lib, entry = series_of(root, fw, key)
+    msg = entry.get('messages') or {}
+    cap = msg.get('max-lines', 4)
+    drafts = load_json_file(option(args, '--file'))
+    if not isinstance(drafts, list):
+        raise VaultError('--file must hold a list of {person, base, lines: [{text, source}]}')
+    excluded = set(msg.get('exclude') or [])
+    n, out, refused = 0, [], []
+    for dr in drafts:
+        person = dr.get('person')
+        if person in excluded:
+            refused.append({'person': person, 'reason': 'excluded from message drafts'})
+            continue
+        if not str(dr.get('base') or '').strip():
+            raise VaultError(f'{person}: a draft needs its base message')
+        lines = []
+        for ln in dr.get('lines') or []:
+            src = ln.get('source')
+            if src not in REMINDER_SOURCES:
+                refused.append({'person': person, 'text': ln.get('text'),
+                                'reason': 'reminders hold only what was asked for in the meeting or the person\'s own new '
+                                          'action items; never the user\'s commitments, sensitive material or other sources'})
+                continue
+            if ln.get('sensitive'):
+                refused.append({'person': person, 'text': ln.get('text'), 'reason': 'sensitive'})
+                continue
+            lines.append({'text': str(ln.get('text') or '').strip(), 'required': src == 'asked'})
+        lines.sort(key=lambda x: not x['required'])
+        kept, over = lines[:cap], lines[cap:]
+        for x in kept:
+            n += 1
+            x['n'] = n
+        out.append({'person': person, 'base': dr['base'].strip(), 'lines': kept, 'left-out': [x['text'] for x in over]})
+    res = {'series': key, 'drafts': out, 'refused': refused, 'max-lines': cap,
+           'next': 'show them; reply "send" for the base messages or "send 1, 3" to add those lines; nothing is sent before'}
+    send = option(args, '--send')
+    if send:
+        pick = set() if send.strip().lower() in ('base', 'send') else {int(x) for x in re.findall(r'\d+', send)}
+        known = {x['n'] for d in out for x in d['lines']}
+        if pick - known:
+            raise VaultError(f'no reminder line {sorted(pick - known)}')
+        res['send'] = [{'person': d['person'], 'text': '\n'.join([d['base']] + [f'- {x["text"]}' for x in d['lines'] if x['n'] in pick])}
+                       for d in out]
+    return res
 
 
 # ---------- section map ----------
@@ -650,7 +1387,33 @@ def priority_levels(cfg):
     return PRESETS[pm.get('preset') or 'p0-p6']
 
 
-def cmd_work_review(root, fw, key, items_file, since, out):
+def resolve_priority(name, levels):
+    """(code, on hold) for a tracker priority name: a configured name shows its code; a name with a leading code
+    ("P1 Major") resolves to that code; anything else is shown as it is."""
+    n = str(name or '').strip().lower()
+    for code, names, hold in levels:
+        if n in names:
+            return code, hold
+    m = re.match(r'^(p\d+)\b', n)
+    if m:
+        for code, names, hold in levels:
+            if code.lower() == m[1] or m[1] in names:
+                return code, hold
+        return m[1].upper(), False
+    return (str(name).strip() if name else '?'), False
+
+
+def priority_rank(code, levels):
+    """Sort rank of a shown priority code: its place in the configured levels (highest first), a P-code not
+    configured by its number, anything else after every configured level."""
+    for i, (c, _, _) in enumerate(levels):
+        if c == code:
+            return i
+    m = re.match(r'^P(\d+)$', str(code))
+    return int(m[1]) if m else len(levels)
+
+
+def cmd_work_review(root, fw, key, items_file, since, out, scope=None):
     cfg, lib, entry = series_of(root, fw, key)
     items = load_json_file(items_file)
     if not isinstance(items, list):
@@ -660,15 +1423,14 @@ def cmd_work_review(root, fw, key, items_file, since, out):
     since_d = day(since) if since else None
     groups = {'in-progress': [], 'todo': [], 'done': []}
     flags = {'blocked': 0, 'stale': 0, 'done-since': 0}
-    rank = {code: i for i, (code, _, _) in enumerate(levels)}
     for it in items:
         cat = it.get('status-category') or 'todo'
         if cat not in groups:
             raise VaultError(f'status-category must be todo, in-progress or done, not {cat}')
-        pname = str(it.get('priority') or '').lower()
-        code, hold = next(((c, h) for c, names, h in levels if pname in names), ('?', False))
+        code, hold = resolve_priority(it.get('priority'), levels)
         f = []
-        if it.get('blocked'):
+        status = str(it.get('status') or cat)
+        if cat != 'done' and (it.get('blocked') or BLOCKED.search(status)):
             f.append('blocked')
         days_in = it.get('days-in-status')
         if cat != 'done' and not hold and isinstance(days_in, int) and days_in >= stale:
@@ -679,17 +1441,16 @@ def cmd_work_review(root, fw, key, items_file, since, out):
             f.append('done since last time')
         for x in f:
             flags['done-since' if x.startswith('done') else x] += 1
-        text = f'[{code}] {it.get("key", "")} {it.get("title", "")}'.strip()
-        detail = str(it.get('status') or cat) + (f', {days_in}d' if isinstance(days_in, int) and cat != 'done' else '')
-        line = f'{text} — {detail}' + ''.join(f' · {x}' for x in f) + (f' · {it["url"]}' if it.get('url') else '')
-        groups[cat].append((rank.get(code, 99), line))
-    lines = []
-    for cat, title in (('in-progress', 'In progress'), ('todo', 'To do'), ('done', 'Done since last time')):
-        if groups[cat]:
-            lines.append(f'{title}:')
-            lines += [f'- {ln}' for _, ln in sorted(groups[cat], key=lambda x: x[0])]
+        k = it.get('key', '')
+        item = (f'[{k}]({it["url"]})' if it.get('url') and k else k) + f' ({code.lower()})'
+        row = f'| {item} | {cell(it.get("title"))} | {cell(status)} | {days_in if isinstance(days_in, int) and cat != "done" else ""} | {", ".join(f)} |'
+        groups[cat].append(((priority_rank(code, levels), -(days_in if isinstance(days_in, int) else -1)), row))
+    tracker = cfg['work-review'].get('tracker') or 'the work tracker'
+    head = (f'Refreshed from {tracker} {datetime.now().strftime("%Y-%m-%d %H:%M")} \u00b7 {scope or "open items and those done since last time"}'
+            ' \u00b7 overwritten on each prep, so add discussion points under your topics.')
+    rows = [r for cat in ('in-progress', 'todo', 'done') for _, r in sorted(groups[cat], key=lambda x: x[0])]
+    lines = [head] + (['| Item | Summary | Status | Days in status | Flags |'] + rows if rows else ['Nothing open.'])
     return {'series': key, 'content': lines, 'flags': flags, 'content-file': write_out(out, lines)}
-
 
 # ---------- briefings, runs ----------
 
@@ -697,7 +1458,7 @@ def briefing_path(root, key, d):
     return Path(root) / 'Work' / 'Briefings' / day(d).isoformat() / f'{key}.md'
 
 
-def cmd_briefing(root, fw, action, key, d, file):
+def cmd_briefing(root, fw, action, key, d, file, changed=None):
     _, lib, _ = series_of(root, fw, key)
     p = briefing_path(root, key, d)
     if action == 'show':
@@ -706,6 +1467,13 @@ def cmd_briefing(root, fw, action, key, d, file):
     body = Path(file or '').read_text(encoding='utf-8') if file and Path(file).is_file() else None
     if body is None:
         raise VaultError('briefing save needs --file <file>')
+    if changed:
+        notes = [x for x in Path(changed).read_text(encoding='utf-8').splitlines() if x.strip()] if Path(changed).is_file() else None
+        if notes is None:
+            raise VaultError(f'no file {changed}')
+        if notes:
+            body = '## Changed since you last saw this\n\n' + '\n'.join(x if x.lstrip().startswith('-') else f'- {x}' for x in notes) \
+                + '\n\n' + body
     refreshed = 0
     if p.is_file():
         m = re.search(r'^refreshed: (\d+)$', p.read_text(encoding='utf-8'), re.M)
@@ -958,6 +1726,18 @@ def cmd_review(root, fw, action, args):
                     raise VaultError('each proposal needs change.text and why (the evidence, cited)')
                 if n.get('visibility'):
                     visibility.parse(n['visibility'])
+                if n['kind'] == 'goal-update':
+                    for k in ('criteria', 'criteria-done', 'progress'):
+                        if k in ch and not (isinstance(ch[k], list) and all(isinstance(x, str) for x in ch[k])):
+                            raise VaultError(f'goal-update {k} must be a list of texts')
+                    for c in ch.get('criteria-change') or []:
+                        if not isinstance(c, dict) or not str(c.get('from') or '').strip() or not str(c.get('to') or '').strip() \
+                                or not str(c.get('why') or '').strip():
+                            raise VaultError('each criteria-change needs from, to and why')
+                if n['kind'] == 'focus-update':
+                    for c in ch.get('changes') or [None]:
+                        if not isinstance(c, dict) or c.get('action') not in FOCUS_ACTIONS or not str(c.get('why') or '').strip():
+                            raise VaultError('focus-update needs change.changes: [{action add|change|drop, id or text or role and item, why}]')
                 key = n.get('key') or f'{n["kind"]}|{ch.get("target", "")}|{ch["text"].strip().lower()}'
                 if any(e.get('key') == key and e['status'] in ('pending', 'approved') for e in entries):
                     skipped.append(key)
@@ -1092,7 +1872,7 @@ def need(args, *names):
 def main(argv):
     sys.stdout.reconfigure(encoding='utf-8')
     cmds = ('plan', 'occurrence', 'carry', 'goals', 'section-map', 'work-review', 'briefing', 'run', 'topics', 'project',
-            'guide', 'check', 'review')
+            'guide', 'check', 'review', 'goal-apply', 'uncarry', 'messages', 'links', 'focus')
     if not argv or argv[0] not in cmds:
         print(__doc__, file=sys.stderr)
         sys.exit(2)
@@ -1110,13 +1890,33 @@ def main(argv):
             emit(cmd_plan(root, fw, args))
         if cmd == 'occurrence':
             need(args, '--series', '--date')
-            emit(cmd_occurrence(root, fw, option(args, '--series'), option(args, '--date'), option(args, '--dump'), option(args, '--out')))
+            emit(cmd_occurrence(root, fw, option(args, '--series'), option(args, '--date'), option(args, '--dump'), option(args, '--out'),
+                                option(args, '--checked')))
         if cmd == 'carry':
             need(args, '--series', '--date', '--dump')
             emit(cmd_carry(root, fw, args))
         if cmd == 'goals':
             need(args, '--series', '--dump')
-            emit(cmd_goals(root, fw, option(args, '--series'), option(args, '--dump'), option(args, '--year'), option(args, '--out')))
+            emit(cmd_goals(root, fw, option(args, '--series'), option(args, '--dump'), option(args, '--year'), option(args, '--out'),
+                           option(args, '--checked')))
+        if cmd == 'goal-apply':
+            need(args, '--series', '--date', '--dump', '--file')
+            emit(cmd_goal_apply(root, fw, args))
+        if cmd == 'focus':
+            if not option(args, '--page'):
+                need(args, '--series', '--dump')
+            emit(cmd_focus(root, fw, args))
+        if cmd == 'uncarry':
+            need(args, '--series', '--date', '--dump')
+            emit(cmd_uncarry(root, fw, args))
+        if cmd == 'messages':
+            need(args, '--series', '--file')
+            emit(cmd_messages(root, fw, args))
+        if cmd == 'links':
+            need(args, '--series', '--file')
+            cfg, _, _ = series_of(root, fw, option(args, '--series'))
+            lines = link_lines(Path(option(args, '--file')).read_text(encoding='utf-8').splitlines(), cfg)
+            emit({'series': option(args, '--series'), 'content': lines, 'content-file': write_out(option(args, '--out'), lines)})
         if cmd == 'section-map':
             if not pos or pos[0] not in ('propose', 'save', 'check'):
                 emit({'error': 'section-map needs propose, save or check'}, 2)
@@ -1125,12 +1925,14 @@ def main(argv):
             emit(*r) if isinstance(r, tuple) else emit(r)
         if cmd == 'work-review':
             need(args, '--series', '--items')
-            emit(cmd_work_review(root, fw, option(args, '--series'), option(args, '--items'), option(args, '--since'), option(args, '--out')))
+            emit(cmd_work_review(root, fw, option(args, '--series'), option(args, '--items'), option(args, '--since'), option(args, '--out'),
+                                 option(args, '--scope')))
         if cmd == 'briefing':
             if not pos or pos[0] not in ('save', 'show'):
                 emit({'error': 'briefing needs save or show'}, 2)
             need(args, '--series', '--date')
-            emit(cmd_briefing(root, fw, pos[0], option(args, '--series'), option(args, '--date'), option(args, '--file')))
+            emit(cmd_briefing(root, fw, pos[0], option(args, '--series'), option(args, '--date'), option(args, '--file'),
+                              option(args, '--changed')))
         if cmd == 'run':
             if not pos or pos[0] not in ('record', 'last'):
                 emit({'error': 'run needs record or last'}, 2)

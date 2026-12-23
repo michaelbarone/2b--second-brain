@@ -38,18 +38,33 @@
               "owner": {"type": "string", "enum": ["user", "other"], "default": "user", "description": "other: the other person's document, written only where the section map allows"}
             }
           },
-          "extra-sources": {"type": "array", "items": {"type": "string"}, "description": "Source or set IDs from the registry beyond the library series' own"},
+          "extra-sources": {
+            "type": "array",
+            "description": "Sources beyond the library series' own: a source or set ID from the registry, or {source, look-for, mode} to say what matters for this series",
+            "items": {
+              "type": ["string", "object"],
+              "required": ["source"],
+              "additionalProperties": false,
+              "properties": {
+                "source": {"type": "string", "description": "Source or set ID from the registry"},
+                "look-for": {"type": "string", "description": "What matters in it for this person or series"},
+                "mode": {"type": "string", "enum": ["changes", "state"], "default": "changes", "description": "changes: what changed since the window start; state: also its current state (open rows, unanswered questions, items due before the next occurrence)"}
+              }
+            }
+          },
           "style": {"type": "string", "enum": ["bullets", "narrative", "action-items", "terse"], "description": "Output style for this series; default from Professional Base"},
           "messages": {
             "type": "object",
             "description": "Post-meeting message drafts, sent only on an explicit 'send'",
             "additionalProperties": false,
             "properties": {
-              "mode": {"type": "string", "enum": ["off", "recap", "reminders"], "default": "off"},
+              "mode": {"type": "string", "enum": ["off", "recap", "reminders"], "default": "off", "description": "recap: a summary to the group; reminders: a base message per person plus numbered reminder lines"},
+              "max-lines": {"type": "integer", "default": 4, "minimum": 0, "description": "Reminders: most reminder lines per person, required ones first"},
               "exclude": {"type": "array", "items": {"type": "string"}, "description": "Contact pages never to draft for"}
             }
           },
           "work-review": {"type": "boolean", "description": "The work review section; default on for 1:1s the user leads and projects when a tracker is set"},
+          "doc-folder": {"type": "string", "description": "1:1 the user leads: the folder (ID or path) a new shared document is created in"},
           "template": {"type": "string", "description": "Record template name from modules/meeting-cadence/templates.md; default per type"},
           "status": {"type": "string", "enum": ["active", "closed"], "default": "active"},
           "metrics": {"type": "array", "items": {"type": "string"}, "description": "1:1 the other person leads: metric IDs from the shared list"},
@@ -129,7 +144,9 @@
       "additionalProperties": false,
       "properties": {
         "tracker": {"type": "string", "default": "", "description": "Source ID of the work tracker"},
-        "stale-days": {"type": "integer", "default": 10, "minimum": 1, "description": "Days in one status before an item is flagged stale"}
+        "stale-days": {"type": "integer", "default": 10, "minimum": 1, "description": "Days in one status before an item is flagged stale"},
+        "link-projects": {"type": "array", "default": [], "items": {"type": "string"}, "description": "Tracker project keys whose work-item keys are linked in record text (e.g. ABC for ABC-123); others stay plain"},
+        "key-url": {"type": "string", "default": "", "description": "Link for a work-item key, with {key} where the key goes, e.g. https://tracker.example/browse/{key}"}
       }
     },
     "rhythm": {

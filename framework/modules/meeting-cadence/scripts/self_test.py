@@ -4,7 +4,7 @@ shared_doc.py for inserts) as an agent would.
 Usage: python -E -P modules/meeting-cadence/scripts/self_test.py      (exit code 0 when every check passes)
 The build runs it on every release; it writes only inside a temporary folder it removes afterwards.
 """
-import json, subprocess, sys, tempfile
+import json, re, subprocess, sys, tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -63,10 +63,11 @@ def setup(vault):
             'retro': {'cadence': 'biweekly', 'kind': 'retro', 'format': ['Went well', 'To improve', 'Ideas'], 'min-window-days': 14},
         },
         'metrics': [{'id': 'mttr', 'name': 'Time to restore'}],
-        'work-review': {'tracker': 'jira', 'stale-days': 5},
+        'work-review': {'tracker': 'the tracker', 'stale-days': 5, 'link-projects': ['ATL'],
+                        'key-url': 'https://tracker.example/browse/{key}'},
     }))
-    write(vault / 'Contacts' / 'Me.md', '---\nself: true\nids: [email:me@example.com]\nreports: ["[[Sam Lee]]"]\n---\n# Me\n')
-    write(vault / 'Contacts' / 'Sam Lee.md', '---\nids: [email:sam@example.com]\nmanager: "[[Me]]"\n---\n# Sam\n')
+    write(vault / 'Contacts' / 'Alex Rivera.md', '---\nself: true\nids: [email:me@example.com]\nreports: ["[[Sam Lee]]"]\n---\n# Alex\n')
+    write(vault / 'Contacts' / 'Sam Lee.md', '---\nids: [email:sam@example.com]\nmanager: "[[Alex Rivera]]"\n---\n# Sam\n')
     write(vault / 'Work' / 'Meetings' / 'index.json', json.dumps({'meetings': [
         {'meeting': '1on1-sam/2026-12-14 Sam', 'series': '1on1-sam', 'start': '2026-12-14T10:00', 'status': 'summarized'},
         {'meeting': 'leads/2026-12-10 Leads', 'series': 'leads', 'start': '2026-12-10T09:00', 'status': 'summarized'},
@@ -108,29 +109,40 @@ def record_tests(vault, tmp, v):
     check('year inserted', code == 0 and '# 2026\n\n## Goal tracker' in rec.read_text(encoding='utf-8'), (out, err))
     code, out, _ = run('occurrence', '--series', '1on1-sam', '--date', '2026-12-14', '--dump', str(rec),
                        '--out', str(Path(tmp) / 'o.md'), *v)
-    check('first occurrence after the tracker', code == 0 and out['step'] == 'occurrence'
+    check('first occurrence after the tracker, with named topics and a placeholder goal', code == 0 and out['step'] == 'occurrence'
           and out['place'] == {'mode': 'after', 'path': '2026 > Goal tracker'} and out['allowed'] == ['2026']
-          and '## Work review' in out['outline'] and out['carried'] == {}, out)
+          and "## Sam's topics" in out['outline'] and "## Alex's topics" in out['outline'] and '## Work review' in out['outline']
+          and out['carried'].get('Goals', [''])[0] == 'Goal G1: (set a new goal together)', out)
     run('insert', str(rec), '--outline', str(Path(tmp) / 'o.md'), '--after', '2026 > Goal tracker', '--allowed', '2026', *v, script=SHARED)
     text = rec.read_text(encoding='utf-8')
-    text = text.replace('### Their topics\n', '### Their topics\n\n- Promotion timeline\n- [x] Laptop\n')
-    text = text.replace('### My topics\n', '### My topics\n\n- On-call load\n')
-    text = text.replace('### Goals\n', '### Goals\n\n- G01 Lead the migration (status: on-track; target: 2027-03-31)\n'
-                                       '- G02 Mentor Bo (status: done)\n')
-    text = text.replace('### Action items\n', '### Action items\n\n- Sam: draft the plan\n- [x] Me: approve leave\n')
+    text = text.replace("### Sam's topics\n", "### Sam's topics\n\n- Promotion timeline\n- [x] Laptop\n")
+    text = text.replace("### Alex's topics\n", "### Alex's topics\n\n- On-call load\n")
+    goals = ('Goal G1: Lead the migration to the new platform\n'
+             'Set: 2026-12-14 \u00b7 Target: 2027-03-31 \u00b7 Status: On track\n'
+             'Progress this week:\n- Kickoff held\n'
+             'Success criteria:\n- [ ] Plan approved by the team\n- [x] Pilot service moved\n- ~~Runbook written~~\n'
+             '- \u2705 Owners named (done week of 2026-12-07)\n- \u21ba Old wording (changed 2026-12-14: scope cut)\n- [ ] Two services moved\n'
+             'Goal: Mentor a new hire\nSet: 2026-12-14 \u00b7 Target: TBD \u00b7 Status: Done\nSuccess criteria:\nProgress this week:\n')
+    text = re.sub(r'### Goals\n\n(.*?)(?=### Action items)', lambda m: '### Goals\n\n' + goals + '\n', text, flags=re.S)
+    text = text.replace('### Action items\n', '### Action items\n\n- [ ] Sam: draft the plan for ATL-12\n- [x] Alex: approve leave\n')
     rec.write_text(text, encoding='utf-8')
     code, out, _ = run('occurrence', '--series', '1on1-sam', '--date', '2026-12-21', '--dump', str(rec),
                        '--out', str(Path(tmp) / 'o2.md'), *v)
-    check('carry goals and open items', code == 0 and out['carried'] == {
-        'Goals': ['G01 Lead the migration (status: on-track; target: 2027-03-31) (carried from 2026-12-14)'],
-        'Action items': ['Sam: draft the plan (carried from 2026-12-14)']}
+    check('carry goal blocks and open items', code == 0 and out['carried'] == {
+        'Goals': ['Goal G1: Lead the migration to the new platform',
+                  'Set: 2026-12-14 \u00b7 Target: 2027-03-31 \u00b7 Status: On track', 'Success criteria:',
+                  '- [ ] Plan approved by the team', '- \u2705 Pilot service moved (done week of 2026-12-14)',
+                  '- \u2705 Runbook written (done week of 2026-12-14)', '- \u2705 Owners named (done week of 2026-12-07)',
+                  '- [ ] Two services moved', 'Progress this week:'],
+        'Action items': ['- [ ] Sam: draft the plan for [ATL-12](https://tracker.example/browse/ATL-12) (carried from 2026-12-14)']}
           and out['place'] == {'mode': 'before', 'path': '2026 > Week of 2026-12-14'}
-          and '2026 > Week of 2026-12-21 > My topics' in out['write-allowed']
-          and '2026 > Week of 2026-12-21 > Their topics' not in out['write-allowed'], out)
+          and "2026 > Week of 2026-12-21 > Alex's topics" in out['write-allowed']
+          and "2026 > Week of 2026-12-21 > Sam's topics" not in out['write-allowed'], out)
     code, out, err = run('insert', str(rec), '--outline', str(Path(tmp) / 'o2.md'), '--before', '2026 > Week of 2026-12-14',
                          '--allowed', '2026', *v, script=SHARED)
     text = rec.read_text(encoding='utf-8')
-    check('new occurrence first', code == 0 and text.index('Week of 2026-12-21') < text.index('Week of 2026-12-14'), (out, err))
+    check('new occurrence first, criteria as checkboxes', code == 0 and text.index('Week of 2026-12-21') < text.index('Week of 2026-12-14')
+          and '- [ ] Plan approved by the team' in text, (out, err))
     code, out, _ = run('occurrence', '--series', '1on1-sam', '--date', '2026-12-23', '--dump', str(rec), *v)
     check('same week exists', code == 0 and out['step'] == 'exists', out)
 
@@ -143,9 +155,9 @@ def record_tests(vault, tmp, v):
                        '--next', '2026-12-21', '--out', str(Path(tmp) / 'c.md'), *v)
     check('carry decisions', code == 0 and out['content'] == [
         '- Promotion: confirm the review date (follow-up from 2026-12-14) (from their topics)',
-        '- On-call load (carried from 2026-12-14)'] and out['section'] == '2026 > Week of 2026-12-21 > My topics', out)
-    code, out, err = run('next', str(rec), '--section', '2026 > Week of 2026-12-21 > My topics', '--content', str(Path(tmp) / 'c.md'),
-                         '--allowed', '2026 > Week of 2026-12-21 > My topics', *v, script=SHARED)
+        '- On-call load (carried from 2026-12-14)'] and out['section'] == "2026 > Week of 2026-12-21 > Alex's topics", out)
+    code, out, err = run('next', str(rec), '--section', "2026 > Week of 2026-12-21 > Alex's topics", '--content', str(Path(tmp) / 'c.md'),
+                         '--allowed', "2026 > Week of 2026-12-21 > Alex's topics", *v, script=SHARED)
     code, out, _ = run('carry', '--series', '1on1-sam', '--date', '2026-12-14', '--dump', str(rec), '--missed', '--next', '2026-12-21', *v)
     check('carry keeps existing and skips repeats', code == 0 and out['added'] == ['Promotion timeline (carried from 2026-12-14) (from their topics)']
           and len(out['content']) == 3, out)
@@ -153,14 +165,65 @@ def record_tests(vault, tmp, v):
     code, out, _ = run('carry', '--series', '1on1-sam', '--date', '2026-12-14', '--dump', str(rec), '--decisions', bad, '--next', '2026-12-21', *v)
     check('partly needs text', code == 1, out)
 
-    text = rec.read_text(encoding='utf-8').replace('- G01 Lead the migration (status: on-track; target: 2027-03-31) (carried from 2026-12-14)',
-                                                   '- G01 Lead the migration (status: at-risk; target: 2027-03-31)')
-    rec.write_text(text, encoding='utf-8')
+    # the goal tracker: a carried goal isn't "discussed" until it has progress, a status change or a criteria change
     code, out, _ = run('goals', '--series', '1on1-sam', '--dump', str(rec), *v)
-    check('goal tracker', code == 0 and out['content'] == [
-        '- G01 · Lead the migration · set 2026-12-14 · target 2027-03-31 · at-risk · last discussed 2026-12-21',
-        '- G02 · Mentor Bo · set 2026-12-14 · done · last discussed 2026-12-14 · closed 2026-12-14']
-          and out['section'] == '2026 > Goal tracker', out)
+    rows = {r['id']: r for r in out['goals']} if code == 0 else {}
+    check('goal tracker last discussed ignores plain carries', rows.get('G1', {}).get('last') == '2026-12-14'
+          and rows.get('G2', {}).get('closed') == '2026-12-14' and rows.get('G2', {}).get('id-assigned') is True
+          and out['content'][0].startswith('| Goal |') and '[2026-12-14](#Week%20of%202026-12-14)' in out['content'][1], out)
+    upd = jfile(tmp, 'gu.json', {'goal': 'G1', 'status': 'at risk', 'progress': ['Waiting on budget'],
+                                 'criteria-done': ['Plan approved by the team'],
+                                 'criteria-change': [{'from': 'Two services moved', 'to': 'Three services moved', 'why': 'more in scope'}]})
+    code, out, err = run('goal-apply', '--series', '1on1-sam', '--date', '2026-12-21', '--dump', str(rec), '--file', upd,
+                         '--out', str(Path(tmp) / 'g.md'), *v)
+    check('goal-apply', code == 0 and 'Set: 2026-12-14 \u00b7 Target: 2027-03-31 \u00b7 Status: At risk' in out['content']
+          and '- \u2705 Plan approved by the team' in out['content']
+          and '- \u21ba Two services moved (changed 2026-12-21: more in scope)' in out['content']
+          and out['content'][out['content'].index('- \u21ba Two services moved (changed 2026-12-21: more in scope)') + 1] == '- [ ] Three services moved'
+          and '- Waiting on budget' in out['content'], (out, err))
+    run('next', str(rec), '--section', out['section'] if code == 0 else 'x', '--content', str(Path(tmp) / 'g.md'),
+        '--allowed', '2026 > Week of 2026-12-21 > Goals', *v, script=SHARED)
+    code, out, _ = run('goals', '--series', '1on1-sam', '--dump', str(rec), *v)
+    rows = {r['id']: r for r in out['goals']} if code == 0 else {}
+    check('goal tracker after progress', rows.get('G1', {}).get('last') == '2026-12-21' and rows['G1']['status'] == 'At risk'
+          and 'at risk' in rows['G1']['flags'] and 'Plan approved by the team' in rows['G1']['criteria-met'], out)
+    for bad_u, why in (({'goal': 'G1', 'criteria-change': [{'from': 'No such thing', 'to': 'x', 'why': 'y'}]}, 'unknown from'),
+                       ({'goal': 'G1', 'criteria-change': [{'from': 'Three services moved', 'to': 'x'}]}, 'no why'),
+                       ({'goal': 'G9', 'progress': ['x']}, 'unknown goal'), ({'goal': 'G1', 'status': 'Complete'}, 'unknown status')):
+        code, out, _ = run('goal-apply', '--series', '1on1-sam', '--date', '2026-12-21', '--dump', str(rec),
+                           '--file', jfile(tmp, 'gb.json', bad_u), *v)
+        check(f'goal-apply refuses {why}', code == 1, out)
+    code, out, _ = run('review', 'add', '--file', jfile(tmp, 'gr.json', {'kind': 'goal-update', 'change': {
+        'text': 'G1 criteria', 'goal': 'G1', 'criteria-change': [{'from': 'a', 'to': 'b'}]}, 'why': 'said in the 1:1'}), *v)
+    check('review refuses a criteria change without why', code == 1, out)
+
+    # tick state from an export, and uncarry
+    exp = write(Path(tmp) / 'export.md', '# 2026\n\n## Week of 2026-12-21\n\n### Action items\n\n'
+                '- [ ] Sam: draft the plan for ATL-12 (carried from 2026-12-14)\n\n## Week of 2026-12-14\n\n### Action items\n\n'
+                '- [x] ~~Sam: draft the plan for ATL\\-12~~\n- [x] Alex: approve leave\n')
+    code, out, err = run('uncarry', '--series', '1on1-sam', '--date', '2026-12-21', '--dump', str(rec), '--checked', str(exp),
+                         '--out', str(Path(tmp) / 'u.md'), *v)
+    secs = out['sections'] if code == 0 else []
+    check('uncarry removes only lines ticked at their source', len(secs) == 1 and len(secs[0]['remove']) == 1
+          and secs[0]['content'] == [], (out, err))
+    code, out, _ = run('uncarry', '--series', '1on1-sam', '--date', '2026-12-21', '--dump', str(rec), *v)
+    check('uncarry without the export removes nothing', code == 0 and out['sections'] == [], out)
+    exp2 = write(Path(tmp) / 'export2.md', '## Week of 2026-12-21\n\n- [x] Sam: draft the plan for [ATL-12](https://x) (carried from 2026-12-14)\n')
+    code, out, _ = run('occurrence', '--series', '1on1-sam', '--date', '2026-12-28', '--dump', str(rec), '--checked', str(exp2), *v)
+    check('--checked keeps a ticked item from carrying', code == 0 and 'Action items' not in out['carried'], out)
+    code, out, _ = run('occurrence', '--series', '1on1-sam', '--date', '2026-12-28', '--dump', str(rec), *v)
+    check('without the export the item carries', code == 0 and len(out['carried'].get('Action items', [])) == 1, out)
+
+    # a 1.0 record: one-line goals and "Their topics" / "My topics" headings
+    old = write(vault / 'Work' / 'Cadence' / '1on1-sam' / 'Old.md',
+                '# 2026\n\n## Goal tracker\n\n## Week of 2026-11-30\n\n### Their topics\n\n- Vacation plans\n\n### My topics\n\n'
+                '- Hiring\n\n### Goals\n\n- G01 Lead the migration (status: on-track; target: 2027-03-31)\n- G02 Mentor Bo (status: done)\n\n'
+                '### Action items\n\n- Sam: book travel\n\n### Notes\n\n')
+    code, out, _ = run('occurrence', '--series', '1on1-sam', '--date', '2026-12-07', '--dump', str(old), *v)
+    check('1.0 one-line goals carry as blocks', code == 0 and out['carried']['Goals'][:2] == [
+        'Goal G01: Lead the migration', 'Set: 2026-11-30 \u00b7 Target: 2027-03-31 \u00b7 Status: On track'], out)
+    code, out, _ = run('carry', '--series', '1on1-sam', '--date', '2026-11-30', '--dump', str(old), *v)
+    check('1.0 topic headings still read', code == 0 and [t['text'] for t in out['topics']] == ['Vacation plans', 'Hiring'], out)
 
     retro = write(vault / 'Work' / 'Cadence' / 'retro' / 'Record.md', '---\ntype: record\n---\n')
     code, out, _ = run('occurrence', '--series', 'retro', '--date', '2026-12-18', '--dump', str(retro), *v)
@@ -191,7 +254,7 @@ def map_tests(vault, tmp, v):
           and out['newest-occurrence'] == '2026 > Week of 2026-12-14', out)
     doc.write_text(doc.read_text(encoding='utf-8') + '\n### Surprise\n', encoding='utf-8')
     code, out, _ = run('section-map', 'check', '--series', 'boss', '--dump', str(doc), *v)
-    check('map check refuses a changed layout', code == 1 and out['status'] == 'changed', out)
+    check('map check refuses a changed layout', code == 1 and isinstance(out, dict) and out.get('status') == 'changed', out)
 
 
 def other_tests(vault, tmp, v):
@@ -201,18 +264,51 @@ def other_tests(vault, tmp, v):
               'days-in-status': 1, 'blocked': True},
              {'key': 'A-4', 'title': 'Shipped', 'status': 'Done', 'status-category': 'done', 'priority': 'Medium', 'resolved': '2026-12-16'},
              {'key': 'A-5', 'title': 'Ancient', 'status': 'Done', 'status-category': 'done', 'priority': 'Low', 'resolved': '2026-11-01'}]
-    code, out, _ = run('work-review', '--series', '1on1-sam', '--items', jfile(tmp, 'wr.json', items), '--since', '2026-12-14', *v)
-    check('work review', code == 0 and out['content'] == [
-        'In progress:', '- [P0] A-3 Crash — In Progress, 1d · blocked', '- [P2] A-1 Login bug — In Progress, 7d · stale',
-        'To do:', '- [P6] A-2 Old idea — Backlog, 40d',
-        'Done since last time:', '- [P3] A-4 Shipped — Done · done since last time']
-          and out['flags'] == {'blocked': 1, 'stale': 1, 'done-since': 1}, out)
+    items += [{'key': 'A-6', 'title': 'Review | merge', 'status': 'Waiting for review', 'status-category': 'in-progress',
+               'priority': 'P1 Major', 'days-in-status': 2, 'url': 'https://tracker.example/browse/A-6'},
+              {'key': 'A-7', 'title': 'Odd', 'status': 'To Do', 'status-category': 'todo', 'priority': 'Someday'},
+              {'key': 'A-8', 'title': 'Newer', 'status': 'To Do', 'status-category': 'todo', 'priority': 'P2', 'days-in-status': 3},
+              {'key': 'A-9', 'title': 'Older', 'status': 'To Do', 'status-category': 'todo', 'priority': 'High', 'days-in-status': 9}]
+    code, out, _ = run('work-review', '--series', '1on1-sam', '--items', jfile(tmp, 'wr.json', items), '--since', '2026-12-14',
+                       '--scope', "Sam's open items", *v)
+    check('work review table', code == 0 and out['content'][0].startswith('Refreshed from the tracker ')
+          and "\u00b7 Sam's open items \u00b7 overwritten on each prep" in out['content'][0] and out['content'][1:] == [
+        '| Item | Summary | Status | Days in status | Flags |',
+        '| A-3 (p0) | Crash | In Progress | 1 | blocked |',
+        '| [A-6](https://tracker.example/browse/A-6) (p1) | Review / merge | Waiting for review | 2 | blocked |',
+        '| A-1 (p2) | Login bug | In Progress | 7 | stale |',
+        '| A-9 (p2) | Older | To Do | 9 | stale |', '| A-8 (p2) | Newer | To Do | 3 |  |',
+        '| A-2 (p6) | Old idea | Backlog | 40 |  |', '| A-7 (someday) | Odd | To Do |  |  |',
+        '| A-4 (p3) | Shipped | Done |  | done since last time |']
+          and out['flags'] == {'blocked': 2, 'stale': 2, 'done-since': 1}, out)
+    lf = write(Path(tmp) / 'l.md', 'Ask about ATL-7 and ABC-9, see [ATL-8](https://x) and UTF-8\n')
+    code, out, _ = run('links', '--series', '1on1-sam', '--file', str(lf), *v)
+    check('key links only for link-projects', code == 0 and out['content'] == [
+        'Ask about [ATL-7](https://tracker.example/browse/ATL-7) and ABC-9, see [ATL-8](https://x) and UTF-8'], out)
+    drafts = [{'person': 'Sam Lee', 'base': 'Thanks for today: notes are in the doc.', 'lines': [
+        {'text': 'Draft the plan by Friday', 'source': 'their-action'}, {'text': 'Send the rubric link', 'source': 'asked'},
+        {'text': 'I will review the budget', 'source': 'user-commitment'},
+        {'text': 'a', 'source': 'their-action'}, {'text': 'b', 'source': 'their-action'}, {'text': 'c', 'source': 'their-action'}]},
+              {'person': 'Bo Chan', 'base': 'Thanks!', 'lines': [{'text': 'Share the deck', 'source': 'asked'}]}]
+    code, out, _ = run('messages', '--series', '1on1-sam', '--file', jfile(tmp, 'm.json', drafts), *v)
+    d0 = out['drafts'][0] if code == 0 else {}
+    check('reminders capped and numbered, required first', code == 0 and [(x['n'], x['text']) for x in d0['lines']] ==
+          [(1, 'Send the rubric link'), (2, 'Draft the plan by Friday'), (3, 'a'), (4, 'b')] and d0['left-out'] == ['c']
+          and out['drafts'][1]['lines'][0]['n'] == 5 and len(out['refused']) == 1, out)
+    code, out, _ = run('messages', '--series', '1on1-sam', '--file', jfile(tmp, 'm.json', drafts), '--send', '1, 5', *v)
+    check('send picks lines', code == 0 and out['send'][0]['text'] == 'Thanks for today: notes are in the doc.\n- Send the rubric link'
+          and out['send'][1]['text'] == 'Thanks!\n- Share the deck', out)
 
     b = write(Path(tmp) / 'b.md', 'Notes for the meeting.\n')
     code, out, _ = run('briefing', 'save', '--series', '1on1-sam', '--date', '2026-12-21', '--file', str(b), *v)
     code, out, _ = run('briefing', 'save', '--series', '1on1-sam', '--date', '2026-12-21', '--file', str(b), *v)
     p = vault / 'Work' / 'Briefings' / '2026-12-21' / '1on1-sam.md'
     check('briefing saved and refreshed', code == 0 and out['refreshed'] == 1 and 'visibility: private' in p.read_text(encoding='utf-8'), out)
+    ch = write(Path(tmp) / 'ch.md', 'Tracker: F0003 added\n- Note written for Sam\n')
+    code, out, _ = run('briefing', 'save', '--series', '1on1-sam', '--date', '2026-12-21', '--file', str(b), '--changed', str(ch), *v)
+    bt = p.read_text(encoding='utf-8')
+    check('briefing changed list first', code == 0 and out['refreshed'] == 2 and '## Changed since you last saw this\n\n- Tracker: F0003 added\n'
+          '- Note written for Sam' in bt and bt.index('Changed since') < bt.index('Notes for the meeting'), bt)
     run('run', 'record', '--series', '1on1-sam', '--kind', 'prep', '--occurrence', '2026-12-21', *v)
     code, out, _ = run('run', 'last', '--series', '1on1-sam', *v)
     check('unwrapped after prep', code == 0 and out['unwrapped'] is True, out)
@@ -242,7 +338,8 @@ def other_tests(vault, tmp, v):
 
     review_tests(vault, tmp, v)
     code, out, _ = run('guide')
-    check('guide', code == 0 and out['version'] >= 1 and any('Their topics' in x for x in out['content']), out)
+    check('guide', code == 0 and out['version'] == 2 and any('not by typing [x]' in x for x in out['content'])
+          and any('never adds, rewords or removes' in x for x in out['content']), out)
     code, out, _ = run('check', *v)
     check('check passes', code == 0 and out['problems'] == [], out)
     cfg_p = vault / '_2b' / 'config' / 'meeting-cadence.json'
@@ -298,7 +395,70 @@ def review_tests(vault, tmp, v):
     check('review list', code == 0 and out['entries'] == [] and out['auto-add-tracker-items'] is False, out)
 
 
+def focus_tests(vault, tmp, v):
+    write(vault / '_2b' / 'config' / 'professional-base.json', json.dumps({'config-version': 1, 'roles': [
+        {'id': 'qa-engineer', 'name': 'QA engineer', 'shared-url': 'https://docs.example/qa'}]}))
+    write(vault / 'Work' / 'Roles' / 'QA engineer.md', '---\ntype: role\nrole: qa-engineer\nvisibility: org\n---\n\n# QA engineer\n\n'
+          '## Core responsibilities\n\n### Daily\n\n- C1 Test items as they reach testing Done when: nothing waits past a day\n\n'
+          '### Per event\n\n- C2 Write a test plan for each release\n\n## Change log\n\n- 2026-12-01 \u00b7 effective 2026-12-01 \u00b7 role page created \u00b7 why: role set up\n')
+    write(vault / 'Contacts' / 'Sam Lee.md', '---\nids: [email:sam@example.com]\nmanager: "[[Alex Rivera]]"\nroles: [qa-engineer]\n---\n# Sam\n')
+    rec = write(vault / 'Work' / 'Cadence' / '1on1-sam' / 'Focus.md', '# 2026\n\n## Goal tracker\n\nNo goals yet.\n\n## Week of 2026-12-14\n\n### Notes\n\n')
+    code, out, err = run('focus', '--series', '1on1-sam', '--dump', str(rec), '--out', str(Path(tmp) / 'f.md'), *v)
+    check('focus: a missing section comes back to insert after the goal tracker', code == 0 and out['step'] == 'insert'
+          and out['place'] == {'mode': 'after', 'path': '2026 > Goal tracker'} and out['allowed'] == ['2026']
+          and out['outline'][:4] == ['# Focus responsibilities', '', 'Roles: QA engineer', 'No focus responsibilities yet.'], (out, err))
+    run('insert', str(rec), '--outline', str(Path(tmp) / 'f.md'), '--after', '2026 > Goal tracker', '--allowed', '2026', *v, script=SHARED)
+    changes = {'changes': [
+        {'action': 'add', 'role': 'qa-engineer', 'item': 'C2', 'why': 'releases slipped on missing plans'},
+        {'action': 'add', 'text': 'Run the weekly bug triage', 'often': 'Weekly', 'why': 'taking it over from the lead'},
+        {'action': 'add', 'role': 'qa-engineer', 'item': 'C9', 'why': 'x'},
+        {'action': 'drop', 'id': 'F7', 'why': 'x'},
+        {'action': 'add', 'text': 'No reason'}]}
+    code, out, err = run('focus', '--series', '1on1-sam', '--dump', str(rec), '--file', jfile(tmp, 'fc.json', changes),
+                         '--date', '2026-12-14', '--out', str(Path(tmp) / 'fc.md'), *v)
+    check('focus: changes applied, refused ones listed', code == 0 and out['step'] == 'write' and out['section'] == '2026 > Focus responsibilities'
+          and out['content'] == [
+              'Roles: QA engineer', '| Responsibility | From | How often | Since |',
+              '| F1 Write a test plan for each release | QA engineer C2 | Per event | 2026-12-14 |',
+              '| F2 Run the weekly bug triage | Own | Weekly | 2026-12-14 |', 'Changes:',
+              '- 2026-12-14 (Week of 2026-12-14): added F1 "Write a test plan for each release" \u00b7 why: releases slipped on missing plans',
+              '- 2026-12-14 (Week of 2026-12-14): added F2 "Run the weekly bug triage" \u00b7 why: taking it over from the lead']
+          and sorted(r['reason'][:8] for r in out['refused']) == ['every ch', 'no focus', 'no item '], (out, err))
+    code, out, err = run('next', str(rec), '--section', '2026 > Focus responsibilities', '--content', str(Path(tmp) / 'fc.md'),
+                         '--allowed', '2026', *v, script=SHARED)
+    code, out, err = run('focus', '--series', '1on1-sam', '--dump', str(rec), *v)
+    check('focus: read back from the record', code == 0 and [i['id'] for i in out['items']] == ['F1', 'F2'] and len(out['changes']) == 2
+          and out['items'][0]['from'] == 'QA engineer C2', (out, err, rec.read_text(encoding='utf-8')))
+    changes = {'changes': [{'action': 'change', 'id': 'F2', 'often': 'Twice a week', 'why': 'more bugs coming in'},
+                           {'action': 'drop', 'id': 'F1', 'why': 'plans are routine now'}]}
+    code, out, err = run('focus', '--series', '1on1-sam', '--dump', str(rec), '--file', jfile(tmp, 'fc2.json', changes),
+                         '--date', '2026-12-21', '--out', str(Path(tmp) / 'fc2.md'), *v)
+    check('focus: change and drop', code == 0 and out['content'][2] == '| F2 Run the weekly bug triage | Own | Twice a week | 2026-12-14 |'
+          and out['content'][-2:] == [
+              '- 2026-12-21 (Week of 2026-12-21): changed F2 often "Weekly" \u2192 "Twice a week" \u00b7 why: more bugs coming in',
+              '- 2026-12-21 (Week of 2026-12-21): dropped F1 "Write a test plan for each release" \u00b7 why: plans are routine now'], (out, err))
+    run('next', str(rec), '--section', '2026 > Focus responsibilities', '--content', str(Path(tmp) / 'fc2.md'), '--allowed', '2026', *v, script=SHARED)
+    code, out, err = run('occurrence', '--series', '1on1-sam', '--date', '2027-01-04', '--dump', str(rec), *v)
+    check('focus: the new year carries the list without its changes', code == 0 and out['step'] == 'year' and out['outline'] == [
+        '# 2027', '', '## Goal tracker', '', '## Focus responsibilities', '', 'Roles: QA engineer',
+        '| Responsibility | From | How often | Since |', '| F2 Run the weekly bug triage | Own | Twice a week | 2026-12-14 |', ''], (out, err))
+    code, out, err = run('focus', '--series', 'boss', '--dump', str(rec), *v)
+    check('focus: never in a record the user doesn\'t lead', code == 1 and '--page' in out['error'], out)
+    code, out, err = run('focus', '--page', 'Alex Rivera', '--file', jfile(tmp, 'fc3.json', {'changes': [
+        {'action': 'add', 'text': 'Weekly status note to my manager', 'often': 'Weekly', 'why': 'agreed with my manager'}]}),
+        '--date', '2026-12-18', '--out', str(Path(tmp) / 'fp.md'), *v)
+    check('focus: the user\'s own list on their contact page', code == 0 and out['step'] == 'insert'
+          and out['place'] == {'mode': 'into', 'path': 'Alex'} and out['allowed'] == ['Focus responsibilities']
+          and out['outline'][3] == '| Responsibility | From | How often | Since |'
+          and out['outline'][6] == '- 2026-12-18: added F1 "Weekly status note to my manager" \u00b7 why: agreed with my manager', (out, err))
+    code, out, _ = run('review', 'add', '--file', jfile(tmp, 'rv.json', [{'kind': 'focus-update', 'series': '1on1-sam',
+                                                                         'change': {'text': 'Focus on test plans', 'changes': [{'action': 'add'}]},
+                                                                         'why': 'from the 1:1'}]), *v)
+    check('focus-update proposals need each change\'s why', code == 1 and 'focus-update' in out['error'], out)
+
+
 def main():
+    sys.stdout.reconfigure(encoding='utf-8')
     with tempfile.TemporaryDirectory() as tmp:
         vault = Path(tmp) / 'v'
         setup(vault)
@@ -307,6 +467,7 @@ def main():
         record_tests(vault, tmp, v)
         map_tests(vault, tmp, v)
         other_tests(vault, tmp, v)
+        focus_tests(vault, tmp, v)
     if failures:
         print(f'{len(failures)} failure(s):')
         for f in failures:

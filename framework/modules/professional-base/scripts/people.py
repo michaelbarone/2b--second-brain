@@ -7,7 +7,8 @@ index                              every person page: identifiers, roles, status
 resolve <identifier>               which page an identifier belongs to (email:x, chat:x, a bare email or value),
                                    whether it is unverified, and whether an email is internal
 check                              for health: one-sided relationships, links to missing pages, an identifier on
-                                   two pages, unknown roles, unverified identifiers, status problems, settings errors
+                                   two pages, unknown roles, role pages (roles.py check), unverified identifiers,
+                                   status problems, settings errors
 touch <page> <type>                [--date YYYY-MM-DD] writes last-<type> on a person page
 link <page> <field> <other>        [--remove] [--dry-run] writes both sides of a relationship:
                                    manager/reports, previous-managers/previous-reports; other fields one side.
@@ -261,6 +262,9 @@ def cmd_check(root, fw):
             problems.append({'kind': 'duplicate-id', 'id': i, 'pages': names})
     if len(selves) > 1:
         problems.append({'kind': 'self', 'detail': 'more than one page has self: true', 'pages': selves})
+    sys.path.insert(0, str(HERE))
+    import roles  # role pages: missing, empty, unregistered references, lines the format doesn't read
+    problems += roles.cmd_check(root, fw)['problems']
     return {'ok': not problems, 'people': len(ppl), 'problems': problems, 'unverified': unverified}
 
 

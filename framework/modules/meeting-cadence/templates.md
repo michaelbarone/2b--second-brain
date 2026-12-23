@@ -13,17 +13,42 @@ The module scaffolds no pages; records and project pages are made per series. It
 
 ## Conventions in every record
 
-- **Occurrence headings:** "Week of YYYY-MM-DD" (the Monday) for weekly series, "YYYY-MM-DD" otherwise, newest first. 1:1 records group occurrences under a heading per year ("2026"), each with a Goal tracker first.
-- **Finished items** start with `[x]` (or ✅); they're never carried. Open items carry with "(carried from <date>)".
-- **Goals:** `G<number> <goal> (status: on-track | at-risk | blocked | done | dropped; target: YYYY-MM-DD)`, the number stable for the goal's life.
+- **Occurrence headings:** "Week of YYYY-MM-DD" (the Monday) for weekly series, "YYYY-MM-DD" otherwise, newest first. 1:1 records group occurrences under a heading per year ("2026"), each with a Goal tracker first, then, when the user keeps one for a report, Focus responsibilities (`cadence.py focus`):
+
+  ```
+  Roles: QA engineer
+  | Responsibility | From | How often | Since |
+  | F1 Write a test plan for each release | QA engineer C2 | Per event | 2026-03-02 |
+  | F2 Run the weekly bug triage | Own | Weekly | 2026-05-11 |
+  Changes:
+  - 2026-05-11 (Week of 2026-05-11): added F2 "Run the weekly bug triage" · why: taking it over from the lead
+  ```
+- **Finished items** are ticked (or struck through, or start with ✅ or `[x]`); they're never carried. Open action items carry as checkboxes with "(carried from <date>)".
+- **Topic headings** carry people's names: "<First name>'s topics" for the other person, "<Your first name>'s topics" for the user ("Their topics" and "My topics" in older records are still read).
+- **Goals** (1:1 records) are blocks, the ID stable for the goal's life:
+
+  ```
+  Goal G<n>: <one sentence>
+  Set: YYYY-MM-DD · Target: YYYY-MM-DD · Status: <Not started | On track | At risk | Blocked | Done | Dropped>
+  Success criteria:
+  - [ ] <one checkbox per criterion>
+  - ✅ <a met criterion> (done week of YYYY-MM-DD)
+  - ↺ <old wording> (changed YYYY-MM-DD: <why>)
+  - [ ] <the new wording>
+  Progress this week:
+  - <bullet>
+  ```
+
+  Met criteria carry as ✅ lines; a criterion changed in a 1:1 keeps its ↺ line in that occurrence only. Project records keep goals and milestones as plain lines.
+- **The goal tracker** (1:1 records, top of each year) is a table: goal, set, target, status, last discussed (linked to that occurrence) and closed.
 - **Approved post-meeting lines** end with their source, e.g. "(from the transcript)".
 
 ## Record templates
 
 | Template | Occurrence sections |
 |---|---|
-| `1on1` (1:1 the user leads) | Their topics; My topics; Goals; Action items; Notes; Work review (when on) |
-| `1on1-own-doc` (1:1 the other person leads, the user's own document) | Their topics; My topics; Support needed; Feedback requested; Goals; Action items; Notes |
+| `1on1` (1:1 the user leads) | <First name>'s topics; <Your name>'s topics; Goals; Action items; Notes; Work review (when on) |
+| `1on1-own-doc` (1:1 the other person leads, the user's own document) | <First name>'s topics; <Your name>'s topics; Support needed; Feedback requested; Goals; Action items; Notes |
 | `project` | Goals and milestones; Status since last time; Decisions; Risks and blockers; Action items; Open questions; Notes; Work review (when on) |
 | `standup` | Since last time; Next; Blockers; Action items |
 | `retro` | Action review; the format's columns (Continue, Stop, Puzzle by default); Agreed actions |

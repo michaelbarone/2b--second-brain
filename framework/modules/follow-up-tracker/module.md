@@ -1,7 +1,7 @@
 ---
 name: follow-up-tracker
 title: Follow-up Tracker
-version: 1.0
+version: 1.1
 kind: standalone
 requires: [professional-base, meeting-library]
 folders: [Work/Tracker/]
@@ -27,7 +27,7 @@ needs:
 
 # Follow-up Tracker
 
-**Module version: 1.0**
+**Module version: 1.1**
 
 **Requires Professional Base (people, relationships, working days) and Meeting Library (meetings as a source).**
 
@@ -35,7 +35,7 @@ needs:
 
 - **Folders:** `Work/Tracker/`: `items.json` (the items, the source of truth), `threads.json`, `state.json` (runs and per-source cursors), `mentions.json` (mention counts per channel: counts and locators only, never message text), and the readable views `Tracker.md` and `Threads.md`, regenerated after every change. All written only by `tracker.py`.
 - **Settings:** `_2b/config/follow-up-tracker.json` (schema `modules/follow-up-tracker/config.schema.json`), through `Operation: config follow-up-tracker`: `first-run-days` (14), `untouched-days` (30), `due-soon-working-days` (3), `priority-rules`, `watched` sources with their priority and what to look for, `reminders` (the source of the user's messages to themself, and whether to offer closing them in the tool), `recommend` (mentions and runs before a channel is suggested as watched).
-- **When enabled:** no setup questions. Offer to register the reminders source and any watched documents (`Operation: config sources`), and to schedule `update-tracker` in the daily rhythm (`Operation: schedule add`).
+- **When enabled:** no setup questions. Offer to register the reminders source and any watched documents (`Operation: config sources`), and to schedule `update-tracker` in the daily rhythm (`Operation: schedule add`). In a vault with `work-options`, Professional Base's `work-setup` does both.
 
 ## Items
 
