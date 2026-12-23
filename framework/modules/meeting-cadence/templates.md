@@ -69,10 +69,11 @@ type: meeting-record
 series: <series key>
 visibility: <the series' visibility>
 created: <YYYY-MM-DD>
+tags: [type/meeting-record, status/active]
 ---
 ```
 
-Occurrences (and, for 1:1s, year sections) are added below by `shared_doc.py insert`.
+Created by the first prep (`cadence.py occurrence`), never by hand. Occurrences (and, for 1:1s, year sections) are added below by `shared_doc.py insert`.
 
 ### Project page: `Work/Cadence/<project>/project.md`
 

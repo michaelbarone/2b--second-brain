@@ -14,6 +14,29 @@ Part of Professional Base: read `modules/professional-base/module.md` first.
 
 None of its own. `Work/` is created empty; each professional module adds its own subfolder. `Work/Roles/` is created by the first `roles.py add`.
 
+## Work setup progress: `Work/Setup.md`
+
+Written by `Operation: work-setup`, one line per step, rewritten as steps finish.
+
+```markdown
+---
+type: work-setup
+created: <YYYY-MM-DD>
+updated: <YYYY-MM-DD>
+tags: [type/work-setup, status/active]
+---
+
+Options: meetings, one-on-ones, follow-ups
+
+1. You and your organization: done 2027-01-04 (own page, organization settings)
+2. Sources: done 2027-01-04 (calendar, transcripts)
+3. People: to do
+4. Roles: skipped 2027-01-04
+5. Meetings: to do
+6. Daily rhythm: to do
+7. Check: to do
+```
+
 ## Role page
 
 Written by `roles.py`, never scaffolded. Headings are fixed, since the script reads them; items keep their IDs.
@@ -22,8 +45,11 @@ Written by `roles.py`, never scaffolded. Headings are fixed, since the script re
 ---
 type: role
 role: qa-engineer
-visibility: org
+created: 2026-12-23
 updated: 2026-12-23
+visibility: org
+tags: [type/role, status/active]
+aliases: []
 ---
 
 # QA engineer

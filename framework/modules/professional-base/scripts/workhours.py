@@ -109,7 +109,15 @@ def effective(root, fw, page):
             warnings.append(f'holiday "{d}" is not a YYYY-MM-DD date; ignored')
     return {'page': name, 'timezone': tz or 'local', 'timezone-from': tz_from, 'working-hours': hours,
             'working-hours-from': hours_from, 'holidays': sorted(holidays), 'time-off': parse_off(fm.get('time-off')),
-            'user-timezone': org.get('user-timezone') or ''}
+            'user-timezone': user_timezone(ppl, org)}
+
+
+def user_timezone(ppl, org):
+    """The user's timezone: their own page's (self: true), else organization.user-timezone, else this computer's ('')."""
+    for rec in ppl.values():
+        if str(rec['fm'].get('self')).lower() == 'true' and rec['fm'].get('timezone'):
+            return str(rec['fm']['timezone'])
+    return org.get('user-timezone') or ''
 
 
 def moment(s, user_tz):

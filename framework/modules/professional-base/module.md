@@ -1,7 +1,7 @@
 ---
 name: professional-base
 title: Professional Base
-version: 1.1
+version: 1.2
 kind: base
 requires: [personal-crm-relationships]
 folders: [Work/]
@@ -25,13 +25,13 @@ needs:
 
 # Professional Base
 
-**Module version: 1.1**
+**Module version: 1.2**
 
 **Base module: never selected on its own; pulled in by the professional modules that require it. Requires Personal CRM / Relationships, where every person page lives.**
 
 **Use case:** the shared people rules, shared-document interface, output guidance and chat layout the professional management modules use, so each of them states only what is its own. On its own it keeps person pages at work complete and consistent: who someone is across email, chat and tracker, their roles, hours and relationships, and when they joined or left.
 
-- **Folders:** `Work/`, the working data of the professional modules, one subfolder per store, each added by the module that owns it (for example `Work/Library/`, `Work/Tracker/`, `Work/Timelines/`, `Work/Briefings/`; this module's own is `Work/Roles/`). The pending queue and triggers live in core's `Routines/`, not here. `Work/` is outside the Wiki layers: it isn't indexed, linted as Wiki pages or archived by topic, and Vault Publishing never exports it.
+- **Folders:** `Work/`, the working data of the professional modules, one subfolder per store, each added by the module that owns it (for example `Work/Meetings/`, `Work/Tracker/`, `Work/People/`; this module's own are `Work/Roles/` and `Work/Setup.md`). The pending queue and triggers live in core's `Routines/`, not here. `Work/` is outside the Wiki layers: it isn't indexed, linted as Wiki pages or archived by topic, and Vault Publishing never exports it.
 - **Settings:** `_2b/config/professional-base.json` (schema `modules/professional-base/config.schema.json`), shown and changed through `Operation: config professional-base`:
   - `organization`: internal email domains, the organization's timezone and working hours, holidays (dates, or a registered source such as a holiday calendar), the user's own timezone. Values may instead be read from a registered company reference, cited.
   - `roles`: the roles people hold. Each has focus areas, checks (each `private` by default, or `shared`), extra sources, working hours and timezone, `references` (registered sources for the company's position, ladder or expectations documents; an older single `reference` still reads), its role `page` (default `Work/Roles/<role name>.md`) and an optional `shared-url` for a shared copy of the page. A person may hold several roles; their own fields add to or override a role's. The responsibilities themselves live on the role page, not in settings (see Roles).
@@ -47,7 +47,7 @@ needs:
 - **Contact dates:** `last-<type>` fields (`last-1on1`, `last-feedback`) are written by `people.py touch`, never by hand, beside Personal CRM's `last-contact`.
 - **Status:** `person-status` is `active` or `former`; `departed` is the date a person left and is never overwritten.
 - **The user's own page** is a contact page with `self: true`. Modules that need it add their own sections.
-- **Working time:** a person's timezone and hours come from their page, then their roles, then `organization`. A check such as "waiting over 2 working hours" counts only time inside that person's working hours, skipping holidays and their `time-off`. Times are shown in the user's timezone, with the other person's local time beside it when it differs ("10:00 PT (13:00 for them)"). Use `workhours.py`; without Python, say the count is approximate.
+- **Working time:** a person's timezone and hours come from their page, then their roles, then `organization` (for the user: own page, `organization.user-timezone`, this computer). A check such as "waiting over 2 working hours" counts only time inside that person's working hours, skipping holidays and their `time-off`. Times are shown in the user's timezone, with the other person's local time beside it when it differs ("10:00 PT (13:00 for them)"). Use `workhours.py`; without Python, say the count is approximate.
 - **Visibility:** person pages are `visibility: private` unless the user labels one otherwise (`core/ops/visibility.md`).
 
 ## Roles

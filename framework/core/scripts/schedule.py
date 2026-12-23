@@ -32,6 +32,7 @@ import store  # noqa: E402
 from vault import VaultError, framework_dir, machine, option, positional, root_from_args  # noqa: E402
 
 NAME = 'schedule'
+ZONE = None  # the vault's timezone setting (an IANA zone), set in main; None: this computer's
 DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
 UNITS = {'m': 'minutes', 'h': 'hours', 'd': 'days', 'w': 'weeks'}
 DUR = re.compile(r'([+-]?)(\d+)\s*([mhdw])')
@@ -56,12 +57,29 @@ def duration(s):
 
 
 def parse_time(s):
-    """An ISO date-time; one without an offset is local time."""
+    """An ISO date-time; one without an offset is in the schedule's timezone (else this computer's)."""
     try:
         t = datetime.fromisoformat(str(s).strip())
     except ValueError:
         raise VaultError(f'"{s}" is not an ISO date and time (YYYY-MM-DDTHH:MM)')
-    return t if t.tzinfo else t.astimezone()
+    if t.tzinfo:
+        return t.astimezone(ZONE) if ZONE else t
+    return t.replace(tzinfo=ZONE) if ZONE else t.astimezone()
+
+
+def set_zone(root, fw):
+    """The schedule's timezone setting, so job times mean the user's clock, not this computer's."""
+    global ZONE
+    name = (settings(root, fw).get('timezone') or '').strip()
+    if not name:
+        return None
+    try:
+        from zoneinfo import ZoneInfo
+        ZONE = ZoneInfo(name)
+    except Exception:
+        ZONE = None
+        return f'timezone {name} is not known on this computer (install tzdata); using this computer\'s'
+    return None
 
 
 def iso(t):
@@ -70,7 +88,7 @@ def iso(t):
 
 def now_from(args):
     s = option(args, '--now')
-    return parse_time(s) if s else datetime.now().astimezone()
+    return parse_time(s) if s else (datetime.now(ZONE) if ZONE else datetime.now().astimezone())
 
 
 def settings(root, fw):
@@ -162,7 +180,9 @@ def jobs(root):
                'every': fm.get('every'), 'at': fm.get('at') or [], 'days': fm.get('days') or [],
                'window': fm.get('window'), 'unattended': fm.get('unattended') or 'run',
                'on-missing-source': fm.get('on-missing-source'), 'status': fm.get('status') or 'active',
-               'last-run': fm.get('last-run'), 'last-result': fm.get('last-result')}
+               'last-run': fm.get('last-run'), 'last-result': fm.get('last-result'),
+               'added': datetime.fromtimestamp(p.stat().st_mtime).astimezone(ZONE) if ZONE else
+               datetime.fromtimestamp(p.stat().st_mtime).astimezone()}
         if isinstance(job['at'], str):
             job['at'] = [job['at']]
         if isinstance(job['days'], str):
@@ -221,6 +241,8 @@ def job_state(job, now):
         prev = next(slots(job, now, False), None)
         nxt = next(slots(job, now, True), None)
         st = {'due': False, 'next': iso(nxt) if nxt else None}
+        if prev and last is None and job.get('added') and prev < job['added'] <= now:
+            prev = None  # a slot before the job was written is never missed or due
         if prev and (last is None or last < prev):
             window = duration(job['window'] or '12h')
             if now - prev <= window:
@@ -749,6 +771,7 @@ def main(argv):
     try:
         root = root_from_args(rest)
         fw = framework_dir(root, option(rest, '--framework'))
+        set_zone(root, fw)
         now = now_from(rest)
         pos = positional([a for a in rest if a not in FLAG_ARGS])
         force = '--force' in rest

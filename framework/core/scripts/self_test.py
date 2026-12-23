@@ -232,6 +232,24 @@ def schedule_tests(vault, fw, v):
           and [m['id'] for m in out['missed']] == ['job:Morning prep'], out)
     code, out, _ = sched('due', now='2026-12-26T08:00')  # Saturday
     check('days filter', 'job:Morning prep' not in [d['id'] for d in out['due']], out)
+    cfgf = vault / '_2b' / 'config' / 'schedule.json'
+    cfgf.parent.mkdir(parents=True, exist_ok=True)
+    cfgf.write_text(json.dumps({'config-version': 1, 'timezone': 'America/New_York'}), encoding='utf-8')
+    code, out, _ = sched('due', now='2026-12-22T04:45-08:00')  # Tuesday 07:45 in New York
+    try:
+        from zoneinfo import ZoneInfo
+        ZoneInfo('America/New_York')
+        check('job times are in the schedule timezone', 'job:Morning prep' in [d['id'] for d in out['due']], out)
+    except Exception:
+        pass
+    cfgf.unlink()
+    from datetime import datetime as _dt, timedelta as _td
+    earlier = (_dt.now() - _td(hours=1)).strftime('%H:%M')
+    (routines / 'Fresh.md').write_text(f'---\ntype: routine\noperation: lint\nat: ["{earlier}"]\n---\n', encoding='utf-8')
+    code, out, _ = run('schedule.py', 'due', *v)
+    check('a job just written has no missed or due slot before it', 'job:Fresh' not in [d['id'] for d in out['due']]
+          and 'job:Fresh' not in [m['id'] for m in out.get('missed') or []], out)
+    (routines / 'Fresh.md').unlink()
 
     code, out, _ = sched('add-trigger', now='2026-12-21T08:10', stdin=json.dumps({
         'operation': 'prep-meeting standup', 'recheck': True, 'created-by': 'plan-day',

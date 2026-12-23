@@ -25,6 +25,7 @@ The user's own manager, and skip-level 1:1s upward at a lower cadence. The other
 | Their running thread record and closed or parked threads | Theirs | No, read only |
 
 - **Focus responsibilities:** never written to their document. The user's own list (agreed with their manager) is kept in a "Focus responsibilities" section of the user's own contact page with `cadence.py focus --page <own page>`, private; the same for a report who leads their own document, on that report's contact page.
+- **Their document, not touched:** when they keep one the user won't read or write (or can't reach), its URL is kept as `record.their-doc`, a link only, and the user's own notes go in a local page.
 - **No document of theirs:** a local page (the default) or a shared document from the `1on1-own-doc` template, with "Support needed" and "Feedback requested" (written as Professional Base's guidance describes).
 
 ## Audience preferences

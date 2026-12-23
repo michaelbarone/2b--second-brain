@@ -77,7 +77,7 @@ Generated from each enabled module's `modules/<slug>/module.md` frontmatter and 
   - Always: <one line per `always` entry>
 ```
 
-- **Module order** (index, header line, Index sections and scaffolding): bases first, in dependency order (Research before Projections), with any module a base requires placed before it (Personal CRM before Professional Base), then the other enabled modules in the order the user confirmed them; a module added later goes at the end.
+- **Module order** (index, header line, Index sections and scaffolding): bases first, in dependency order (Research before Projections), with any module a base requires placed before it (Personal CRM before Professional Base), then any non-base module that other enabled modules require, before them (Meeting Library before Meeting Cadence), then the other enabled modules in the order the user confirmed them; a module added later goes at the end.
 - **No `requires`:** write `(<kind>)`, e.g. `(standalone)`.
 - **Folders:** the module's `folders`, plus any folders its setup answers add (a setup question's `folders` for the chosen answer). Leave the line out if there are none. The Load before line's paths are the module's `load-before` `paths` plus those same answer folders.
 - **Hooks:** list hooks into core operations and into operations of enabled modules only. A hook into a module that isn't enabled is left out (it comes back when that module is enabled, since `add-use-case` regenerates the index).

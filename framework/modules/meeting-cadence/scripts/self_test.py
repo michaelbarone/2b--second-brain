@@ -52,6 +52,8 @@ def setup(vault):
         {'key': 'atlas', 'name': 'Atlas sync', 'type': 'project', 'match': {'title': 'Atlas sync'}},
         {'key': 'retro', 'name': 'Sprint Retro', 'type': 'ceremony', 'visibility': 'contained:team', 'match': {'recurring-id': 'rec-retro'}},
         {'key': 'lunch', 'name': 'Lunch', 'type': 'other', 'match': {'title': 'Lunch'}},
+        {'key': 'demo', 'name': 'Demo day', 'type': 'ceremony', 'match': {'recurring-id': 'rec-demo'}},
+        {'key': 'sync', 'name': 'Team sync', 'type': 'ceremony', 'match': {'recurring-id': 'rec-sync'}},
     ], 'user-ids': ['me@example.com']}))
     write(vault / '_2b' / 'config' / 'meeting-cadence.json', json.dumps({
         'series': {
@@ -61,6 +63,8 @@ def setup(vault):
             'leads': {'cadence': 'weekly', 'sub-meetings': [{'name': 'Organizers', 'series': 'leads-org', 'focus': 'organizers'}]},
             'atlas': {'cadence': 'weekly', 'project': 'atlas', 'end': '2026-01-01'},
             'retro': {'cadence': 'biweekly', 'kind': 'retro', 'format': ['Went well', 'To improve', 'Ideas'], 'min-window-days': 14},
+            'demo': {'cadence': 'biweekly', 'kind': 'custom', 'format': ['Demos', 'Questions']},
+            'sync': {'cadence': 'weekly', 'kind': 'custom', 'record': {'platform': 'none'}},
         },
         'metrics': [{'id': 'mttr', 'name': 'Time to restore'}],
         'work-review': {'tracker': 'the tracker', 'stale-days': 5, 'link-projects': ['ATL'],
@@ -395,6 +399,22 @@ def review_tests(vault, tmp, v):
     check('review list', code == 0 and out['entries'] == [] and out['auto-add-tracker-items'] is False, out)
 
 
+def record_fix_tests(vault, tmp, v):
+    code, out, err = run('occurrence', '--series', 'demo', '--date', '2026-12-17', '--dump', 'Work/Cadence/demo/Record.md', *v)
+    rec = vault / 'Work' / 'Cadence' / 'demo' / 'Record.md'
+    check('occurrence creates a missing local record', code == 0 and out.get('created-record') == 'Work/Cadence/demo/Record.md'
+          and rec.exists() and 'type: meeting-record' in rec.read_text(encoding='utf-8'), (out, err))
+    check('a custom ceremony uses its format as the agenda', out.get('template') == 'custom'
+          and out['outline'][2:] == ['## Demos', '', '## Questions', '', '## Action items', ''], out)
+    code, out, err = run('occurrence', '--series', 'sync', '--date', '2026-12-17', '--dump', 'Work/Cadence/sync/Record.md', *v)
+    check('a series with record none has nothing to prepare', code == 1 and 'keeps no record' in out['error'], (out, err))
+    code, out, err = run('occurrence', '--series', 'demo', '--date', '2026-12-17', '--dump', 'Work/Other.md', *v)
+    check('a missing page that isn\'t the record is an error, not a traceback', code == 1 and 'isn\'t this series' in out['error']
+          and 'Traceback' not in err, (out, err))
+    code, out, _ = run('check', *v)
+    check('check notes a local record not created yet', any(n.startswith('atlas: no local record yet') for n in out['notes']), out)
+
+
 def focus_tests(vault, tmp, v):
     write(vault / '_2b' / 'config' / 'professional-base.json', json.dumps({'config-version': 1, 'roles': [
         {'id': 'qa-engineer', 'name': 'QA engineer', 'shared-url': 'https://docs.example/qa'}]}))
@@ -406,7 +426,7 @@ def focus_tests(vault, tmp, v):
     code, out, err = run('focus', '--series', '1on1-sam', '--dump', str(rec), '--out', str(Path(tmp) / 'f.md'), *v)
     check('focus: a missing section comes back to insert after the goal tracker', code == 0 and out['step'] == 'insert'
           and out['place'] == {'mode': 'after', 'path': '2026 > Goal tracker'} and out['allowed'] == ['2026']
-          and out['outline'][:4] == ['# Focus responsibilities', '', 'Roles: QA engineer', 'No focus responsibilities yet.'], (out, err))
+          and out['outline'][:4] == ['# Focus responsibilities', '', 'Roles: [[QA engineer]]', 'No focus responsibilities yet.'], (out, err))
     run('insert', str(rec), '--outline', str(Path(tmp) / 'f.md'), '--after', '2026 > Goal tracker', '--allowed', '2026', *v, script=SHARED)
     changes = {'changes': [
         {'action': 'add', 'role': 'qa-engineer', 'item': 'C2', 'why': 'releases slipped on missing plans'},
@@ -418,7 +438,7 @@ def focus_tests(vault, tmp, v):
                          '--date', '2026-12-14', '--out', str(Path(tmp) / 'fc.md'), *v)
     check('focus: changes applied, refused ones listed', code == 0 and out['step'] == 'write' and out['section'] == '2026 > Focus responsibilities'
           and out['content'] == [
-              'Roles: QA engineer', '| Responsibility | From | How often | Since |',
+              'Roles: [[QA engineer]]', '| Responsibility | From | How often | Since |',
               '| F1 Write a test plan for each release | QA engineer C2 | Per event | 2026-12-14 |',
               '| F2 Run the weekly bug triage | Own | Weekly | 2026-12-14 |', 'Changes:',
               '- 2026-12-14 (Week of 2026-12-14): added F1 "Write a test plan for each release" \u00b7 why: releases slipped on missing plans',
@@ -440,7 +460,7 @@ def focus_tests(vault, tmp, v):
     run('next', str(rec), '--section', '2026 > Focus responsibilities', '--content', str(Path(tmp) / 'fc2.md'), '--allowed', '2026', *v, script=SHARED)
     code, out, err = run('occurrence', '--series', '1on1-sam', '--date', '2027-01-04', '--dump', str(rec), *v)
     check('focus: the new year carries the list without its changes', code == 0 and out['step'] == 'year' and out['outline'] == [
-        '# 2027', '', '## Goal tracker', '', '## Focus responsibilities', '', 'Roles: QA engineer',
+        '# 2027', '', '## Goal tracker', '', '## Focus responsibilities', '', 'Roles: [[QA engineer]]',
         '| Responsibility | From | How often | Since |', '| F2 Run the weekly bug triage | Own | Twice a week | 2026-12-14 |', ''], (out, err))
     code, out, err = run('focus', '--series', 'boss', '--dump', str(rec), *v)
     check('focus: never in a record the user doesn\'t lead', code == 1 and '--page' in out['error'], out)
@@ -455,6 +475,14 @@ def focus_tests(vault, tmp, v):
                                                                          'change': {'text': 'Focus on test plans', 'changes': [{'action': 'add'}]},
                                                                          'why': 'from the 1:1'}]), *v)
     check('focus-update proposals need each change\'s why', code == 1 and 'focus-update' in out['error'], out)
+    cfgp = vault / '_2b' / 'config' / 'meeting-cadence.json'
+    cc = json.loads(cfgp.read_text(encoding='utf-8'))
+    cc['series']['1on1-sam']['focus'] = True
+    cfgp.write_text(json.dumps(cc), encoding='utf-8')
+    fresh = write(vault / 'Work' / 'Cadence' / '1on1-sam' / 'Fresh.md', '---\ntype: meeting-record\n---\n')
+    code, out, err = run('occurrence', '--series', '1on1-sam', '--date', '2027-02-01', '--dump', str(fresh), *v)
+    check('focus: true puts the section in a new year', code == 0 and out['step'] == 'year' and out['outline'][4:8] == [
+        '## Focus responsibilities', '', 'Roles: [[QA engineer]]', 'No focus responsibilities yet.'], (out, err))
 
 
 def main():
@@ -467,6 +495,7 @@ def main():
         record_tests(vault, tmp, v)
         map_tests(vault, tmp, v)
         other_tests(vault, tmp, v)
+        record_fix_tests(vault, tmp, v)
         focus_tests(vault, tmp, v)
     if failures:
         print(f'{len(failures)} failure(s):')

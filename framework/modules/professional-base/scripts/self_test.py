@@ -95,6 +95,11 @@ def people_tests(vault, v):
 
 
 def workhours_tests(vault, v):
+    me = vault / 'Contacts' / 'Me Self.md'
+    me.write_text(page({'self': 'true', 'timezone': 'Europe/London'}), encoding='utf-8')
+    code, out, _ = run('workhours.py', 'effective', 'Sam Lee', *v)
+    check('the user\'s own page sets their timezone', code == 0 and out['user-timezone'] == 'Europe/London', out)
+    me.unlink()
     code, out, _ = run('workhours.py', 'effective', 'Sam Lee', *v)
     check('person hours win', code == 0 and out['working-hours'] == 'mon-thu 08:00-16:00' and out['working-hours-from'] == 'person', out)
     code, out, _ = run('workhours.py', 'effective', 'Ana Diaz', *v)
@@ -359,7 +364,7 @@ def rich_tests(t, vault):
     code, out, _ = run('shared_doc.py', 'next', str(loc), '--section', 'Work review', '--allowed', 'Work review',
                        '--content', c('t.md', table), '--vault', str(vault))
     check('local table written as markdown', code == 0 and loc.read_text(encoding='utf-8') ==
-          '# Work review\n\nHead\n| Item | Flags |\n| --- | --- |\n| [A-1](https://t/A-1) (p1) | stale |\n', loc.read_text(encoding='utf-8'))
+          '# Work review\n\nHead\n\n| Item | Flags |\n| --- | --- |\n| [A-1](https://t/A-1) (p1) | stale |\n', loc.read_text(encoding='utf-8'))
     code, out, _ = run('shared_doc.py', 'next', str(loc), '--section', 'Work review', '--allowed', 'Work review',
                        '--content', c('t.md', table), '--vault', str(vault))
     check('local table read back compares equal', code == 0 and out.get('done') is True, out)
@@ -386,7 +391,7 @@ def roles_tests(vault, v, tmp):
     check('add writes the page and the settings entry', code == 0 and pg.exists() and role.get('name') == 'Sprint engineer'
           and all(c['sharing'] == 'private' for c in role.get('checks', [])), (out, role))
     text = pg.read_text(encoding='utf-8')
-    check('page from the example', 'visibility: org' in text and '### Daily' in text and '- C1 Keep their work items current Done when:' in text
+    check('page from the example', 'visibility: org' in text and 'tags: ["type/role", "status/active"]' in text and 'created: 2026-12-01' in text and '### Daily' in text and '- C1 Keep their work items current Done when:' in text
           and '- 2026-12-01 \u00b7 effective 2026-12-01 \u00b7 role page created from the example sprint-engineer \u00b7 why: role set up' in text, text)
     code, out, _ = run('roles.py', 'add', 'sprint-engineer', '--name', 'Again', *v)
     check('add refuses an existing role', code == 1 and 'already exists' in out['error'], out)
@@ -425,7 +430,9 @@ def roles_tests(vault, v, tmp):
     code, out, _ = run('roles.py', 'changes', '--since', '2026-12-05', '--role', 'sprint-engineer', *v)
     check('changes since a date', code == 0 and len(out['changes']) == 5 and out['topic-lines'][3].startswith('Role change: Sprint engineer: dropped C4'), out)
     code, out, _ = run('roles.py', 'changes', '--since', '2026-12-10', '--role', 'sprint-engineer', *v)
-    check('changes after the date only', code == 0 and out['changes'] == [], out)
+    check('changes on the date count', code == 0 and len(out['changes']) == 5, out)
+    code, out, _ = run('roles.py', 'changes', '--since', '2026-12-11', '--role', 'sprint-engineer', *v)
+    check('changes before the date don\'t', code == 0 and out['changes'] == [], out)
     code, out, _ = run('roles.py', 'changes', '--since', '2026-11-01', '--person', 'Sam Lee', *v)
     check('changes for a person\'s roles', code == 0 and out['changes'] == [], out)
 

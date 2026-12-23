@@ -24,6 +24,24 @@ Script: `<python command> -E -P _2b/framework/core/scripts/schedule.py <command>
   - The script writes `last-run` and `last-result`.
   - Missed runs of an `every` job run once, not once per missed run. A slot past its window is reported as missed and not run.
   - A `Routines/` page without `operation` is a plain note about a routine; `Watchlists.md` and `Daily Ritual.md` keep their own formats.
+  - **Times** are in the schedule's `timezone` setting (an IANA name; empty means this computer's), so a vault used from a computer set to another zone still runs at the user's times. A slot before the job's page was written is never reported as missed or due.
+  - **Page layout** (the frontmatter carries the job; the body says what it's for):
+
+    ```markdown
+    ---
+    type: routine
+    created: <YYYY-MM-DD>
+    tags: [type/routine, status/active]
+    operation: prep-meetings
+    at: ["07:30"]
+    days: [mon, tue, wed, thu, fri]
+    status: active
+    ---
+
+    # Morning meeting prep
+
+    Prepares the day's meetings before work starts.
+    ```
 - **A trigger** is one entry in `Routines/Triggers.json`, added, changed and finished only through the script, which rewrites the readable `Routines/Triggers.md` after each change. Never edit either file by hand.
   - `when`: either `{"at": "<time>"}`, or an offset from an event, `{"event": {"source": "<source id>", "id": "<event id>", "start": "<time>", "end": "<time>", "anchor": "start"}, "offset": "-15m"}`.
   - `recheck: true` (for event triggers): re-read the event before running.

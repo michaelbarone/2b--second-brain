@@ -14,7 +14,7 @@ change <role> --file <changes> [--date D] [--dry-run]
                                    responsibilities, criteria, references, name or description changed, each with
                                    its reason, logged with its effective date; returns the role-change topic lines
 changes --since D [--role R | --person P]
-                                   change-log entries made since D, with a "Role change" topic line for each
+                                   change-log entries made on or after D, with a "Role change" topic line for each
 check                              roles without a page, pages without a role, pages with nothing in them,
                                    references that aren't registered sources, lines the page format doesn't read
 
@@ -235,8 +235,11 @@ def item_line(it):
 
 def render_page(role, page, refs, reg, updated):
     fm = dict(page['fm'])
+    fm.setdefault('created', updated)
     fm.update({'type': 'role', 'role': role['id'], 'updated': updated})
     fm.setdefault('visibility', 'org')
+    fm.setdefault('tags', ['type/role', 'status/active'])
+    fm.setdefault('aliases', [])
     lines = ['---'] + [f'{k}: {people.dump_value(v)}' for k, v in fm.items()] + ['---', '', f'# {role["name"]}', '']
     if page['description']:
         lines += page['description'] + ['']
@@ -541,7 +544,7 @@ def cmd_changes(root, fw, args):
     for r in roles:
         _, page = load_page(root, r)
         for e in (page or {}).get('log') or []:
-            if e['date'] > since and not e['what'].startswith('ID ') and e['what'] != 'role page created' \
+            if e['date'] >= since and not e['what'].startswith('ID ') and e['what'] != 'role page created' \
                     and not e['what'].startswith('role page created'):
                 out.append(dict(e, role=r['id'], name=r['name'], **{'topic-line': topic_line(r['name'], e)}))
     return {'since': since, 'changes': out, 'topic-lines': [c['topic-line'] for c in out]}

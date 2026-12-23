@@ -9,7 +9,8 @@ plan --calendar <file> [--date D | --next-week] [--series K]
                          recurring-id, attendees): occurrence name, window, last wrapped, sub-meeting, trigger times
 occurrence --series K --date D [--dump <doc>] [--checked <export>] [--out <file>]
                          the new occurrence's outline with goal blocks and open items carried, where to insert it,
-                         the sections the agent may write; a missing year section comes first
+                         the sections the agent may write; a missing year section comes first; a local record
+                         that doesn't exist yet is created; a series with record platform none is refused
 carry --series K --date D --dump <doc> [--checked <export>] [--decisions <file> --next D | --missed --next D] [--out <file>]
                          the open topics of occurrence D to sort; with decisions, the next occurrence's topic lines
 goals --series K --dump <doc> [--year Y] [--checked <export>] [--out <file>]
@@ -19,7 +20,9 @@ goal-apply --series K --date D --dump <doc> --file <updates> [--checked <export>
 focus (--series K --dump <doc> [--year Y] | --page P) [--file <changes> --date D] [--out <file>]
                          a report's focus responsibilities on the record's year section (a 1:1 the user leads), or
                          on a contact page (the user's own, or a 1:1 the other person leads); with --file, approved
-                         focus-update changes applied, each with its why; a missing section comes back to insert
+                         focus-update changes applied, each with its why; a missing section comes back to insert.
+                         <changes>: {"changes": [{"action": "add"|"change"|"drop", "id": "F2", "text": T,
+                         "role": R, "item": "C3", "often": T, "why": T}]} (add takes text, or a role and item)
 uncarry --series K --date D --dump <doc> [--checked <export>] [--out <file>]
                          occurrence D's sections without carried lines already ticked where they came from
 messages --series K --file <drafts> [--send base | --send 1,3]
@@ -31,7 +34,7 @@ section-map propose|save|check --series K --dump <doc> [--map <file>]
 work-review --series K --items <file> [--since D] [--scope T] [--out <file>]
                          the work review header line and table from tracker results, with priority codes and flags
 briefing save|show --series K --date D [--file <file>] [--changed <file>]
-run record --series K --kind prep|check|wrap --occurrence D [--note T] | run last --series K
+run record --series K --kind prep|check|wrap --occurrence D [--meetings M,..] [--note T] | run last --series K
 topics add --file F | event --id T --kind K [--note T] [--date D] | action --id T --owner O --text X [--due D]
        | action-set --id T --n N --status S | status --id T --to S | list [--status S]   (each with --series K)
 project close --series K  the closing checklist for a project and every series it holds
@@ -117,7 +120,10 @@ TEMPLATES = {
                            'Commitment', 'Open questions and actions'], 'topics': [],
                  'carry': {'Open questions and actions': ('Open questions and actions', 'open')}},
 }
+TEMPLATES['custom'] = {'year': False, 'sections': ['<agenda>', 'Action items'], 'owned': ['<agenda>', 'Action items'], 'topics': [],
+                       'carry': {'Action items': ('Action items', 'open')}, 'checkbox': ('Action items',)}
 RETRO_DEFAULT = ['Continue', 'Stop', 'Puzzle']
+CUSTOM_DEFAULT = ['Topics']
 PRESETS = {
     'p0-p6': [('P0', ['p0', 'blocker'], False), ('P1', ['p1', 'highest', 'critical'], False), ('P2', ['p2', 'high'], False),
               ('P3', ['p3', 'medium'], False), ('P4', ['p4', 'low'], False), ('P5', ['p5', 'lowest'], False),
@@ -229,7 +235,7 @@ def template_of(lib, entry):
         elif t == 'project':
             name = 'standup' if entry.get('variant') == 'standup' else 'project'
         elif t == 'ceremony':
-            name = entry.get('kind') if entry.get('kind') in TEMPLATES else 'retro'
+            name = entry.get('kind') if entry.get('kind') in TEMPLATES else 'retro'  # standup, planning, custom ...
         else:
             return None, None
     if name not in TEMPLATES:
@@ -238,6 +244,10 @@ def template_of(lib, entry):
     if name == 'retro':
         cols = entry.get('format') or RETRO_DEFAULT
         tpl['sections'] = [c for s in tpl['sections'] for c in (cols if s == '<columns>' else [s])]
+    if name == 'custom':
+        agenda = [a for a in (entry.get('format') or CUSTOM_DEFAULT) if a != 'Action items']
+        tpl['sections'] = [c for s in tpl['sections'] for c in (agenda if s == '<agenda>' else [s])]
+        tpl['owned'] = list(tpl['sections'])
     return name, tpl
 
 
@@ -713,15 +723,37 @@ def place(doc, occs, d, container_into=None, after=None, end_before=None):
     return {'mode': 'end', 'path': None}
 
 
+def ensure_local_record(root, key, lib, rec, dump):
+    """A local record that doesn't exist yet is created from the Local record template (templates.md); returns its path."""
+    if rec.get('platform', 'local') != 'local' or not dump or not str(dump).lower().endswith('.md'):
+        return None
+    p = Path(dump) if Path(dump).is_absolute() else Path(root) / dump
+    if p.exists():
+        return None
+    want = Path(root) / (rec.get('location') or f'Work/Cadence/{key}/Record.md')
+    if p.resolve() != want.resolve():
+        raise VaultError(f'{dump} doesn\'t exist and isn\'t this series\' record ({want.relative_to(root).as_posix()})')
+    p.parent.mkdir(parents=True, exist_ok=True)
+    text = (f'---\ntype: meeting-record\nseries: {key}\nvisibility: {lib.get("visibility") or "private"}\n'
+            f'created: {date.today().isoformat()}\ntags: [type/meeting-record, status/active]\n---\n')
+    with open(p, 'x', encoding='utf-8', newline='\n') as f:
+        f.write(text)
+    return p.relative_to(root).as_posix()
+
+
 def cmd_occurrence(root, fw, key, d, dump, out, checked_file=None):
     cfg, lib, entry = series_of(root, fw, key)
     tname, tpl = template_of(lib, entry)
     if not tpl:
         raise VaultError(f'series {key} keeps no record (standing groups stay in chat)')
-    if (entry.get('record') or {}).get('owner') == 'other':
+    rec = entry.get('record') or {}
+    if rec.get('platform') == 'none':
+        raise VaultError(f'series {key} keeps no record (record platform none): there is no document to prepare')
+    if rec.get('owner') == 'other':
         raise VaultError(f'series {key} uses the other person\'s document: write only through its section map')
     d = day(d)
     name = occurrence_name(entry.get('cadence', 'weekly'), d)
+    created = ensure_local_record(root, key, lib, rec, dump)
     doc = load_doc(root, fw, dump)
     checked = checked_of(checked_file)
     guide = next((s for s in doc['sections'] if s['title'].strip().lower() == 'agent guide'), None)
@@ -736,7 +768,11 @@ def cmd_occurrence(root, fw, key, d, dump, out, checked_file=None):
             yplace = ({'mode': 'before', 'path': newer_first[0]['path']} if newer_first else
                       {'mode': 'after', 'path': years[-1]['path']} if years else
                       {'mode': 'before', 'path': guide['path']} if guide else {'mode': 'end', 'path': None})
-            lines = [f'# {y}', '', '## Goal tracker', ''] + (focus_carry(doc, years, y) if tname == '1on1' else [])
+            focus = focus_carry(doc, years, y) if tname == '1on1' else []
+            if not focus and tname == '1on1' and entry.get('focus'):
+                focus = [f'## {FOCUS}', '', roles_line(root, fw, series_person(root, fw, lib, entry), doc['kind']),
+                         'No focus responsibilities yet.', '']
+            lines = [f'# {y}', '', '## Goal tracker', ''] + focus
             return {'series': key, 'step': 'year', 'name': y, 'outline': lines, 'outline-file': write_out(out, lines),
                     'place': yplace, 'allowed': [y], 'then': 'insert it, read the document again and run occurrence again'}
         occs = occurrences(doc, tpl, ysec)
@@ -758,7 +794,12 @@ def cmd_occurrence(root, fw, key, d, dump, out, checked_file=None):
     history = goal_history(doc, tpl, earlier, checked) if 'goal-blocks' in [m for _, m in tpl['carry'].values()] else None
     carried = {k: link_lines(v, cfg) for k, v in carried_items(doc, prev, tpl, history, checked, d.isoformat()).items()}
     lines = outline(name, sections, carried)
-    return {'series': key, 'step': 'occurrence', 'template': tname, 'name': name, 'path': path,
+    extra = {}
+    if created:
+        extra['created-record'] = created
+    if tpl['year'] and tname == '1on1' and entry.get('focus') and not sub(doc, ysec, FOCUS):
+        extra['focus-missing'] = 'this series keeps focus responsibilities: run cadence.py focus to insert the section'
+    return {'series': key, 'step': 'occurrence', 'template': tname, 'name': name, 'path': path, **extra,
             'previous': prev['path'] if prev else None, 'carried': carried, 'outline': lines,
             'outline-file': write_out(out, lines), 'place': where, 'allowed': allowed, 'write-allowed': write_paths}
 
@@ -1077,7 +1118,11 @@ def roles_line(root, fw, person, doc_kind):
     names = []
     for r in cfg['roles']:
         if r['id'] in ids:
-            names.append(f'[{r["name"]}]({r["shared-url"]})' if r.get('shared-url') and doc_kind != 'local' else r['name'])
+            if doc_kind == 'local':
+                stem = Path(roles.page_rel(r)).stem
+                names.append(f'[[{stem}]]' if stem == r['name'] else f'[[{stem}|{r["name"]}]]')
+            else:
+                names.append(f'[{r["name"]}]({r["shared-url"]})' if r.get('shared-url') else r['name'])
     return 'Roles: ' + (' \u00b7 '.join(names) if names else '(none set)')
 
 
@@ -1847,6 +1892,14 @@ def cmd_check(root, fw):
                 and not map_path(root, key).is_file():
             problems.append(f'{key}: the other person\'s document has no saved section map')
         try:
+            has_tpl = template_of(lib, e)[1] is not None
+        except VaultError:
+            has_tpl = True
+        if has_tpl and rec.get('platform', 'local') == 'local' and rec.get('owner') != 'other' and lib.get('type') in TYPES \
+                and lib.get('type') != 'standing-group' \
+                and not (Path(root) / (rec.get('location') or f'Work/Cadence/{key}/Record.md')).is_file():
+            notes.append(f'{key}: no local record yet; the next prep creates it (cadence.py occurrence)')
+        try:
             template_of(lib, e)
         except VaultError as ex:
             problems.append(f'{key}: {ex}')
@@ -1954,7 +2007,7 @@ def main(argv):
             if not pos:
                 emit({'error': 'review needs add, list, decide, clean, clear or archive'}, 2)
             emit(cmd_review(root, fw, pos[0], args))
-    except (VaultError, store.LockTimeout) as e:
+    except (VaultError, store.LockTimeout, OSError, ValueError) as e:
         emit({'error': str(e)}, 1)
 
 

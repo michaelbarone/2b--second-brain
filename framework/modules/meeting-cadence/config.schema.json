@@ -35,7 +35,8 @@
             "properties": {
               "platform": {"type": "string", "enum": ["google-docs", "confluence", "local", "none"], "default": "local", "description": "local: Work/Cadence/<series>/Record.md"},
               "location": {"type": "string", "description": "Document ID or URL, Confluence page ID, or the local page path"},
-              "owner": {"type": "string", "enum": ["user", "other"], "default": "user", "description": "other: the other person's document, written only where the section map allows"}
+              "owner": {"type": "string", "enum": ["user", "other"], "default": "user", "description": "other: the other person's document, written only where the section map allows"},
+              "their-doc": {"type": "string", "description": "1:1 the other person leads: their document's URL, kept only as a link when it isn't read or written; the user's own notes go in the local record"}
             }
           },
           "extra-sources": {
@@ -92,7 +93,8 @@
           "start": {"type": "string", "description": "Project: YYYY-MM-DD"},
           "end": {"type": "string", "description": "Project: expected end, YYYY-MM-DD; a passed end only asks 'extend or close?'"},
           "variant": {"type": "string", "enum": ["full", "standup"], "default": "full", "description": "Project: the full template or the standup variant"},
-          "kind": {"type": "string", "enum": ["retro", "architecture-review", "planning", "custom"], "description": "Team ceremony: which template"},
+          "kind": {"type": "string", "enum": ["retro", "standup", "architecture-review", "planning", "custom"], "description": "Team ceremony: which template (custom: the format list as its agenda sections, then Action items)"},
+          "focus": {"type": "boolean", "description": "1:1 the user leads: keep focus responsibilities on the record's year section (created with the year)"},
           "format": {"type": "array", "items": {"type": "string"}, "description": "Team ceremony: retro columns or agenda sections; default from the kind (retro: Continue, Stop, Puzzle)"},
           "facilitator": {
             "type": "object",

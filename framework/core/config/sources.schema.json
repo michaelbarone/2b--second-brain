@@ -17,7 +17,7 @@
           "id": {"type": "string", "description": "Stable ID, lowercase kebab-case"},
           "kind": {"type": "string", "enum": ["calendar", "chat-channel", "shared-doc", "doc-folder", "wiki-space", "tracker-project", "transcripts", "video-playlist", "reference", "other"], "description": "What sort of source it is"},
           "name": {"type": "string", "description": "Name shown in reports and source-status headers"},
-          "connector": {"type": "string", "description": "The connector (as modules name it in needs) that reaches it, e.g. calendar, chat, documents, tracker"},
+          "connector": {"type": "string", "description": "The connector (as modules name it in needs) that reaches it, e.g. calendar, chat, documents, tracker; file for an export the user keeps current, with locator its path"},
           "locator": {"type": "string", "description": "Channel ID, document URL, project key or other address"},
           "visibility": {"type": "string", "description": "Who material from it may reach: private, contained:<context>, shared:<context> or org. Missing counts as private"},
           "status": {"type": "string", "enum": ["active", "retired"], "description": "Retired sources are kept for old citations and skipped by runs. Missing means active"},

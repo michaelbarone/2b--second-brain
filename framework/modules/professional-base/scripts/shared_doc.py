@@ -161,6 +161,8 @@ def load(dump, root):
         if not root:
             raise VaultError('a local page needs --vault <root>')
         p = safe_path(root, p if p.is_absolute() else Path(root) / p)
+        if not p.exists():
+            raise VaultError(f'no page {p}: create it first (a Meeting Cadence local record is created by cadence.py occurrence)')
         return load_local(p)
     d = json.loads(p.read_text(encoding='utf-8'))
     if isinstance(d, dict) and ('documentId' in d or 'tabs' in d or 'revisionId' in d):
@@ -523,11 +525,18 @@ def confluence_call(doc, body):
 
 
 def local_lines(lines):
-    out = []
+    """Markdown lines for a local page; a table gets a blank line before and after it, so it renders."""
+    out, after_table = [], False
     for t, n in lines:
         if n == TABLE:
+            if out and out[-1].strip():
+                out.append('')
             out += [row_text(t[0]), '|' + '|'.join(' --- ' for _ in t[0]) + '|'] + [row_text(r) for r in t[1:]]
+            after_table = True
         else:
+            if after_table:
+                out.append('')
+            after_table = False
             out.append(('  ' * n + '- ' + t) if n is not None else t)
     return out
 

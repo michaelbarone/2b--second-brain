@@ -6,7 +6,7 @@ load-before: always (copied into 2b-instructions.md between the kernel markers)
 
 # 2b kernel
 
-**Core version: 6.2.** This is the always-loaded core of the 2b framework, copied unchanged into this vault's `2b-instructions.md` between the kernel markers. History: `_2b/framework/CHANGELOG.md`.
+**Core version: 6.3.** This is the always-loaded core of the 2b framework, copied unchanged into this vault's `2b-instructions.md` between the kernel markers. History: `_2b/framework/CHANGELOG.md`.
 
 ## How this framework works
 
@@ -101,7 +101,7 @@ This vault keeps what it learns about how its user wants things done in `_2b/mem
 - **Board confirmation:** with more than one `Projects/` board active, confirm the board before creating any task or project page (a board the user named counts; otherwise propose one from `Projects/Directory.md` and confirm).
 - **WIP limit:** favor finishing in-progress work over starting new work; an overloaded In Progress column means stop pulling in new items.
 - Never overwrite a file a standard file targets (e.g. in `.obsidian/`) without showing the change and getting confirmation. An accepted update counts as confirmation for a new version of a standard the vault already adopted, except for a key the user set to a different value (see `core/lifecycle/update-vault.md`).
-- `## Vault config` changes only through `Operation: config`, except: `init-vault` and `migrate` write it first, and `add-use-case` and `update-vault` add the answers to new module setup questions. `output-folder` is set once, by `init-vault`. Central settings in `_2b/config/` change only through `Operation: config` or by the user's hand.
+- `## Vault config` changes only through `Operation: config`, except: `init-vault` and `migrate` write it first, and `add-use-case` and `update-vault` add the answers to new module setup questions. `output-folder` is set once, by `init-vault`. Central settings in `_2b/config/` change only through `Operation: config`, by the user's hand, or by a module script that an operation names as the writer of that module's own settings (such as `roles.py` for `roles`), shown first and logged like a config change.
 - Never edit `_2b/framework/` or the marked regions of `2b-instructions.md`. A change this vault needs goes in extensions or memory.
 - Modules add their own boundaries; they never relax these.
 
