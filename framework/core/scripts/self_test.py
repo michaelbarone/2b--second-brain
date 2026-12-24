@@ -196,6 +196,7 @@ def main():
 
 
 def schedule_tests(vault, fw, v):
+    from datetime import datetime as _dt, timedelta as _td
     real = HERE.parent / 'config' / 'schedule.schema.json'
     (fw / 'core' / 'config' / 'schedule.schema.json').write_bytes(real.read_bytes())
     code, out, _ = run('config.py', 'check-schema', str(real))
@@ -215,9 +216,19 @@ def schedule_tests(vault, fw, v):
     def sched(*args, now, stdin=None):
         return run('schedule.py', *args, *v, '--now', now, stdin=stdin)
 
+    import os as _os
+    old = _dt.timestamp(_dt(2026, 12, 1))
+    for n in ('Morning prep.md', 'Weekly lint.md'):
+        _os.utime(routines / n, (old, old))  # written on 2026-12-01
     code, out, _ = sched('due', now='2026-12-21T08:00')  # a Monday
     ids = [d['id'] for d in out['due']]
-    check('due: at-job in its window and a never-run every-job', ids == ['job:Weekly lint', 'job:Morning prep'] or set(ids) == {'job:Weekly lint', 'job:Morning prep'}, out)
+    check('due: at-job in its window and a never-run every-job a week after it was written', set(ids) == {'job:Weekly lint', 'job:Morning prep'}, out)
+    code, out, _ = sched('list', now='2026-12-21T08:00')
+    check('list works with jobs present', code == 0 and any(j['id'] == 'job:Weekly lint' and j['added'].startswith('2026-12-01') for j in out['jobs']), out)
+    (routines / 'Fresh every.md').write_text('---\ntype: routine\noperation: review\nevery: 4w\n---\n', encoding='utf-8')
+    code, out, _ = run('schedule.py', 'due', *v)
+    check('a new every-job is not due until a full interval after it was written', 'job:Fresh every' not in [d['id'] for d in out['due']], out)
+    (routines / 'Fresh every.md').unlink()
     check('due: invalid page reported, not run', any('Broken.md' in p for p in out['problems']) and 'job:Broken' not in ids, out)
     check('due: watchlist past cadence only', [w['playlist'] for w in out['watchlists-due']] == ['Talks'], out)
     code, out, _ = sched('done', 'job:Morning prep', '--result', 'plan written', now='2026-12-21T08:01')
@@ -242,8 +253,22 @@ def schedule_tests(vault, fw, v):
         check('job times are in the schedule timezone', 'job:Morning prep' in [d['id'] for d in out['due']], out)
     except Exception:
         pass
+    cfgf.write_text(json.dumps({'config-version': 1, 'holidays': ['2026-12-24', 'not-a-date']}), encoding='utf-8')
+    code, out, _ = sched('due', now='2026-12-24T07:45')  # Thursday, a holiday
+    check('jobs skip holidays', 'job:Morning prep' not in [d['id'] for d in out['due']]
+          and 'job:Weekly lint' not in [d['id'] for d in out['due']]
+          and all(not m['slot'].startswith('2026-12-24') for m in out.get('missed') or []), out)
+    page = routines / 'Morning prep.md'
+    keep = page.read_text(encoding='utf-8')
+    page.write_text(keep.replace('status: active', 'status: active\non-holidays: run'), encoding='utf-8')
+    _os.utime(page, (old, old))
+    code, out, _ = sched('due', now='2026-12-24T07:45')
+    check('on-holidays: run still runs', 'job:Morning prep' in [d['id'] for d in out['due']], out)
+    page.write_text(keep, encoding='utf-8')
+    _os.utime(page, (old, old))
+    code, out, _ = sched('check', now='2026-12-24T07:45')
+    check('check names a bad holiday', any('not-a-date' in p for p in out['problems']), out)
     cfgf.unlink()
-    from datetime import datetime as _dt, timedelta as _td
     earlier = (_dt.now() - _td(hours=1)).strftime('%H:%M')
     (routines / 'Fresh.md').write_text(f'---\ntype: routine\noperation: lint\nat: ["{earlier}"]\n---\n', encoding='utf-8')
     code, out, _ = run('schedule.py', 'due', *v)

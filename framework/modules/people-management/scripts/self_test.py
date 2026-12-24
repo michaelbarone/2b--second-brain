@@ -70,7 +70,7 @@ def setup(vault):
         'rejected': []}))
     write(vault / 'Work' / 'Cadence' / '1on1-sam' / 'runs.json', json.dumps({'runs': [
         {'kind': 'wrap', 'occurrence': '2026-11-23', 'at': '2026-11-23T11:00:00'}]}))
-    write(vault / 'Work' / 'Briefings' / '2026-12-14' / '1on1-sam.md', '---\ntype: briefing\n---\n')
+    write(vault / 'Work' / 'Briefings' / '2026-12-14' / '1on1-sam 2026-12-14.md', '---\ntype: briefing\n---\n')
 
 
 def record(goal_progress, criteria, actions, week):
@@ -94,7 +94,7 @@ def tests(vault, tmp, v):
         ('2026-11-23', 'held'), ('2026-11-30', 'held'), ('2026-12-07', 'not held'), ('2026-12-14', 'held (moved)'),
         ('2026-12-21', 'no 1:1'), ('2026-12-28', 'upcoming')], (rows, out, err))
     e14 = next((e for e in tl.get('entries') or [] if e['period'] == '2026-12-14'), {})
-    check('timeline entry details', e14.get('days-since-held') == 12 and e14.get('briefing') == 'Work/Briefings/2026-12-14/1on1-sam.md'
+    check('timeline entry details', e14.get('days-since-held') == 12 and e14.get('briefing') == 'Work/Briefings/2026-12-14/1on1-sam 2026-12-14.md'
           and tl['entries'][0]['wrapped'] is True and e14.get('citation') == '1on1-sam/2026-12-14 Sam', e14)
     code, out, _ = run('timeline', 'build', '--person', 'Bo Chan', *v)
     check('no timeline without timeline: true', code == 1 and 'timeline: true' in out['error'], out)

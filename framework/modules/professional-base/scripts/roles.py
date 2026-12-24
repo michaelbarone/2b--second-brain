@@ -234,12 +234,12 @@ def item_line(it):
 
 
 def render_page(role, page, refs, reg, updated):
-    fm = dict(page['fm'])
-    fm.setdefault('created', updated)
-    fm.update({'type': 'role', 'role': role['id'], 'updated': updated})
-    fm.setdefault('visibility', 'org')
-    fm.setdefault('tags', ['type/role', 'status/active'])
-    fm.setdefault('aliases', [])
+    old = dict(page['fm'])
+    # the kernel's order (type, created, updated, tags, aliases), then this module's fields, then any others
+    fm = {'type': 'role', 'created': old.get('created') or updated, 'updated': updated,
+          'tags': old.get('tags') or ['type/role', 'status/active'], 'aliases': old.get('aliases') or [],
+          'role': role['id'], 'visibility': old.get('visibility') or 'org'}
+    fm.update({k: v for k, v in old.items() if k not in fm})
     lines = ['---'] + [f'{k}: {people.dump_value(v)}' for k, v in fm.items()] + ['---', '', f'# {role["name"]}', '']
     if page['description']:
         lines += page['description'] + ['']

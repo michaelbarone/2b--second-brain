@@ -23,7 +23,7 @@ Job IDs are job:<page name>, trigger IDs t-<...>. Settings: _2b/config/schedule.
 See core/ops/schedule.md. Output is JSON on stdout. Exit codes: 0 done, 1 error or refused or problems found.
 """
 import json, os, platform, re, shlex, subprocess, sys
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -33,6 +33,7 @@ from vault import VaultError, framework_dir, machine, option, positional, root_f
 
 NAME = 'schedule'
 ZONE = None  # the vault's timezone setting (an IANA zone), set in main; None: this computer's
+HOLIDAYS = set()  # the schedule's holiday dates, set in main; jobs skip them unless on-holidays: run
 DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
 UNITS = {'m': 'minutes', 'h': 'hours', 'd': 'days', 'w': 'weeks'}
 DUR = re.compile(r'([+-]?)(\d+)\s*([mhdw])')
@@ -80,6 +81,22 @@ def set_zone(root, fw):
         ZONE = None
         return f'timezone {name} is not known on this computer (install tzdata); using this computer\'s'
     return None
+
+
+def set_holidays(root, fw):
+    """The schedule's holiday dates; problems name entries that aren't YYYY-MM-DD dates."""
+    global HOLIDAYS
+    HOLIDAYS, bad = set(), []
+    for d in settings(root, fw).get('holidays') or []:
+        try:
+            HOLIDAYS.add(date.fromisoformat(str(d)))
+        except ValueError:
+            bad.append(f'holiday "{d}" is not a YYYY-MM-DD date; ignored')
+    return bad
+
+
+def off_day(job, d):
+    return d in HOLIDAYS and job.get('on-holidays') != 'run'
 
 
 def iso(t):
@@ -181,6 +198,7 @@ def jobs(root):
                'window': fm.get('window'), 'unattended': fm.get('unattended') or 'run',
                'on-missing-source': fm.get('on-missing-source'), 'status': fm.get('status') or 'active',
                'last-run': fm.get('last-run'), 'last-result': fm.get('last-result'),
+               'on-holidays': fm.get('on-holidays') or 'skip',
                'added': datetime.fromtimestamp(p.stat().st_mtime).astimezone(ZONE) if ZONE else
                datetime.fromtimestamp(p.stat().st_mtime).astimezone()}
         if isinstance(job['at'], str):
@@ -205,6 +223,8 @@ def jobs(root):
             errs.append('unattended is run or propose-only')
         if job['on-missing-source'] not in (None, 'continue', 'hold'):
             errs.append('on-missing-source is continue or hold')
+        if job['on-holidays'] not in ('skip', 'run'):
+            errs.append('on-holidays is skip or run')
         if job['status'] not in ('active', 'paused'):
             errs.append('status is active or paused')
         if errs:
@@ -224,7 +244,7 @@ def slots(job, now, forward):
     rng = range(0, 9) if forward else range(0, -9, -1)
     for off in rng:
         day = (now + timedelta(days=off)).date()
-        if DAYS[day.weekday()] not in days:
+        if DAYS[day.weekday()] not in days or off_day(job, day):
             continue
         times = sorted(slot_at(day, t, now.tzinfo) for t in job['at'])
         for s in (times if forward else reversed(times)):
@@ -252,10 +272,9 @@ def job_state(job, now):
         return st
     every = duration(job['every'])
     days = [str(x).lower()[:3] for x in job['days']] or DAYS
-    if last is None:
-        return {'due': DAYS[now.weekday()] in days, 'since': None}
-    nxt = last + every
-    due = now >= nxt and DAYS[now.weekday()] in days
+    # a job never run counts from when its page was written, so a new every-4-weeks job isn't due at once
+    nxt = (last or job.get('added') or now) + every
+    due = now >= nxt and DAYS[now.weekday()] in days and not off_day(job, now.date())
     return {'due': due, 'since': iso(nxt) if due else None, 'next': iso(nxt)}
 
 
@@ -335,7 +354,11 @@ def render(root):
     trs = load_triggers(root)
     waiting = sorted((t for t in trs if t.get('status') == 'pending'), key=lambda t: trigger_time(t))
     finished = sorted((t for t in trs if t.get('status') != 'pending'), key=lambda t: t.get('finished') or '', reverse=True)
-    out = ['---', 'type: routine', 'tags: [type/routine]', 'generated-by: schedule.py', '---', '',
+    page = Path(root) / 'Routines' / 'Triggers.md'
+    old = frontmatter(page.read_text(encoding='utf-8')) if page.is_file() else {}
+    today = date.today().isoformat()
+    out = ['---', 'type: routine', f'created: {old.get("created") or today}', f'updated: {today}', 'tags: [type/routine, status/active]',
+           'aliases: []', 'generated-by: schedule.py', '---', '',
            '# Triggers', '',
            'Generated from `Triggers.json` by `schedule.py render`. Change triggers through `Operation: schedule`, not here.', '',
            '## Waiting', '']
@@ -350,7 +373,7 @@ def render(root):
         out += [f'| {cell(t.get("finished"))} | {cell(t["operation"])} | {cell(t.get("status"))} | {cell(t.get("result"))} | {cell(t["id"])} |' for t in finished]
     else:
         out.append('None.')
-    write_text(Path(root) / 'Routines' / 'Triggers.md', '\n'.join(out) + '\n')
+    write_text(page, '\n'.join(out) + '\n')
     return {'file': 'Routines/Triggers.md', 'waiting': len(waiting), 'finished': len(finished)}
 
 
@@ -442,7 +465,8 @@ def pending_items(root):
 def cmd_list(root, now):
     js, problems = jobs(root)
     trs = load_triggers(root)
-    return {'jobs': [dict(j, **{k: v for k, v in job_state(j, now).items() if k != 'due'}, due=job_state(j, now).get('due', False)) for j in js],
+    return {'jobs': [dict(j, added=iso(j['added']), **{k: v for k, v in job_state(j, now).items() if k != 'due'},
+                          due=job_state(j, now).get('due', False)) for j in js],
             'triggers-waiting': [t for t in trs if t.get('status') == 'pending'],
             'triggers-finished': sum(1 for t in trs if t.get('status') != 'pending'),
             'pending-items': pending_items(root), 'problems': problems}
@@ -724,6 +748,7 @@ def cmd_check(root, fw, now):
     schema = config.load_schema(fw, NAME)
     st = settings(root, fw)
     problems += [f'_2b/config/schedule.json: {e}' for e in config.validate(st, schema)]
+    problems += [f'_2b/config/schedule.json: {e}' for e in set_holidays(root, fw)]
     try:
         d = compute(root, now)
     except VaultError as e:
@@ -759,7 +784,7 @@ COMMANDS = ('due', 'list', 'add-trigger', 'update-trigger', 'drop-trigger', 'don
 
 
 def emit(obj, code=0):
-    print(json.dumps(obj, indent=2, ensure_ascii=False))
+    print(json.dumps(obj, indent=2, ensure_ascii=False, default=str))
     sys.exit(code)
 
 
@@ -772,6 +797,7 @@ def main(argv):
         root = root_from_args(rest)
         fw = framework_dir(root, option(rest, '--framework'))
         set_zone(root, fw)
+        set_holidays(root, fw)
         now = now_from(rest)
         pos = positional([a for a in rest if a not in FLAG_ARGS])
         force = '--force' in rest

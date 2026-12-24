@@ -13,7 +13,7 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "cadence": {"type": "string", "enum": ["weekly", "biweekly", "monthly", "ad-hoc"], "default": "weekly", "description": "How often it meets; weekly series name occurrences 'Week of <Monday>', others by date"},
+          "cadence": {"type": "string", "enum": ["daily", "weekly", "biweekly", "monthly", "ad-hoc"], "default": "weekly", "description": "How often it meets; weekly series name occurrences 'Week of <Monday>', others (daily included) by date"},
           "people": {
             "type": "array",
             "description": "Who is in the series and their role in it",

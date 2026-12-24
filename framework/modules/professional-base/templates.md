@@ -24,7 +24,11 @@ type: work-setup
 created: <YYYY-MM-DD>
 updated: <YYYY-MM-DD>
 tags: [type/work-setup, status/active]
+aliases: []
+visibility: private
 ---
+
+# Work setup
 
 Options: meetings, one-on-ones, follow-ups
 
@@ -92,6 +96,7 @@ Empty groups are left out, and the extra criteria section appears only when ther
 Added to Personal CRM's `Contacts/_Template.md` (either variant), after its own fields, as `core/templates.md` says. Leave a field empty when it isn't known; never guess one.
 
 ```markdown
+self:                  # true only on the user's own page
 ids: []                # kind:value, e.g. email:sam@example.com, chat:U0123, tracker:sam.lee
 ids-unverified: []     # identifiers inferred but not yet confirmed by the user
 roles: []              # role IDs from _2b/config/professional-base.json
@@ -104,8 +109,12 @@ reports: []
 previous-reports: []
 matrix: []
 teams: []
-projects: []
+projects: []           # project context IDs (as in Meeting Library), not page links
 stakeholders: []
+level:                 # the person's level in the company's rubric, when it has levels (People Management)
+timeline:              # true: keep a timeline and notes for this person (People Management; reports by default)
+timeline-start:        # YYYY-MM-DD, when the timeline starts; empty: the first 1:1 held
+timeline-series:       # the 1:1 series key the timeline follows, when it isn't the one that names them
 person-status: active  # active / former
 departed:              # YYYY-MM-DD, set once when the person leaves, never overwritten
 visibility: private

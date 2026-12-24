@@ -93,7 +93,8 @@ def plan_tests(vault, tmp, v):
     sam, org = ms
     check('plan occurrence and window', sam['occurrence'] == 'Week of 2026-12-21' and sam['window']['from'] == '2026-12-14'
           and sam['last-wrapped'] is False, sam)
-    check('plan triggers', sam['triggers'] == {'check': '2026-12-21T09:45:00', 'wrap': '2026-12-21T11:00:00'}, sam)
+    check('plan triggers carry the UTC offset', sam['triggers']['check'][:19] == '2026-12-21T09:45:00' and sam['triggers']['wrap'][:19] == '2026-12-21T11:00:00'
+          and all(re.search(r'[+-]\d\d:\d\d$', t) for t in sam['triggers'].values()), sam)
     check('plan sub-meeting and chain', org['sub-meeting']['focus'] == 'organizers'
           and set(org['chain']) == {'leads/2026-12-10 Leads', 'leads-org/2026-12-17 Org'}, org)
     check('plan skips other', any(s['title'] == 'Lunch' and s['reason'] == 'no prep for this series' for s in out['skipped']), out['skipped'])
@@ -102,6 +103,10 @@ def plan_tests(vault, tmp, v):
     check('plan sees the wrap', code == 0 and out['meetings'][0]['last-wrapped'] is True, out)
     code, out, _ = run('plan', '--calendar', calf, '--date', '2026-12-16', '--next-week', *v)
     check('plan next week', code == 0 and len(out['meetings']) == 3 and out['days'][0] == '2026-12-21', out)
+    cal2 = cal + [{'title': 'Company holiday', 'start': '2026-12-22', 'kind': 'holiday'}]
+    code, out, _ = run('plan', '--calendar', jfile(tmp, 'cal2.json', cal2), '--date', '2026-12-16', '--next-week', *v)
+    check('plan: a holiday on the calendar is a day off', code == 0 and out['days-off'] == ['2026-12-22'] and len(out['meetings']) == 2
+          and any(x['reason'] == 'day off on the calendar' for x in out['skipped']), out)
 
 
 def record_tests(vault, tmp, v):
@@ -306,12 +311,17 @@ def other_tests(vault, tmp, v):
     b = write(Path(tmp) / 'b.md', 'Notes for the meeting.\n')
     code, out, _ = run('briefing', 'save', '--series', '1on1-sam', '--date', '2026-12-21', '--file', str(b), *v)
     code, out, _ = run('briefing', 'save', '--series', '1on1-sam', '--date', '2026-12-21', '--file', str(b), *v)
-    p = vault / 'Work' / 'Briefings' / '2026-12-21' / '1on1-sam.md'
-    check('briefing saved and refreshed', code == 0 and out['refreshed'] == 1 and 'visibility: private' in p.read_text(encoding='utf-8'), out)
+    p = vault / 'Work' / 'Briefings' / '2026-12-21' / '1on1-sam 2026-12-21.md'
+    bt = p.read_text(encoding='utf-8')
+    check('briefing saved and refreshed', code == 0 and out['refreshed'] == 1 and 'visibility: private' in bt
+          and 'tags: [type/briefing, status/active]' in bt and re.search(r'^updated: \S+[+-]\d\d:\d\d$', bt, re.M), out)
+    b2 = write(Path(tmp) / 'b2.md', '# Briefing: my own title\n\nNotes.\n')
+    run('briefing', 'save', '--series', '1on1-sam', '--date', '2026-12-21', '--file', str(b2), *v)
+    check('briefing keeps one title', p.read_text(encoding='utf-8').count('\n# ') == 1, p.read_text(encoding='utf-8'))
     ch = write(Path(tmp) / 'ch.md', 'Tracker: F0003 added\n- Note written for Sam\n')
     code, out, _ = run('briefing', 'save', '--series', '1on1-sam', '--date', '2026-12-21', '--file', str(b), '--changed', str(ch), *v)
     bt = p.read_text(encoding='utf-8')
-    check('briefing changed list first', code == 0 and out['refreshed'] == 2 and '## Changed since you last saw this\n\n- Tracker: F0003 added\n'
+    check('briefing changed list first', code == 0 and out['refreshed'] == 3 and '## Changed since you last saw this\n\n- Tracker: F0003 added\n'
           '- Note written for Sam' in bt and bt.index('Changed since') < bt.index('Notes for the meeting'), bt)
     run('run', 'record', '--series', '1on1-sam', '--kind', 'prep', '--occurrence', '2026-12-21', *v)
     code, out, _ = run('run', 'last', '--series', '1on1-sam', *v)
@@ -338,7 +348,7 @@ def other_tests(vault, tmp, v):
 
     code, out, _ = run('project', 'close', '--series', 'atlas', *v)
     check('project close', code == 0 and out['series-to-close'] == ['atlas'] and out['end-passed'] is True
-          and out['page'] == 'Work/Cadence/atlas/project.md', out)
+          and out['page'] == 'Work/Cadence/atlas/atlas Project.md', out)
 
     review_tests(vault, tmp, v)
     code, out, _ = run('guide')
@@ -400,13 +410,17 @@ def review_tests(vault, tmp, v):
 
 
 def record_fix_tests(vault, tmp, v):
-    code, out, err = run('occurrence', '--series', 'demo', '--date', '2026-12-17', '--dump', 'Work/Cadence/demo/Record.md', *v)
-    rec = vault / 'Work' / 'Cadence' / 'demo' / 'Record.md'
-    check('occurrence creates a missing local record', code == 0 and out.get('created-record') == 'Work/Cadence/demo/Record.md'
-          and rec.exists() and 'type: meeting-record' in rec.read_text(encoding='utf-8'), (out, err))
+    code, out, err = run('occurrence', '--series', 'demo', '--date', '2026-12-17', '--dump', 'Work/Cadence/demo/demo Record.md', '--dry-run', *v)
+    rec = vault / 'Work' / 'Cadence' / 'demo' / 'demo Record.md'
+    check('a dry run writes nothing', code == 0 and out.get('would-create-record') == 'Work/Cadence/demo/demo Record.md'
+          and out['dry-run'] is True and not rec.exists(), (out, err))
+    code, out, err = run('occurrence', '--series', 'demo', '--date', '2026-12-17', '--dump', 'Work/Cadence/demo/demo Record.md', *v)
+    check('occurrence creates a missing local record', code == 0 and out.get('created-record') == 'Work/Cadence/demo/demo Record.md'
+          and rec.exists() and 'type: meeting-record' in rec.read_text(encoding='utf-8')
+          and rec.read_text(encoding='utf-8').startswith('---\ncreated: '), (out, err))
     check('a custom ceremony uses its format as the agenda', out.get('template') == 'custom'
           and out['outline'][2:] == ['## Demos', '', '## Questions', '', '## Action items', ''], out)
-    code, out, err = run('occurrence', '--series', 'sync', '--date', '2026-12-17', '--dump', 'Work/Cadence/sync/Record.md', *v)
+    code, out, err = run('occurrence', '--series', 'sync', '--date', '2026-12-17', '--dump', 'Work/Cadence/sync/sync Record.md', *v)
     check('a series with record none has nothing to prepare', code == 1 and 'keeps no record' in out['error'], (out, err))
     code, out, err = run('occurrence', '--series', 'demo', '--date', '2026-12-17', '--dump', 'Work/Other.md', *v)
     check('a missing page that isn\'t the record is an error, not a traceback', code == 1 and 'isn\'t this series' in out['error']
@@ -426,7 +440,7 @@ def focus_tests(vault, tmp, v):
     code, out, err = run('focus', '--series', '1on1-sam', '--dump', str(rec), '--out', str(Path(tmp) / 'f.md'), *v)
     check('focus: a missing section comes back to insert after the goal tracker', code == 0 and out['step'] == 'insert'
           and out['place'] == {'mode': 'after', 'path': '2026 > Goal tracker'} and out['allowed'] == ['2026']
-          and out['outline'][:4] == ['# Focus responsibilities', '', 'Roles: [[QA engineer]]', 'No focus responsibilities yet.'], (out, err))
+          and out['outline'][:5] == ['# Focus responsibilities', '', 'Roles: [[QA engineer]]', '', 'No focus responsibilities yet.'], (out, err))
     run('insert', str(rec), '--outline', str(Path(tmp) / 'f.md'), '--after', '2026 > Goal tracker', '--allowed', '2026', *v, script=SHARED)
     changes = {'changes': [
         {'action': 'add', 'role': 'qa-engineer', 'item': 'C2', 'why': 'releases slipped on missing plans'},
@@ -438,9 +452,9 @@ def focus_tests(vault, tmp, v):
                          '--date', '2026-12-14', '--out', str(Path(tmp) / 'fc.md'), *v)
     check('focus: changes applied, refused ones listed', code == 0 and out['step'] == 'write' and out['section'] == '2026 > Focus responsibilities'
           and out['content'] == [
-              'Roles: [[QA engineer]]', '| Responsibility | From | How often | Since |',
+              'Roles: [[QA engineer]]', '', '| Responsibility | From | How often | Since |', '|---|---|---|---|',
               '| F1 Write a test plan for each release | QA engineer C2 | Per event | 2026-12-14 |',
-              '| F2 Run the weekly bug triage | Own | Weekly | 2026-12-14 |', 'Changes:',
+              '| F2 Run the weekly bug triage | Own | Weekly | 2026-12-14 |', '', 'Changes:',
               '- 2026-12-14 (Week of 2026-12-14): added F1 "Write a test plan for each release" \u00b7 why: releases slipped on missing plans',
               '- 2026-12-14 (Week of 2026-12-14): added F2 "Run the weekly bug triage" \u00b7 why: taking it over from the lead']
           and sorted(r['reason'][:8] for r in out['refused']) == ['every ch', 'no focus', 'no item '], (out, err))
@@ -453,15 +467,15 @@ def focus_tests(vault, tmp, v):
                            {'action': 'drop', 'id': 'F1', 'why': 'plans are routine now'}]}
     code, out, err = run('focus', '--series', '1on1-sam', '--dump', str(rec), '--file', jfile(tmp, 'fc2.json', changes),
                          '--date', '2026-12-21', '--out', str(Path(tmp) / 'fc2.md'), *v)
-    check('focus: change and drop', code == 0 and out['content'][2] == '| F2 Run the weekly bug triage | Own | Twice a week | 2026-12-14 |'
+    check('focus: change and drop', code == 0 and out['content'][4] == '| F2 Run the weekly bug triage | Own | Twice a week | 2026-12-14 |'
           and out['content'][-2:] == [
               '- 2026-12-21 (Week of 2026-12-21): changed F2 often "Weekly" \u2192 "Twice a week" \u00b7 why: more bugs coming in',
               '- 2026-12-21 (Week of 2026-12-21): dropped F1 "Write a test plan for each release" \u00b7 why: plans are routine now'], (out, err))
     run('next', str(rec), '--section', '2026 > Focus responsibilities', '--content', str(Path(tmp) / 'fc2.md'), '--allowed', '2026', *v, script=SHARED)
     code, out, err = run('occurrence', '--series', '1on1-sam', '--date', '2027-01-04', '--dump', str(rec), *v)
     check('focus: the new year carries the list without its changes', code == 0 and out['step'] == 'year' and out['outline'] == [
-        '# 2027', '', '## Goal tracker', '', '## Focus responsibilities', '', 'Roles: [[QA engineer]]',
-        '| Responsibility | From | How often | Since |', '| F2 Run the weekly bug triage | Own | Twice a week | 2026-12-14 |', ''], (out, err))
+        '# 2027', '', '## Goal tracker', '', '## Focus responsibilities', '', 'Roles: [[QA engineer]]', '',
+        '| Responsibility | From | How often | Since |', '|---|---|---|---|', '| F2 Run the weekly bug triage | Own | Twice a week | 2026-12-14 |', ''], (out, err))
     code, out, err = run('focus', '--series', 'boss', '--dump', str(rec), *v)
     check('focus: never in a record the user doesn\'t lead', code == 1 and '--page' in out['error'], out)
     code, out, err = run('focus', '--page', 'Alex Rivera', '--file', jfile(tmp, 'fc3.json', {'changes': [
@@ -469,8 +483,8 @@ def focus_tests(vault, tmp, v):
         '--date', '2026-12-18', '--out', str(Path(tmp) / 'fp.md'), *v)
     check('focus: the user\'s own list on their contact page', code == 0 and out['step'] == 'insert'
           and out['place'] == {'mode': 'into', 'path': 'Alex'} and out['allowed'] == ['Focus responsibilities']
-          and out['outline'][3] == '| Responsibility | From | How often | Since |'
-          and out['outline'][6] == '- 2026-12-18: added F1 "Weekly status note to my manager" \u00b7 why: agreed with my manager', (out, err))
+          and out['outline'][4] == '| Responsibility | From | How often | Since |'
+          and out['outline'][9] == '- 2026-12-18: added F1 "Weekly status note to my manager" \u00b7 why: agreed with my manager', (out, err))
     code, out, _ = run('review', 'add', '--file', jfile(tmp, 'rv.json', [{'kind': 'focus-update', 'series': '1on1-sam',
                                                                          'change': {'text': 'Focus on test plans', 'changes': [{'action': 'add'}]},
                                                                          'why': 'from the 1:1'}]), *v)
@@ -481,8 +495,8 @@ def focus_tests(vault, tmp, v):
     cfgp.write_text(json.dumps(cc), encoding='utf-8')
     fresh = write(vault / 'Work' / 'Cadence' / '1on1-sam' / 'Fresh.md', '---\ntype: meeting-record\n---\n')
     code, out, err = run('occurrence', '--series', '1on1-sam', '--date', '2027-02-01', '--dump', str(fresh), *v)
-    check('focus: true puts the section in a new year', code == 0 and out['step'] == 'year' and out['outline'][4:8] == [
-        '## Focus responsibilities', '', 'Roles: [[QA engineer]]', 'No focus responsibilities yet.'], (out, err))
+    check('focus: true puts the section in a new year', code == 0 and out['step'] == 'year' and out['outline'][4:9] == [
+        '## Focus responsibilities', '', 'Roles: [[QA engineer]]', '', 'No focus responsibilities yet.'], (out, err))
 
 
 def main():

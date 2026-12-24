@@ -224,7 +224,12 @@ def rebuild(root, cfg):
         return data
     data = store.update_json(index_path(root), apply, default={})
     names = series_map(cfg)
-    lines = ['# Meeting Library', '', 'Written by `library.py`; do not edit. Newest first.', '']
+    page = lib(root) / 'INDEX.md'
+    m = re.search(r'^created: (\S+)$', page.read_text(encoding='utf-8'), re.M) if page.is_file() else None
+    today = date.today().isoformat()
+    lines = ['---', 'type: system', f'created: {m[1] if m else today}', f'updated: {today}', 'tags: [type/system, status/active]',
+             'aliases: []', 'visibility: private', 'generated-by: library.py', '---', '',
+             '# Meeting Library', '', 'Written by `library.py`; do not edit. Newest first.', '']
     for r in rows:
         label = (names.get(r['series']) or {}).get('name') or r['series']
         target = f'{r["meeting"]}/summary.md' if r['status'] == 'summarized' else f'{r["meeting"]}/meeting.json'

@@ -21,6 +21,7 @@ The dump is what the agent read through its connector, saved to a temporary file
 (JSON, with revisionId; tabs are read when present), a Confluence page (JSON with body.storage.value and
 version.number), or a local markdown page (a .md path inside the vault, with --vault <root>).
 The loop: read the document, run next, make the call exactly as given, read again, run next again, until done.
+A local page needs no loop: the script writes it and answers "done": true with "wrote".
 A Google Docs call carries writeControl.requiredRevisionId and a Confluence call the next version number, so a
 document changed since it was read refuses the write; read again and rerun. A local page is written by this
 script itself, only if it still matches what was read (--expected <sha256> from sections, when given).
@@ -788,6 +789,8 @@ def cmd_guide(doc, version, content, title, expected):
 
 
 def emit(obj, code=0):
+    if isinstance(obj, dict) and obj.get('wrote'):
+        obj['done'] = True  # a local page is written by this script itself: nothing is left to do or re-check
     print(json.dumps(obj, indent=2, ensure_ascii=False, default=str))
     sys.exit(code)
 

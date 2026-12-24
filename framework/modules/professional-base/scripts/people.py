@@ -35,7 +35,7 @@ TWO_WAY = {'manager': 'reports', 'reports': 'manager',
            'previous-managers': 'previous-reports', 'previous-reports': 'previous-managers'}
 LIST_FIELDS = ['ids', 'ids-unverified', 'roles', 'time-off', 'previous-managers', 'reports', 'previous-reports',
                'matrix', 'teams', 'projects', 'stakeholders']
-LINK_FIELDS = ['manager', 'previous-managers', 'reports', 'previous-reports', 'matrix', 'teams', 'projects', 'stakeholders']
+LINK_FIELDS = ['manager', 'previous-managers', 'reports', 'previous-reports', 'matrix', 'teams', 'stakeholders']  # projects holds context IDs, not pages
 FLAGS = {'--remove', '--dry-run'}
 
 

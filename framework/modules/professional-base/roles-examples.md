@@ -9,7 +9,7 @@ load-before: setting up roles for the first time (Operation: role add)
 
 Part of Professional Base: read `modules/professional-base/module.md` first.
 
-Six generic roles to start from when roles are first set up. Offer them as a list; add only the ones the user picks, through `Operation: config professional-base`, and change their wording to fit. Every check is `private` until the user says otherwise. None is a default.
+Six generic roles to start from when roles are first set up. Offer them as a list; add only the ones the user picks, through `Operation: role add` (`ops/role.md`), and change their wording to fit. Every check is `private` until the user says otherwise. None is a default.
 
 | ID | Name | Focus areas | Example checks |
 |---|---|---|---|

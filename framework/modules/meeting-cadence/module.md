@@ -1,7 +1,7 @@
 ---
 name: meeting-cadence
 title: Meeting Cadence
-version: 1.2
+version: 1.3
 kind: standalone
 requires: [professional-base, meeting-library]
 folders: [Work/Briefings/, Work/Cadence/]
@@ -30,13 +30,13 @@ needs:
 
 # Meeting Cadence
 
-**Module version: 1.2**
+**Module version: 1.3**
 
 **Requires Professional Base (people, working hours, shared documents, chat layout, guidance) and Meeting Library (series, intake, summaries, queries).**
 
 **Use case:** getting ready for meetings and closing them out the same way every time, at any level: prep before, a quick check minutes before, and a wrap after that records outcomes and sets up the next occurrence. Five meeting types: a 1:1 the user leads, a 1:1 the other person leads, a standing group, a project meeting and a team ceremony.
 
-- **Folders:** `Work/Briefings/<date>/<series>.md`, the dated private briefing each prep saves; `Work/Cadence/<series>/`, each series' run log, section map, ceremony topic tracker and local record (`Record.md`); `Work/Cadence/<project>/project.md`, a project's context page. Outside the Wiki layers, like all of `Work/`.
+- **Folders:** `Work/Briefings/<date>/<series> <date>.md`, each prep's private briefing; `Work/Cadence/<series>/`, a series' run log, section map, ceremony topic tracker and local record (`<series> Record.md`); `Work/Cadence/<project>/<project> Project.md`, a project's context page. Outside the Wiki layers, like all of `Work/`.
 - **Settings:** `_2b/config/meeting-cadence.json` (schema `modules/meeting-cadence/config.schema.json`), shown and changed through `meeting-series` or `Operation: config meeting-cadence`: per series (keyed by its Meeting Library key) the cadence, people and their roles, the record, extra sources, style, message drafts, the work review and each type's settings; the shared `metrics` list; the `priority-mapping`; the `work-review` tracker, stale days and the projects whose keys are linked in record text (`link-projects`, `key-url`); `wrap` (`auto-add-tracker-items`, default false; `stale-reviews`, default 3); the `rhythm` (morning prep 07:30, check 15 minutes before, wrap 30 minutes after, end-of-day 17:30, look back at most 8 weeks); vault-local `shortcuts`.
 - **When enabled:** no setup questions. Offer the first series (`meeting-series add`) and a morning `prep-meetings` schedule; with `work-options`, `work-setup` does both.
 

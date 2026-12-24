@@ -17,9 +17,10 @@ Script: `<python command> -E -P _2b/framework/core/scripts/schedule.py <command>
 ## Jobs, triggers and the clock
 
 - **A scheduled job** is a `Routines/` page whose frontmatter has `operation` (what to run, with arguments, e.g. `check-watchlist due`). Its timing:
-  - `every`: `15m`, `2h`, `1d` or `1w`, counted from the last run.
+  - `every`: `15m`, `2h`, `1d` or `1w`, counted from the last run (for a job never run, from when its page was written, so a new every-4-weeks job first comes due four weeks later).
   - Or `at`: times of day (`["07:30", "16:30"]`), with an optional `window` (how long after a slot it may still run; default `12h`).
   - Optional `days` (`[mon, tue, wed, thu, fri]`) for either.
+  - **Holidays:** no job runs on a date in the schedule's `holidays` setting unless its page says `on-holidays: run`. The list is kept current by the operations that know the dates (Meeting Cadence's prep adds holidays from the calendar); a skipped slot is not reported as missed.
   - Also: `unattended` (`run`, the default, or `propose-only`: everything it would write goes to the pending queue instead), `on-missing-source` (`continue` or `hold`; default from settings) and `status` (`active` or `paused`).
   - The script writes `last-run` and `last-result`.
   - Missed runs of an `every` job run once, not once per missed run. A slot past its window is reported as missed and not run.
@@ -31,7 +32,9 @@ Script: `<python command> -E -P _2b/framework/core/scripts/schedule.py <command>
     ---
     type: routine
     created: <YYYY-MM-DD>
+    updated: <YYYY-MM-DD>
     tags: [type/routine, status/active]
+    aliases: []
     operation: prep-meetings
     at: ["07:30"]
     days: [mon, tue, wed, thu, fri]

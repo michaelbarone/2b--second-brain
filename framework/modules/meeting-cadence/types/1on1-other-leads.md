@@ -14,7 +14,7 @@ The user's own manager, and skip-level 1:1s upward at a lower cadence. The other
 ## Record
 
 - **Their document** (`record.owner: other`): the agent **never** writes their questions, their notes or anything else of theirs, and writes **only** the user's own answers and topics, after explicit approval. No agent guide is added to someone else's document.
-- **Section map:** set when the series is created. `cadence.py section-map propose` reads the document and proposes whose each section is, the user confirms, `section-map save` stores it. Every run starts with `section-map check`: it returns the sections the user may write (`allowed`) and this week's occurrence, or stops when the layout changed, and the run asks the user and saves a new map. If they use this framework too, their document follows the 1:1 template and the map follows its ownership rules.
+- **Section map:** set when the series is created. `cadence.py section-map propose` reads the document and proposes whose each section is, the user confirms, `section-map save` stores it. Every run that reads their document starts with `section-map check` (skipped, and `section-map` says so, when it's kept as a link only): it returns the sections the user may write (`allowed`) and this week's occurrence, or stops when the layout changed, and the run asks the user and saves a new map. If they use this framework too, their document follows the 1:1 template and the map follows its ownership rules.
 
 | Part | Whose | Agent may write |
 |---|---|---|
@@ -25,7 +25,7 @@ The user's own manager, and skip-level 1:1s upward at a lower cadence. The other
 | Their running thread record and closed or parked threads | Theirs | No, read only |
 
 - **Focus responsibilities:** never written to their document. The user's own list (agreed with their manager) is kept in a "Focus responsibilities" section of the user's own contact page with `cadence.py focus --page <own page>`, private; the same for a report who leads their own document, on that report's contact page.
-- **Their document, not touched:** when they keep one the user won't read or write (or can't reach), its URL is kept as `record.their-doc`, a link only, and the user's own notes go in a local page.
+- **Their document, not touched:** when they keep one the user won't read or write (or can't reach), its URL is kept as `record.their-doc`, a link only, and the user's own notes go in a local page. The link is shown at the top of the local record and in each briefing; no section map is kept.
 - **No document of theirs:** a local page (the default) or a shared document from the `1on1-own-doc` template, with "Support needed" and "Feedback requested" (written as Professional Base's guidance describes).
 
 ## Audience preferences

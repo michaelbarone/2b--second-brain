@@ -6,11 +6,14 @@ Usage (run in place, standard library only, Python 3.11+):
 
 plan --calendar <file> [--date D | --next-week] [--series K]
                          which series meet (calendar events as a JSON list: title, start, end, event-id,
-                         recurring-id, attendees): occurrence name, window, last wrapped, sub-meeting, trigger times
-occurrence --series K --date D [--dump <doc>] [--checked <export>] [--out <file>]
+                         recurring-id, attendees, kind: holiday|out-of-office for days off; times without a UTC
+                         offset are in the user's timezone): occurrence name, window, last wrapped, sub-meeting,
+                         trigger times, and the days off (no meetings prepped on them)
+occurrence --series K --date D [--dump <doc>] [--checked <export>] [--out <file>] [--dry-run]
                          the new occurrence's outline with goal blocks and open items carried, where to insert it,
                          the sections the agent may write; a missing year section comes first; a local record
-                         that doesn't exist yet is created; a series with record platform none is refused
+                         that doesn't exist yet is created (--dry-run: nothing is created, would-create-record);
+                         a series with record platform none is refused
 carry --series K --date D --dump <doc> [--checked <export>] [--decisions <file> --next D | --missed --next D] [--out <file>]
                          the open topics of occurrence D to sort; with decisions, the next occurrence's topic lines
 goals --series K --dump <doc> [--year Y] [--checked <export>] [--out <file>]
@@ -168,11 +171,35 @@ def day(s):
         raise VaultError(f'not a date: {s}')
 
 
-def when(s):
+ZONE = None  # the user's timezone (core scheduling's timezone setting), set in main; None: this computer's
+
+
+def set_zone(root, fw):
+    global ZONE
     try:
-        return datetime.fromisoformat(str(s))
+        name = (config.merge(config.defaults(config.load_schema(fw, 'schedule')),
+                             config.overrides_of(store.read_json(config.config_file(root, 'schedule'), default=None))).get('timezone') or '').strip()
+        if name:
+            from zoneinfo import ZoneInfo
+            ZONE = ZoneInfo(name)
+    except Exception:
+        ZONE = None
+
+
+def stamp_now():
+    """Now with its UTC offset, in the user's timezone."""
+    return (datetime.now(ZONE) if ZONE else datetime.now().astimezone()).isoformat(timespec='minutes')
+
+
+def when(s):
+    """An ISO date-time; one without an offset is read in the user's timezone."""
+    try:
+        t = datetime.fromisoformat(str(s))
     except ValueError:
         raise VaultError(f'not a date and time: {s}')
+    if t.tzinfo:
+        return t
+    return t.replace(tzinfo=ZONE) if ZONE else t.astimezone()
 
 
 def load_json_file(path):
@@ -642,8 +669,14 @@ def cmd_plan(root, fw, args):
         for sm in entry.get('sub-meetings') or []:
             subs[sm['series']] = (gkey, sm)
     meetings, skipped = [], []
+    # the calendar is the source of truth: a holiday or the user's own all-day time off makes the day a day off
+    off = sorted({day(ev['start']).isoformat() for ev in events
+                  if ev.get('start') and ev.get('kind') in ('holiday', 'out-of-office') and day(ev['start']) in days})
     for ev in events:
-        if not ev.get('start') or day(ev['start']) not in days:
+        if not ev.get('start') or day(ev['start']) not in days or ev.get('kind') in ('holiday', 'out-of-office'):
+            continue
+        if day(ev['start']).isoformat() in off:
+            skipped.append({'title': ev.get('title'), 'start': ev.get('start'), 'reason': 'day off on the calendar'})
             continue
         m = library.match_one(ev, lcfg, {'meetings': idx.get('meetings') or [], 'rejected': idx.get('rejected') or []}, people, ctxs)
         key = m.get('series')
@@ -669,10 +702,12 @@ def cmd_plan(root, fw, args):
         runs = last_runs(root, ckey)
         wrapped = None if not last_held else bool(runs.get('wrap') and day(runs['wrap']['occurrence']) >= last_held)
         item = {'series': ckey, 'name': lib.get('name'), 'type': lib.get('type'), 'title': ev.get('title'),
-                'start': ev['start'], 'end': end.isoformat(), 'event-id': ev.get('event-id'), 'confidence': m['confidence'],
+                'start': start.isoformat(), 'end': end.isoformat(), 'event-id': ev.get('event-id'), 'confidence': m['confidence'],
                 'occurrence': occurrence_name(entry.get('cadence', 'weekly'), start.date()),
                 'window': {'from': frm.isoformat(), 'last-held': last_held.isoformat() if last_held else None},
                 'last-wrapped': wrapped, 'triggers': {}}
+        if (entry.get('record') or {}).get('their-doc'):
+            item['their-doc'] = entry['record']['their-doc']
         if group:
             item['sub-meeting'] = {'name': group[1]['name'], 'focus': group[1]['focus'], 'series': key}
             chain_from = min(frm, start.date() - timedelta(days=14))
@@ -686,7 +721,7 @@ def cmd_plan(root, fw, args):
             item['triggers']['wrap'] = (end + timedelta(minutes=rhythm['wrap-minutes'])).isoformat()
         meetings.append(item)
     meetings.sort(key=lambda x: x['start'])
-    return {'days': sorted(d.isoformat() for d in days), 'meetings': meetings, 'skipped': skipped,
+    return {'days': sorted(d.isoformat() for d in days), 'days-off': off, 'meetings': meetings, 'skipped': skipped,
             'morning-prep': rhythm['morning-prep'], 'end-of-day': rhythm['end-of-day']}
 
 
@@ -723,25 +758,36 @@ def place(doc, occs, d, container_into=None, after=None, end_before=None):
     return {'mode': 'end', 'path': None}
 
 
-def ensure_local_record(root, key, lib, rec, dump):
+def record_location(key, rec):
+    """A local record's path: its location setting, else Work/Cadence/<series>/<series> Record.md (page names stay unique)."""
+    return rec.get('location') or f'Work/Cadence/{key}/{key} Record.md'
+
+
+def ensure_local_record(root, key, lib, rec, dump, dry=False):
     """A local record that doesn't exist yet is created from the Local record template (templates.md); returns its path."""
     if rec.get('platform', 'local') != 'local' or not dump or not str(dump).lower().endswith('.md'):
         return None
     p = Path(dump) if Path(dump).is_absolute() else Path(root) / dump
     if p.exists():
         return None
-    want = Path(root) / (rec.get('location') or f'Work/Cadence/{key}/Record.md')
+    want = Path(root) / record_location(key, rec)
     if p.resolve() != want.resolve():
         raise VaultError(f'{dump} doesn\'t exist and isn\'t this series\' record ({want.relative_to(root).as_posix()})')
+    if dry:
+        return p.relative_to(root).as_posix()
     p.parent.mkdir(parents=True, exist_ok=True)
-    text = (f'---\ntype: meeting-record\nseries: {key}\nvisibility: {lib.get("visibility") or "private"}\n'
-            f'created: {date.today().isoformat()}\ntags: [type/meeting-record, status/active]\n---\n')
+    their = f'their-doc: "{rec["their-doc"]}"\n' if rec.get('their-doc') else ''
+    text = (f'---\ncreated: {date.today().isoformat()}\ntype: meeting-record\nseries: {key}\n'
+            f'visibility: {lib.get("visibility") or "private"}\n{their}tags: [type/meeting-record, status/active]\n---\n\n'
+            f'# {lib.get("name") or key} Record\n\n'
+            + (f'Their document (a link only, never read or written here): [{lib.get("name") or key}]({rec["their-doc"]})\n\n'
+               if rec.get('their-doc') else ''))
     with open(p, 'x', encoding='utf-8', newline='\n') as f:
         f.write(text)
     return p.relative_to(root).as_posix()
 
 
-def cmd_occurrence(root, fw, key, d, dump, out, checked_file=None):
+def cmd_occurrence(root, fw, key, d, dump, out, checked_file=None, dry=False):
     cfg, lib, entry = series_of(root, fw, key)
     tname, tpl = template_of(lib, entry)
     if not tpl:
@@ -753,8 +799,8 @@ def cmd_occurrence(root, fw, key, d, dump, out, checked_file=None):
         raise VaultError(f'series {key} uses the other person\'s document: write only through its section map')
     d = day(d)
     name = occurrence_name(entry.get('cadence', 'weekly'), d)
-    created = ensure_local_record(root, key, lib, rec, dump)
-    doc = load_doc(root, fw, dump)
+    created = ensure_local_record(root, key, lib, rec, dump, dry)
+    doc = {'kind': 'local', 'sections': []} if dry and created else load_doc(root, fw, dump)
     checked = checked_of(checked_file)
     guide = next((s for s in doc['sections'] if s['title'].strip().lower() == 'agent guide'), None)
     sections = list(tpl['sections']) + (['Work review'] if work_review_on(lib, entry, cfg) else [])
@@ -770,15 +816,15 @@ def cmd_occurrence(root, fw, key, d, dump, out, checked_file=None):
                       {'mode': 'before', 'path': guide['path']} if guide else {'mode': 'end', 'path': None})
             focus = focus_carry(doc, years, y) if tname == '1on1' else []
             if not focus and tname == '1on1' and entry.get('focus'):
-                focus = [f'## {FOCUS}', '', roles_line(root, fw, series_person(root, fw, lib, entry), doc['kind']),
-                         'No focus responsibilities yet.', '']
+                focus = [f'## {FOCUS}', ''] + focus_lines(roles_line(root, fw, series_person(root, fw, lib, entry), doc['kind']), [], []) + ['']
             lines = [f'# {y}', '', '## Goal tracker', ''] + focus
-            return {'series': key, 'step': 'year', 'name': y, 'outline': lines, 'outline-file': write_out(out, lines),
+            early = {'created-record' if not dry else 'would-create-record': created} if created else {}
+            return {'series': key, 'step': 'year', 'name': y, **early, 'dry-run': dry, 'outline': lines, 'outline-file': write_out(out, lines),
                     'place': yplace, 'allowed': [y], 'then': 'insert it, read the document again and run occurrence again'}
         occs = occurrences(doc, tpl, ysec)
         parent = ysec['path']
         tracker = sub(doc, ysec, 'Goal tracker')
-        where = place(doc, occs, d, container_into=ysec, after=tracker)
+        where = place(doc, occs, d, container_into=ysec, after=sub(doc, ysec, FOCUS) or tracker)
     else:
         occs = occurrences(doc, tpl)
         parent = ''
@@ -796,10 +842,10 @@ def cmd_occurrence(root, fw, key, d, dump, out, checked_file=None):
     lines = outline(name, sections, carried)
     extra = {}
     if created:
-        extra['created-record'] = created
+        extra['would-create-record' if dry else 'created-record'] = created
     if tpl['year'] and tname == '1on1' and entry.get('focus') and not sub(doc, ysec, FOCUS):
         extra['focus-missing'] = 'this series keeps focus responsibilities: run cadence.py focus to insert the section'
-    return {'series': key, 'step': 'occurrence', 'template': tname, 'name': name, 'path': path, **extra,
+    return {'series': key, 'step': 'occurrence', 'template': tname, 'name': name, 'path': path, 'dry-run': dry, **extra,
             'previous': prev['path'] if prev else None, 'carried': carried, 'outline': lines,
             'outline-file': write_out(out, lines), 'place': where, 'allowed': allowed, 'write-allowed': write_paths}
 
@@ -1127,14 +1173,15 @@ def roles_line(root, fw, person, doc_kind):
 
 
 def focus_lines(roles_l, items, changes):
-    lines = [roles_l]
+    lines = [roles_l, '']
     if items:
         lines.append('| ' + ' | '.join(FOCUS_HEAD) + ' |')
+        lines.append('|' + '---|' * len(FOCUS_HEAD))
         lines += [f'| {i["id"]} {cell(i["text"])} | {cell(i["from"])} | {cell(i["often"])} | {i["since"]} |' for i in items]
     else:
         lines.append('No focus responsibilities yet.')
     if changes:
-        lines += ['Changes:'] + [f'- {c}' for c in changes]
+        lines += ([''] if lines[-1] else []) + ['Changes:'] + [f'- {c}' for c in changes]
     return lines
 
 
@@ -1386,7 +1433,13 @@ def map_path(root, key):
 
 
 def cmd_section_map(root, fw, action, key, dump, mapfile):
-    series_of(root, fw, key)
+    _, _, entry = series_of(root, fw, key)
+    rec = entry.get('record') or {}
+    if rec.get('their-doc') and rec.get('owner') != 'other':
+        return {'series': key, 'skipped': 'their document is kept as a link only; the user\'s notes are in the local record',
+                'their-doc': rec['their-doc']}
+    if not dump:
+        raise VaultError('section-map needs --dump')
     doc = load_doc(root, fw, dump)
     paths = sorted({normal(s['path']) for s in doc['sections']})
     if action == 'propose':
@@ -1500,7 +1553,7 @@ def cmd_work_review(root, fw, key, items_file, since, out, scope=None):
 # ---------- briefings, runs ----------
 
 def briefing_path(root, key, d):
-    return Path(root) / 'Work' / 'Briefings' / day(d).isoformat() / f'{key}.md'
+    return Path(root) / 'Work' / 'Briefings' / day(d).isoformat() / f'{key} {day(d).isoformat()}.md'
 
 
 def cmd_briefing(root, fw, action, key, d, file, changed=None):
@@ -1523,11 +1576,16 @@ def cmd_briefing(root, fw, action, key, d, file, changed=None):
     if p.is_file():
         m = re.search(r'^refreshed: (\d+)$', p.read_text(encoding='utf-8'), re.M)
         refreshed = int(m[1]) + 1 if m else 1
-    head = ['---', 'type: briefing', f'series: {key}', f'date: {day(d).isoformat()}', 'visibility: private',
-            f'updated: {datetime.now().isoformat(timespec="minutes")}', f'refreshed: {refreshed}', '---', '',
-            f'# Briefing: {lib.get("name") or key} {day(d).isoformat()}', '']
+    created = day(d).isoformat()
+    if p.is_file():
+        m = re.search(r'^created: (\S+)$', p.read_text(encoding='utf-8'), re.M)
+        created = m[1] if m else created
+    head = ['---', f'created: {created}', 'type: briefing', f'series: {key}', f'date: {day(d).isoformat()}', 'visibility: private',
+            f'updated: {stamp_now()}', f'refreshed: {refreshed}', 'tags: [type/briefing, status/active]', '---', '']
+    body = re.sub(r'\A\s*# [^\n]*\n+', '', body)  # the script writes the one title
+    head += [f'# Briefing: {lib.get("name") or key} {day(d).isoformat()}', '']
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text('\n'.join(head) + body.rstrip('\n') + '\n', encoding='utf-8', newline='\n')
+    p.write_text('\n'.join(head) + '\n' + body.rstrip('\n') + '\n', encoding='utf-8', newline='\n')
     return {'series': key, 'path': p.relative_to(root).as_posix(), 'refreshed': refreshed}
 
 
@@ -1543,7 +1601,7 @@ def cmd_run(root, fw, action, args):
     if kind not in ('prep', 'check', 'wrap'):
         raise VaultError('--kind must be prep, check or wrap')
     occ = day(option(args, '--occurrence')).isoformat()
-    rec = {'kind': kind, 'occurrence': occ, 'at': datetime.now().isoformat(timespec='seconds')}
+    rec = {'kind': kind, 'occurrence': occ, 'at': stamp_now()}
     if option(args, '--note'):
         rec['note'] = option(args, '--note')
     if option(args, '--meetings'):
@@ -1665,7 +1723,7 @@ def cmd_project_close(root, fw, key):
     end = entry.get('end')
     return {'project': project, 'series-to-close': held, 'link': entry.get('link'), 'end': end,
             'end-passed': bool(end and day(end) < date.today()),
-            'page': f'Work/Cadence/{project}/project.md',
+            'page': f'Work/Cadence/{project}/{project} Project.md',
             'summary-sections': ['Outcomes', 'Decisions', 'Handed off (item, to whom)', 'Threads closed or parked'],
             'steps': ['ask: extend the end date or close', 'draft the final summary from the project page and the library',
                       'close or park its threads (Follow-up Tracker, when enabled)', 'close each series (meeting-series close)',
@@ -1897,7 +1955,7 @@ def cmd_check(root, fw):
             has_tpl = True
         if has_tpl and rec.get('platform', 'local') == 'local' and rec.get('owner') != 'other' and lib.get('type') in TYPES \
                 and lib.get('type') != 'standing-group' \
-                and not (Path(root) / (rec.get('location') or f'Work/Cadence/{key}/Record.md')).is_file():
+                and not (Path(root) / record_location(key, rec)).is_file():
             notes.append(f'{key}: no local record yet; the next prep creates it (cadence.py occurrence)')
         try:
             template_of(lib, e)
@@ -1938,13 +1996,14 @@ def main(argv):
         root = root_from_args(args)
         fw = framework_dir(root, option(args, '--framework') or FW_DEFAULT)
         pos = positional_args(args)
+        set_zone(root, fw)
         if cmd == 'plan':
             need(args, '--calendar')
             emit(cmd_plan(root, fw, args))
         if cmd == 'occurrence':
             need(args, '--series', '--date')
             emit(cmd_occurrence(root, fw, option(args, '--series'), option(args, '--date'), option(args, '--dump'), option(args, '--out'),
-                                option(args, '--checked')))
+                                option(args, '--checked'), '--dry-run' in args))
         if cmd == 'carry':
             need(args, '--series', '--date', '--dump')
             emit(cmd_carry(root, fw, args))
@@ -1973,7 +2032,7 @@ def main(argv):
         if cmd == 'section-map':
             if not pos or pos[0] not in ('propose', 'save', 'check'):
                 emit({'error': 'section-map needs propose, save or check'}, 2)
-            need(args, '--series', '--dump')
+            need(args, '--series')
             r = cmd_section_map(root, fw, pos[0], option(args, '--series'), option(args, '--dump'), option(args, '--map'))
             emit(*r) if isinstance(r, tuple) else emit(r)
         if cmd == 'work-review':

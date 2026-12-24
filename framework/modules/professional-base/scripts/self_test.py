@@ -211,7 +211,7 @@ def shared_doc_tests(tmp, vault):
                        '--expected', 'nothash', *lv)
     check('local refuses a changed page', code == 1 and 'old' in local.read_text(encoding='utf-8'), out)
     code, out, _ = run('shared_doc.py', 'next', str(local), '--section', 'Agenda', '--content', str(two), '--allowed', 'Agenda', *lv)
-    check('local write', code == 0 and local.read_text(encoding='utf-8') == '# 1:1\n\n## Agenda\n\n- one\n- two\n\n## Notes\n\nkeep\n',
+    check('local write', code == 0 and out['done'] is True and out.get('wrote') and local.read_text(encoding='utf-8') == '# 1:1\n\n## Agenda\n\n- one\n- two\n\n## Notes\n\nkeep\n',
           local.read_text(encoding='utf-8'))
     code, out, _ = run('shared_doc.py', 'next', str(local), '--section', 'Agenda', '--content', str(two), '--allowed', 'Agenda', *lv)
     check('local done', code == 0 and out['done'] is True, out)

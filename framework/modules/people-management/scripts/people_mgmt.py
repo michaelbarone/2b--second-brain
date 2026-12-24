@@ -294,7 +294,7 @@ def cmd_timeline_build(root, fw, args):
             occ = cadence.occurrence_name(cadence_of(root, fw, key), day(x['date']))
             occ_d = occ.replace('Week of ', '')
             x['wrapped'] = occ_d in wraps or x['date'] in wraps
-            b = Path(root) / 'Work' / 'Briefings' / x['date'] / f'{key}.md'
+            b = cadence.briefing_path(root, key, x['date'])
             if b.is_file():
                 x['briefing'] = b.relative_to(root).as_posix()
         built += rows

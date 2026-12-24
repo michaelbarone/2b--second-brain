@@ -1,7 +1,7 @@
 ---
 name: professional-base
 title: Professional Base
-version: 1.2
+version: 1.3
 kind: base
 requires: [personal-crm-relationships]
 folders: [Work/]
@@ -25,15 +25,15 @@ needs:
 
 # Professional Base
 
-**Module version: 1.2**
+**Module version: 1.3**
 
 **Base module: never selected on its own; pulled in by the professional modules that require it. Requires Personal CRM / Relationships, where every person page lives.**
 
 **Use case:** the shared people rules, shared-document interface, output guidance and chat layout the professional management modules use, so each of them states only what is its own. On its own it keeps person pages at work complete and consistent: who someone is across email, chat and tracker, their roles, hours and relationships, and when they joined or left.
 
-- **Folders:** `Work/`, the working data of the professional modules, one subfolder per store, each added by the module that owns it (for example `Work/Meetings/`, `Work/Tracker/`, `Work/People/`; this module's own are `Work/Roles/` and `Work/Setup.md`). The pending queue and triggers live in core's `Routines/`, not here. `Work/` is outside the Wiki layers: it isn't indexed, linted as Wiki pages or archived by topic, and Vault Publishing never exports it.
+- **Folders:** `Work/`, the working data of the professional modules, one subfolder per store, each added by the module that owns it (e.g. `Work/Meetings/`, `Work/Tracker/`; this module's own are `Work/Roles/` and `Work/Setup.md`). The pending queue and triggers live in core's `Routines/`, not here. `Work/` is outside the Wiki layers: not indexed, linted as Wiki pages or archived, and never published.
 - **Settings:** `_2b/config/professional-base.json` (schema `modules/professional-base/config.schema.json`), shown and changed through `Operation: config professional-base`:
-  - `organization`: internal email domains, the organization's timezone and working hours, holidays (dates, or a registered source such as a holiday calendar), the user's own timezone. Values may instead be read from a registered company reference, cited.
+  - `organization`: internal email domains, the organization's timezone and working hours, holidays (dates, kept current from the calendar, or a registered source), the user's own timezone. Values may instead be read from a registered company reference, cited.
   - `roles`: the roles people hold. Each has focus areas, checks (each `private` by default, or `shared`), extra sources, working hours and timezone, `references` (registered sources for the company's position, ladder or expectations documents; an older single `reference` still reads), its role `page` (default `Work/Roles/<role name>.md`) and an optional `shared-url` for a shared copy of the page. A person may hold several roles; their own fields add to or override a role's. The responsibilities themselves live on the role page, not in settings (see Roles).
   - `output`: output style (`bullets`, `narrative`, `action-items`, `terse`) and how many emojis (`full`, `status`, `off`), with overrides per meeting group. A single contact's override is an `output-style` field on their page.
   - **Example roles:** `modules/professional-base/roles-examples.md` holds six generic roles to start from, each with example core responsibilities (`roles.py examples`). Offer them when roles are first set up; none applies until the user picks it.
@@ -43,7 +43,7 @@ needs:
 
 - **Person pages** are Personal CRM contact pages in `Contacts/`, with the fields this module adds (`modules/professional-base/templates.md`). Team pages stay in Team / Org Knowledge Base's `People/` when that module is enabled; role pages are this module's (see Roles).
 - **Identity:** `ids` lists each identifier as `kind:value` (`email:`, `chat:`, `tracker:`, others as needed); email is the primary key. An identifier the agent inferred rather than read goes in `ids-unverified` until the user confirms it. An email address in one of `organization.internal-domains` is internal; any other is external.
-- **Relationships** are two-way: `manager` and `reports`, `matrix`, `teams`, `projects`, `stakeholders`, with `previous-managers` and `previous-reports` kept. Setting one side proposes the other, written with `people.py link` on the user's yes.
+- **Relationships** are two-way: `manager` and `reports`, `matrix`, `teams`, `stakeholders`, with `previous-managers` and `previous-reports` kept; `projects` holds project context IDs, not page links. Setting one side proposes the other, written with `people.py link` on the user's yes.
 - **Contact dates:** `last-<type>` fields (`last-1on1`, `last-feedback`) are written by `people.py touch`, never by hand, beside Personal CRM's `last-contact`.
 - **Status:** `person-status` is `active` or `former`; `departed` is the date a person left and is never overwritten.
 - **The user's own page** is a contact page with `self: true`. Modules that need it add their own sections.

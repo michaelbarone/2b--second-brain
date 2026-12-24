@@ -59,27 +59,36 @@ What carries: Goals and Action items (1:1s); Goals and milestones, Risks and blo
 
 ## Page templates
 
-### Local record: `Work/Cadence/<series>/Record.md`
+### Local record: `Work/Cadence/<series>/<series> Record.md`
 
-A series' record when it has no shared document. No title heading: Obsidian shows the file name, and the headings are the record's structure.
+A series' record when it has no shared document. The series key in the name keeps page names unique across the vault.
 
 ```markdown
 ---
 type: meeting-record
-series: <series key>
-visibility: <the series' visibility>
 created: <YYYY-MM-DD>
 tags: [type/meeting-record, status/active]
+series: <series key>
+visibility: <the series' visibility>
+their-doc: "<URL>"        # only for a 1:1 whose other-person document is kept as a link
 ---
+
+# <Series name> Record
+
+Their document (a link only, never read or written here): [<Series name>](<URL>)
 ```
+
+The "Their document" line appears only with `their-doc`.
 
 Created by the first prep (`cadence.py occurrence`), never by hand. Occurrences (and, for 1:1s, year sections) are added below by `shared_doc.py insert`.
 
-### Project page: `Work/Cadence/<project>/project.md`
+### Project page: `Work/Cadence/<project>/<project> Project.md`
 
 ```markdown
 ---
 type: project-context
+created: <YYYY-MM-DD>
+tags: [type/project-context, status/active]
 project: <project context ID>
 visibility: shared:<project>
 start: <YYYY-MM-DD>

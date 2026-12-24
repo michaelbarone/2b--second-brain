@@ -11,7 +11,7 @@ Part of Meeting Cadence: read `modules/meeting-cadence/module.md` first.
 
 Time-bound meetings tied to a piece of work: project syncs, stakeholder reviews, vendor check-ins. Interview loops are not part of this version.
 
-**A project is a context that can hold several series** (`project` names the same context in each), sharing its goals, decisions, threads and sources. Its page, `Work/Cadence/<project>/project.md` (template in `templates.md`), holds the goals and milestones, decisions, risks and, at the end, the closing summary.
+**A project is a context that can hold several series** (`project` names the same context in each), sharing its goals, decisions, threads and sources. Its page, `Work/Cadence/<project>/<project> Project.md` (template in `templates.md`), holds the goals and milestones, decisions, risks and, at the end, the closing summary.
 
 ## Settings
 
