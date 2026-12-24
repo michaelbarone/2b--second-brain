@@ -108,7 +108,7 @@ previous-managers: []
 reports: []
 previous-reports: []
 matrix: []
-teams: []
+teams: []              # team names or IDs, not page links
 projects: []           # project context IDs (as in Meeting Library), not page links
 stakeholders: []
 level:                 # the person's level in the company's rubric, when it has levels (People Management)

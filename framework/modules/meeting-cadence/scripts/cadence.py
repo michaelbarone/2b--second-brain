@@ -37,7 +37,7 @@ section-map propose|save|check --series K --dump <doc> [--map <file>]
 work-review --series K --items <file> [--since D] [--scope T] [--out <file>]
                          the work review header line and table from tracker results, with priority codes and flags
 briefing save|show --series K --date D [--file <file>] [--changed <file>]
-run record --series K --kind prep|check|wrap --occurrence D [--meetings M,..] [--note T] | run last --series K
+run record --series K --kind prep|check|wrap --occurrence D [--meetings M,..] [--note T] [--now T] | run last --series K
 topics add --file F | event --id T --kind K [--note T] [--date D] | action --id T --owner O --text X [--due D]
        | action-set --id T --n N --status S | status --id T --to S | list [--status S]   (each with --series K)
 project close --series K  the closing checklist for a project and every series it holds
@@ -183,10 +183,23 @@ def sched_settings(root, fw):
         return {}
 
 
+def user_zone_name(root, fw):
+    """The user's timezone when the schedule has none yet: their own contact page, then organization.user-timezone."""
+    try:
+        base, _ = roles_mod(fw)
+        for rec in base.people(root).values():
+            if str(rec['fm'].get('self')).lower() == 'true' and rec['fm'].get('timezone'):
+                return str(rec['fm']['timezone']).strip()
+        data = store.read_json(config.config_file(root, 'professional-base'), default=None) or {}
+        return str(((config.overrides_of(data) or {}).get('organization') or {}).get('user-timezone') or '').strip()
+    except Exception:
+        return ''
+
+
 def set_zone(root, fw):
     global ZONE
     try:
-        name = (sched_settings(root, fw).get('timezone') or '').strip()
+        name = (sched_settings(root, fw).get('timezone') or '').strip() or user_zone_name(root, fw)
         if name:
             from zoneinfo import ZoneInfo
             ZONE = ZoneInfo(name)
@@ -685,13 +698,17 @@ def cmd_plan(root, fw, args):
                     if ev.get('start') and ev.get('kind') in ('holiday', 'out-of-office')
                     and base <= day(ev['start']) <= base + timedelta(weeks=4)} - known)
     strangers = {}
-    for ev in events:
-        if not ev.get('start') or day(ev['start']) not in days or ev.get('kind') in ('holiday', 'out-of-office'):
+    for ev in events:  # attendees without a page, over the same four weeks as holidays
+        if not ev.get('start') or ev.get('kind') in ('holiday', 'out-of-office') \
+                or not base <= day(ev['start']) <= base + timedelta(weeks=4):
             continue
         for a in ev.get('attendees') or []:
             a = a.get('email') if isinstance(a, dict) else a
             if a and not people.resolve(a) and not people.is_user(a):
                 strangers.setdefault(str(a), []).append(ev.get('title'))
+    for ev in events:
+        if not ev.get('start') or day(ev['start']) not in days or ev.get('kind') in ('holiday', 'out-of-office'):
+            continue
         if day(ev['start']).isoformat() in off:
             skipped.append({'title': ev.get('title'), 'start': ev.get('start'), 'reason': 'day off on the calendar'})
             continue
@@ -824,7 +841,8 @@ def ensure_project_page(root, key, lib, entry, dry=False):
     text = (f'---\ntype: project-context\ncreated: {today}\nupdated: {today}\ntags: [type/project-context, status/active]\n'
             f'aliases: []\nproject: {project}\nvisibility: shared:{project}\nstart: {entry.get("start") or ""}\n'
             f'end: {entry.get("end") or ""}\nlink: {entry.get("link") or ""}\nstatus: active\n---\n\n'
-            f'# {lib.get("name") or project}\n\n## Goals and milestones\n\n## Decisions\n\n## Risks\n\n## Series\n\n- {key}\n\n'
+            f'# {entry.get("project-name") or project}\n\n## Goals and milestones\n\n## Decisions\n\n## Risks\n\n## Series\n\n'
+            f'- [[{Path(record_location(key, entry.get("record") or {})).stem}|{lib.get("name") or key}]]\n\n'
             f'## Closing summary\n')
     with open(p, 'x', encoding='utf-8', newline='\n') as f:
         f.write(text)
@@ -916,9 +934,9 @@ def cmd_carry(root, fw, args):
     key = option(args, '--series')
     cfg, lib, entry = series_of(root, fw, key)
     _, tpl = template_of(lib, entry)
-    if not tpl or not tpl['topics']:
-        raise VaultError(f'series {key} has no topic sections to carry')
     d = day(option(args, '--date'))
+    if not tpl or not tpl['topics']:
+        return {'series': key, 'date': d.isoformat(), 'topics': [], 'note': 'this series keeps no topic sections; nothing to carry'}
     doc = load_doc(root, fw, option(args, '--dump'))
     checked = checked_of(option(args, '--checked'))
     occ = find_occ(doc, d, tpl)
@@ -1627,7 +1645,7 @@ def cmd_briefing(root, fw, action, key, d, file, changed=None):
     if p.is_file():
         m = re.search(r'^refreshed: (\d+)$', p.read_text(encoding='utf-8'), re.M)
         refreshed = int(m[1]) + 1 if m else 1
-    created = day(d).isoformat()
+    created = date.today().isoformat()
     if p.is_file():
         m = re.search(r'^created: (\S+)$', p.read_text(encoding='utf-8'), re.M)
         created = m[1] if m else created
@@ -1655,7 +1673,7 @@ def cmd_run(root, fw, action, args):
     if kind not in ('prep', 'check', 'wrap'):
         raise VaultError('--kind must be prep, check or wrap')
     occ = day(option(args, '--occurrence')).isoformat()
-    rec = {'kind': kind, 'occurrence': occ, 'at': stamp_now()}
+    rec = {'kind': kind, 'occurrence': occ, 'at': option(args, '--now') or stamp_now()}
     if option(args, '--note'):
         rec['note'] = option(args, '--note')
     if option(args, '--meetings'):

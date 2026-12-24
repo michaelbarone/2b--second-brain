@@ -433,6 +433,8 @@ def record_fix_tests(vault, tmp, v):
     code, out, err = run('occurrence', '--series', 'demo', '--date', '2026-12-17', '--dump', 'Work/Other.md', *v)
     check('a missing page that isn\'t the record is an error, not a traceback', code == 1 and 'isn\'t this series' in out['error']
           and 'Traceback' not in err, (out, err))
+    code, out, err = run('carry', '--series', 'leads', '--date', '2026-12-17', '--dump', 'none.md', *v)
+    check('carry on a series without topic sections is empty, not an error', code == 0 and out['topics'] == [], (out, err))
     code, out, _ = run('check', *v)
     check('check notes a local record not created yet', any(n.startswith('atlas: no local record yet') for n in out['notes']), out)
     code, out, err = run('occurrence', '--series', 'atlas', '--date', '2026-12-17', '--dry-run', *v)

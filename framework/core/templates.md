@@ -250,7 +250,7 @@ Catalog of every maintained page. Read first on any query.
 ## <Module title>
 ```
 
-One `## <Module title>` section per enabled module that keeps pages of its own, a shared page such as Research's `Bibliography.md` included (e.g. `## Research`, `## Due Diligence`), in module order. A module with no pages of its own (Meeting Transcript Ingestion) gets none.
+One `## <Module title>` section per enabled module that keeps pages of its own, a shared page such as Research's `Bibliography.md` included (e.g. `## Research`, `## Due Diligence`), in module order. A module with no pages of its own gets none (Meeting Library, for instance, keeps its store under `Work/`).
 
 ### `Wiki/Log.md`
 

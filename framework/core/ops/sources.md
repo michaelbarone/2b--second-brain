@@ -41,4 +41,6 @@ python -E -P _2b/framework/core/scripts/sources.py check --vault <vault root>
 python -E -P _2b/framework/core/scripts/sources.py header --vault <vault root>   (run results as JSON on stdin)
 ```
 
+`header` reads `{"as-of": "<time>", "results": [{"id": "<source id>", "label": "returned", "cutoff": "08:55", "detail": "<short note>"}]}`: each result names its source by `id` (or `name` for one not registered) and gives one of the five labels; `cutoff` and `detail` are optional.
+
 `resolve` returns a set's active sources and any IDs in it that are unknown or retired. `check` finds what the schema can't: malformed or duplicate IDs, sets naming unknown or retired sources, visibility labels naming unknown contexts. `Operation: health` runs `check` with its settings check. Without Python, read the JSON directly and apply the same rules.

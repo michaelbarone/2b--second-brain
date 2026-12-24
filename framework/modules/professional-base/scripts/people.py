@@ -35,8 +35,9 @@ TWO_WAY = {'manager': 'reports', 'reports': 'manager',
            'previous-managers': 'previous-reports', 'previous-reports': 'previous-managers'}
 LIST_FIELDS = ['ids', 'ids-unverified', 'roles', 'time-off', 'previous-managers', 'reports', 'previous-reports',
                'matrix', 'teams', 'projects', 'stakeholders']
-LINK_FIELDS = ['manager', 'previous-managers', 'reports', 'previous-reports', 'matrix', 'teams', 'stakeholders']  # projects holds context IDs, not pages
+LINK_FIELDS = ['manager', 'previous-managers', 'reports', 'previous-reports', 'matrix', 'stakeholders']  # teams and projects hold IDs, not pages
 FLAGS = {'--remove', '--dry-run'}
+SAFE = re.compile(r'[A-Za-z0-9_.:@/+-]+')  # written without quotes
 
 
 # ---------- frontmatter ----------
@@ -88,11 +89,12 @@ def frontmatter(text):
 
 def dump_value(v):
     if isinstance(v, list):
-        return '[' + ', '.join(json.dumps(x, ensure_ascii=False) for x in v) + ']'
+        return '[' + ', '.join(x if isinstance(x, str) and SAFE.fullmatch(x) and not x.startswith(('-', ':'))
+                               else json.dumps(x, ensure_ascii=False) for x in v) + ']'
     if v is None:
         return ''
     s = str(v)
-    if re.fullmatch(r'[A-Za-z0-9_.:@/+-]+', s) and not s.startswith(('-', ':')):
+    if SAFE.fullmatch(s) and not s.startswith(('-', ':')):
         return s
     return json.dumps(s, ensure_ascii=False)
 

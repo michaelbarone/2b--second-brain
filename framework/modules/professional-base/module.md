@@ -1,7 +1,7 @@
 ---
 name: professional-base
 title: Professional Base
-version: 1.4
+version: 1.5
 kind: base
 requires: [personal-crm-relationships]
 folders: [Work/]
@@ -25,7 +25,7 @@ needs:
 
 # Professional Base
 
-**Module version: 1.4**
+**Module version: 1.5**
 
 **Base module: never selected on its own; pulled in by the professional modules that require it. Requires Personal CRM / Relationships, where every person page lives.**
 
@@ -43,7 +43,7 @@ needs:
 
 - **Person pages** are Personal CRM contact pages in `Contacts/`, with the fields this module adds (`modules/professional-base/templates.md`). Team pages stay in Team / Org Knowledge Base's `People/` when that module is enabled; role pages are this module's (see Roles).
 - **Identity:** `ids` lists each identifier as `kind:value` (`email:`, `chat:`, `tracker:`, others as needed); email is the primary key. An identifier the agent inferred rather than read goes in `ids-unverified` until the user confirms it. An email address in one of `organization.internal-domains` is internal; any other is external.
-- **Relationships** are two-way: `manager` and `reports`, `matrix`, `teams`, `stakeholders`, with `previous-managers` and `previous-reports` kept; `projects` holds project context IDs, not page links. Setting one side proposes the other, written with `people.py link` on the user's yes.
+- **Relationships** are two-way: `manager` and `reports`, `matrix`, `stakeholders`, with `previous-managers` and `previous-reports` kept; `teams` and `projects` hold IDs, not page links. Setting one side proposes the other, written with `people.py link` on the user's yes.
 - **Contact dates:** `last-<type>` fields (`last-1on1`, `last-feedback`) are written by `people.py touch`, never by hand, beside Personal CRM's `last-contact`.
 - **Status:** `person-status` is `active` or `former`; `departed` is the date a person left and is never overwritten.
 - **The user's own page** is a contact page with `self: true`. Modules that need it add their own sections.

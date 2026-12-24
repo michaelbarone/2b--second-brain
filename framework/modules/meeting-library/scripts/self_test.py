@@ -97,6 +97,20 @@ def match_tests(vault, tmp, v):
     check('ignored', r[8].get('ignored') is True, r[8])
     check('unclear', r[9]['guess'] == {'type': 'unclear'}, r[9])
     check('counts', out['unclear'] == 6 and out['low-confidence'] == 1, out)
+    cfgp = vault / '_2b' / 'config' / 'meeting-library.json'
+    keep = cfgp.read_text(encoding='utf-8')
+    cfg = json.loads(keep)
+    cfg['series'] = [{'key': 'pair', 'name': 'Pair', 'type': 'other', 'match': {'attendees': ['sam@example.com']}},
+                     {'key': 'pair2', 'name': 'Pair 2', 'type': 'other', 'match': {'recurring-id': 'rec-pair', 'attendees': ['sam@example.com']}}] \
+        + cfg['series'] + [{'key': 'standup', 'name': 'Standup', 'type': 'ceremony', 'match': {'recurring-id': 'rec-standup'}}]
+    cfgp.write_text(json.dumps(cfg), encoding='utf-8')
+    code, out, _ = run('match', '--items', jfile(tmp, 'order.json', [
+        {'title': 'Standup', 'start': D(1), 'recurring-id': 'rec-standup', 'attendees': ['sam@example.com']},
+        {'title': 'Chat', 'start': D(1), 'recurring-id': 'rec-new', 'attendees': ['sam@example.com']}]), *v)
+    r = out['items'] if code == 0 else [{}, {}]
+    check('the recurring event wins over an earlier attendee match', r[0].get('series') == 'standup' and r[0]['confidence'] == 'high', out)
+    check('a series tied to another recurring event never matches', r[1].get('series') == 'pair', out)
+    cfgp.write_text(keep, encoding='utf-8')
 
 
 def store_tests(vault, tmp, v):

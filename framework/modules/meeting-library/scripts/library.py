@@ -6,7 +6,8 @@ Usage (run in place, standard library only, Python 3.11+):
 match --items <file>              pass 1: series, type and confidence for each listed item (JSON list of title,
                                   start, end, event-id, recurring-id, attendees, item-id, source); unclear items get
                                   a guess from the attendees; ignored, rejected and already stored items are marked
-window [--since YYYY-MM-DD]       the sync window: from, to, and whether this is the first sync
+window [--since YYYY-MM-DD] [--now YYYY-MM-DD]
+                                  the sync window: from, to (today, or --now), and whether this is the first sync
 add --meta <file>                 store a meeting or add files to it (JSON: series, title, start, end, event-id,
                                   recurring-id, attendees, visibility, project, files: [{path, kind, source,
                                   item-id, modified}]); a changed cloud copy becomes a new dated version
@@ -229,7 +230,7 @@ def rebuild(root, cfg):
     today = date.today().isoformat()
     lines = ['---', 'type: system', f'created: {m[1] if m else today}', f'updated: {today}', 'tags: [type/system, status/active]',
              'aliases: []', 'visibility: private', 'generated-by: library.py', '---', '',
-             '# Meeting Library', '', 'Written by `library.py`; do not edit. Newest first.', '']
+             '# Meeting Index', '', 'Written by `library.py`; do not edit. Newest first.', '']
     for r in rows:
         label = (names.get(r['series']) or {}).get('name') or r['series']
         target = f'{r["meeting"]}/summary.md' if r['status'] == 'summarized' else f'{r["meeting"]}/meeting.json'
@@ -291,15 +292,18 @@ def match_one(item, cfg, idx, people, ctxs):
                 (item.get('item-id') and item['item-id'] in (r.get('item-ids') or [])):
             out['stored'] = r['meeting']
             break
-    for s in cfg.get('series') or []:
-        if s.get('status') == 'closed':
-            continue
-        if s.get('not-before') and start and day(start) < day(s['not-before']):
-            continue
+    live = [s for s in cfg.get('series') or [] if s.get('status') != 'closed'
+            and not (s.get('not-before') and start and day(start) < day(s['not-before']))]
+    rid = item.get('recurring-id')
+    # the recurring event first, across every series; only then titles and attendees
+    exact = [s for s in live if rid and (s.get('match') or {}).get('recurring-id') == rid]
+    for s in exact + [s for s in live if s not in exact]:
         rule = s.get('match') or {}
         hit = None
-        if rule.get('recurring-id') and rule['recurring-id'] == item.get('recurring-id'):
+        if rule.get('recurring-id') and rule['recurring-id'] == rid:
             hit = ('high', 'recurring event')
+        elif rid and rule.get('recurring-id'):
+            continue  # a series tied to another recurring event never matches this one
         else:
             t, a = title_hit(rule, title), attendee_hit(rule, attendees)
             if t and a:
@@ -366,9 +370,9 @@ def cmd_match(root, fw, items_file):
 
 # ---------- window ----------
 
-def cmd_window(root, fw, since):
+def cmd_window(root, fw, since, now=None):
     cfg = settings(root, fw)
-    today = date.today()
+    today = day(now) if now else date.today()
     last = index_data(root).get('last-sync')
     if since:
         frm, first = day(since), False
@@ -813,7 +817,7 @@ def main(argv):
                 emit({'error': 'match needs --items <file>'}, 2)
             emit(cmd_match(root, fw, option(args, '--items')))
         if cmd == 'window':
-            emit(cmd_window(root, fw, option(args, '--since')))
+            emit(cmd_window(root, fw, option(args, '--since'), option(args, '--now')))
         if cmd == 'add':
             if not option(args, '--meta'):
                 emit({'error': 'add needs --meta <file>'}, 2)

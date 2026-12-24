@@ -62,6 +62,7 @@ def people_tests(vault, v):
     code, out, _ = run('people.py', 'check', *v)
     kinds = sorted(p['kind'] for p in out['problems'])
     check('check finds problems', code == 1 and kinds == ['duplicate-id', 'missing-page', 'one-sided', 'role-page-missing', 'status', 'unknown-role'], out)
+    check('teams hold IDs, not pages', not any(p.get('field') == 'teams' for p in out['problems']), out)
     check('check lists unverified', out['unverified'] == [{'page': 'Bo Park', 'id': 'chat:bo'}], out)
 
     code, out, _ = run('people.py', 'link', 'Sam Lee', 'manager', 'Ana Diaz', '--dry-run', *v)
@@ -83,7 +84,7 @@ def people_tests(vault, v):
     sam, bo = fm_of(c / 'Sam Lee.md'), fm_of(c / 'Bo Park.md')
     check('remove moves to previous', code == 0 and sam['manager'] is None and '[[Bo Park]]' in sam['previous-managers']
           and bo['reports'] == [] and bo['previous-reports'] == ['[[Sam Lee]]'], (sam, bo))
-    code, out, _ = run('people.py', 'link', 'Sam Lee', 'teams', 'Ghost Team', *v)
+    code, out, _ = run('people.py', 'link', 'Sam Lee', 'stakeholders', 'Ghost Team', *v)
     check('one-way field to a non-person', code == 0 and 'note' in out, out)
     code, out, _ = run('people.py', 'link', 'Sam Lee', 'manager', 'Nobody', *v)
     check('link refuses a missing person', code == 1, out)
@@ -397,7 +398,7 @@ def roles_tests(vault, v, tmp):
     check('add writes the page and the settings entry', code == 0 and pg.exists() and role.get('name') == 'Sprint engineer'
           and all(c['sharing'] == 'private' for c in role.get('checks', [])), (out, role))
     text = pg.read_text(encoding='utf-8')
-    check('page from the example', 'visibility: org' in text and 'tags: ["type/role", "status/active"]' in text and 'created: 2026-12-01' in text and '### Daily' in text and '- C1 Keep their work items current Done when:' in text
+    check('page from the example', 'visibility: org' in text and 'tags: [type/role, status/active]' in text and 'created: 2026-12-01' in text and '### Daily' in text and '- C1 Keep their work items current Done when:' in text
           and '- 2026-12-01 \u00b7 effective 2026-12-01 \u00b7 role page created from the example sprint-engineer \u00b7 why: role set up' in text, text)
     code, out, _ = run('roles.py', 'add', 'sprint-engineer', '--name', 'Again', *v)
     check('add refuses an existing role', code == 1 and 'already exists' in out['error'], out)
@@ -476,7 +477,7 @@ def main():
         (c / 'Sam Lee.md').write_text(page({'ids': '[email:sam@example.com]  # primary', 'manager': '"[[Ana Diaz]]"',
                                             'roles': '[qa-engineer]', 'timezone': 'America/Los_Angeles',
                                             'working-hours': 'mon-thu 08:00-16:00', 'time-off': '["2026-12-29..2027-01-01"]',
-                                            'teams': '["[[Missing Team]]"]'}), encoding='utf-8')
+                                            'teams': '[platform-team]', 'stakeholders': '["[[Missing Person]]"]'}), encoding='utf-8')
         with open(c / 'Ana Diaz.md', 'w', encoding='utf-8', newline='') as f:
             f.write(page({'ids': '[email:ana@example.com]', 'roles': '[qa-engineer]'}).replace('\n', '\r\n'))
         (c / 'Bo Park.md').write_text(page({'ids': '\n  - email:sam@example.com', 'ids-unverified': '[chat:bo]', 'roles': '[dev]',
