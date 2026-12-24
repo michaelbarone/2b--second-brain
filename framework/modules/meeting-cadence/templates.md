@@ -61,19 +61,19 @@ What carries: Goals and Action items (1:1s); Goals and milestones, Risks and blo
 
 ### Local record: `Work/Cadence/<series>/<series> Record.md`
 
-A series' record when it has no shared document. The series key in the name keeps page names unique across the vault.
+A series' record when it has no shared document. The series key in the name keeps page names unique across the vault. No title heading: Obsidian shows the file name, and the year and occurrence headings are the record's structure.
 
 ```markdown
 ---
 type: meeting-record
 created: <YYYY-MM-DD>
+updated: <YYYY-MM-DD>
 tags: [type/meeting-record, status/active]
+aliases: []
 series: <series key>
 visibility: <the series' visibility>
 their-doc: "<URL>"        # only for a 1:1 whose other-person document is kept as a link
 ---
-
-# <Series name> Record
 
 Their document (a link only, never read or written here): [<Series name>](<URL>)
 ```
@@ -84,11 +84,15 @@ Created by the first prep (`cadence.py occurrence`), never by hand. Occurrences 
 
 ### Project page: `Work/Cadence/<project>/<project> Project.md`
 
+Created by the first prep of any series in the project (`cadence.py occurrence`, which says so in `created-project-page`), never by hand.
+
 ```markdown
 ---
 type: project-context
 created: <YYYY-MM-DD>
+updated: <YYYY-MM-DD>
 tags: [type/project-context, status/active]
+aliases: []
 project: <project context ID>
 visibility: shared:<project>
 start: <YYYY-MM-DD>

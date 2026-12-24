@@ -174,11 +174,19 @@ def day(s):
 ZONE = None  # the user's timezone (core scheduling's timezone setting), set in main; None: this computer's
 
 
+def sched_settings(root, fw):
+    """Core scheduling's settings (timezone, holidays), or {} when they can't be read."""
+    try:
+        return config.merge(config.defaults(config.load_schema(fw, 'schedule')),
+                            config.overrides_of(store.read_json(config.config_file(root, 'schedule'), default=None)))
+    except Exception:
+        return {}
+
+
 def set_zone(root, fw):
     global ZONE
     try:
-        name = (config.merge(config.defaults(config.load_schema(fw, 'schedule')),
-                             config.overrides_of(store.read_json(config.config_file(root, 'schedule'), default=None))).get('timezone') or '').strip()
+        name = (sched_settings(root, fw).get('timezone') or '').strip()
         if name:
             from zoneinfo import ZoneInfo
             ZONE = ZoneInfo(name)
@@ -672,9 +680,18 @@ def cmd_plan(root, fw, args):
     # the calendar is the source of truth: a holiday or the user's own all-day time off makes the day a day off
     off = sorted({day(ev['start']).isoformat() for ev in events
                   if ev.get('start') and ev.get('kind') in ('holiday', 'out-of-office') and day(ev['start']) in days})
+    known = set(str(x) for x in (sched_settings(root, fw).get('holidays') or []))
+    ahead = sorted({day(ev['start']).isoformat() for ev in events
+                    if ev.get('start') and ev.get('kind') in ('holiday', 'out-of-office')
+                    and base <= day(ev['start']) <= base + timedelta(weeks=4)} - known)
+    strangers = {}
     for ev in events:
         if not ev.get('start') or day(ev['start']) not in days or ev.get('kind') in ('holiday', 'out-of-office'):
             continue
+        for a in ev.get('attendees') or []:
+            a = a.get('email') if isinstance(a, dict) else a
+            if a and not people.resolve(a) and not people.is_user(a):
+                strangers.setdefault(str(a), []).append(ev.get('title'))
         if day(ev['start']).isoformat() in off:
             skipped.append({'title': ev.get('title'), 'start': ev.get('start'), 'reason': 'day off on the calendar'})
             continue
@@ -721,7 +738,9 @@ def cmd_plan(root, fw, args):
             item['triggers']['wrap'] = (end + timedelta(minutes=rhythm['wrap-minutes'])).isoformat()
         meetings.append(item)
     meetings.sort(key=lambda x: x['start'])
-    return {'days': sorted(d.isoformat() for d in days), 'days-off': off, 'meetings': meetings, 'skipped': skipped,
+    return {'days': sorted(d.isoformat() for d in days), 'days-off': off, 'holidays-new': ahead,
+            'attendees-without-page': [{'attendee': k, 'meetings': sorted(set(v))} for k, v in sorted(strangers.items())],
+            'meetings': meetings, 'skipped': skipped,
             'morning-prep': rhythm['morning-prep'], 'end-of-day': rhythm['end-of-day']}
 
 
@@ -777,14 +796,39 @@ def ensure_local_record(root, key, lib, rec, dump, dry=False):
         return p.relative_to(root).as_posix()
     p.parent.mkdir(parents=True, exist_ok=True)
     their = f'their-doc: "{rec["their-doc"]}"\n' if rec.get('their-doc') else ''
-    text = (f'---\ncreated: {date.today().isoformat()}\ntype: meeting-record\nseries: {key}\n'
-            f'visibility: {lib.get("visibility") or "private"}\n{their}tags: [type/meeting-record, status/active]\n---\n\n'
-            f'# {lib.get("name") or key} Record\n\n'
+    today = date.today().isoformat()
+    text = (f'---\ntype: meeting-record\ncreated: {today}\nupdated: {today}\ntags: [type/meeting-record, status/active]\n'
+            f'aliases: []\nseries: {key}\nvisibility: {lib.get("visibility") or "private"}\n{their}---\n\n'
             + (f'Their document (a link only, never read or written here): [{lib.get("name") or key}]({rec["their-doc"]})\n\n'
                if rec.get('their-doc') else ''))
     with open(p, 'x', encoding='utf-8', newline='\n') as f:
         f.write(text)
     return p.relative_to(root).as_posix()
+
+
+def project_page_rel(project):
+    return f'Work/Cadence/{project}/{project} Project.md'
+
+
+def ensure_project_page(root, key, lib, entry, dry=False):
+    """A project series' context page, created from the Project page template (templates.md) when missing."""
+    if lib.get('type') != 'project':
+        return None
+    project = entry.get('project') or key
+    rel = project_page_rel(project)
+    p = Path(root) / rel
+    if p.exists() or dry:
+        return None if p.exists() else rel
+    p.parent.mkdir(parents=True, exist_ok=True)
+    today = date.today().isoformat()
+    text = (f'---\ntype: project-context\ncreated: {today}\nupdated: {today}\ntags: [type/project-context, status/active]\n'
+            f'aliases: []\nproject: {project}\nvisibility: shared:{project}\nstart: {entry.get("start") or ""}\n'
+            f'end: {entry.get("end") or ""}\nlink: {entry.get("link") or ""}\nstatus: active\n---\n\n'
+            f'# {lib.get("name") or project}\n\n## Goals and milestones\n\n## Decisions\n\n## Risks\n\n## Series\n\n- {key}\n\n'
+            f'## Closing summary\n')
+    with open(p, 'x', encoding='utf-8', newline='\n') as f:
+        f.write(text)
+    return rel
 
 
 def cmd_occurrence(root, fw, key, d, dump, out, checked_file=None, dry=False):
@@ -799,7 +843,17 @@ def cmd_occurrence(root, fw, key, d, dump, out, checked_file=None, dry=False):
         raise VaultError(f'series {key} uses the other person\'s document: write only through its section map')
     d = day(d)
     name = occurrence_name(entry.get('cadence', 'weekly'), d)
+    if not dump and rec.get('platform', 'local') == 'local':
+        dump = record_location(key, rec)  # a local record is found where it lives
+    if not dump:
+        raise VaultError(f'series {key} keeps its record on {rec.get("platform")}: read it and pass --dump')
     created = ensure_local_record(root, key, lib, rec, dump, dry)
+    project_page = ensure_project_page(root, key, lib, entry, dry)
+    early = {}
+    if created:
+        early['would-create-record' if dry else 'created-record'] = created
+    if project_page:
+        early['would-create-project-page' if dry else 'created-project-page'] = project_page
     doc = {'kind': 'local', 'sections': []} if dry and created else load_doc(root, fw, dump)
     checked = checked_of(checked_file)
     guide = next((s for s in doc['sections'] if s['title'].strip().lower() == 'agent guide'), None)
@@ -818,7 +872,6 @@ def cmd_occurrence(root, fw, key, d, dump, out, checked_file=None, dry=False):
             if not focus and tname == '1on1' and entry.get('focus'):
                 focus = [f'## {FOCUS}', ''] + focus_lines(roles_line(root, fw, series_person(root, fw, lib, entry), doc['kind']), [], []) + ['']
             lines = [f'# {y}', '', '## Goal tracker', ''] + focus
-            early = {'created-record' if not dry else 'would-create-record': created} if created else {}
             return {'series': key, 'step': 'year', 'name': y, **early, 'dry-run': dry, 'outline': lines, 'outline-file': write_out(out, lines),
                     'place': yplace, 'allowed': [y], 'then': 'insert it, read the document again and run occurrence again'}
         occs = occurrences(doc, tpl, ysec)
@@ -840,9 +893,7 @@ def cmd_occurrence(root, fw, key, d, dump, out, checked_file=None, dry=False):
     history = goal_history(doc, tpl, earlier, checked) if 'goal-blocks' in [m for _, m in tpl['carry'].values()] else None
     carried = {k: link_lines(v, cfg) for k, v in carried_items(doc, prev, tpl, history, checked, d.isoformat()).items()}
     lines = outline(name, sections, carried)
-    extra = {}
-    if created:
-        extra['would-create-record' if dry else 'created-record'] = created
+    extra = dict(early)
     if tpl['year'] and tname == '1on1' and entry.get('focus') and not sub(doc, ysec, FOCUS):
         extra['focus-missing'] = 'this series keeps focus responsibilities: run cadence.py focus to insert the section'
     return {'series': key, 'step': 'occurrence', 'template': tname, 'name': name, 'path': path, 'dry-run': dry, **extra,
@@ -1557,7 +1608,7 @@ def briefing_path(root, key, d):
 
 
 def cmd_briefing(root, fw, action, key, d, file, changed=None):
-    _, lib, _ = series_of(root, fw, key)
+    _, lib, entry = series_of(root, fw, key)
     p = briefing_path(root, key, d)
     if action == 'show':
         return {'series': key, 'path': p.relative_to(root).as_posix(), 'exists': p.is_file(),
@@ -1580,10 +1631,13 @@ def cmd_briefing(root, fw, action, key, d, file, changed=None):
     if p.is_file():
         m = re.search(r'^created: (\S+)$', p.read_text(encoding='utf-8'), re.M)
         created = m[1] if m else created
-    head = ['---', f'created: {created}', 'type: briefing', f'series: {key}', f'date: {day(d).isoformat()}', 'visibility: private',
-            f'updated: {stamp_now()}', f'refreshed: {refreshed}', 'tags: [type/briefing, status/active]', '---', '']
+    head = ['---', 'type: briefing', f'created: {created}', f'updated: {stamp_now()}', 'tags: [type/briefing, status/active]',
+            'aliases: []', f'series: {key}', f'date: {day(d).isoformat()}', 'visibility: private', f'refreshed: {refreshed}', '---', '']
     body = re.sub(r'\A\s*# [^\n]*\n+', '', body)  # the script writes the one title
     head += [f'# Briefing: {lib.get("name") or key} {day(d).isoformat()}', '']
+    their = (entry.get('record') or {}).get('their-doc')
+    if their and their not in body:
+        head += [f'Their document (a link only): [{lib.get("name") or key}]({their})', '']
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text('\n'.join(head) + '\n' + body.rstrip('\n') + '\n', encoding='utf-8', newline='\n')
     return {'series': key, 'path': p.relative_to(root).as_posix(), 'refreshed': refreshed}
@@ -1723,7 +1777,7 @@ def cmd_project_close(root, fw, key):
     end = entry.get('end')
     return {'project': project, 'series-to-close': held, 'link': entry.get('link'), 'end': end,
             'end-passed': bool(end and day(end) < date.today()),
-            'page': f'Work/Cadence/{project}/{project} Project.md',
+            'page': project_page_rel(project),
             'summary-sections': ['Outcomes', 'Decisions', 'Handed off (item, to whom)', 'Threads closed or parked'],
             'steps': ['ask: extend the end date or close', 'draft the final summary from the project page and the library',
                       'close or park its threads (Follow-up Tracker, when enabled)', 'close each series (meeting-series close)',

@@ -20,7 +20,7 @@ finish [--to YYYY-MM-DD]          end of a sync: mark meetings past the retry wi
 query [--person X] [--owner X] [--series K] [--type T] [--project P] [--text W] [--since D] [--until D]
       [--audience LABEL] [--meeting M]   items from summaries, each with citation, visibility and path
 show <meeting> [--files]          one meeting's record and summary
-index                             rebuild index.json and INDEX.md from the folders
+index                             rebuild index.json and Meeting Index.md from the folders
 migrate                           meeting transcripts already in Raw/, to choose which to register
 
 <meeting> is the folder path under Work/Meetings/ ("<series>/<YYYY-MM-DD> <title>"). Settings:
@@ -209,7 +209,7 @@ def index_path(root):
 
 
 def rebuild(root, cfg):
-    """index.json (keeping last-sync and rejected) and INDEX.md, from the meeting folders."""
+    """index.json (keeping last-sync and rejected) and Meeting Index.md, from the meeting folders."""
     rows = []
     for m in all_meetings(root):
         rows.append({'meeting': rel_of(root, m['_dir']), 'series': m.get('series'), 'title': m.get('title'),
@@ -224,7 +224,7 @@ def rebuild(root, cfg):
         return data
     data = store.update_json(index_path(root), apply, default={})
     names = series_map(cfg)
-    page = lib(root) / 'INDEX.md'
+    page = lib(root) / 'Meeting Index.md'
     m = re.search(r'^created: (\S+)$', page.read_text(encoding='utf-8'), re.M) if page.is_file() else None
     today = date.today().isoformat()
     lines = ['---', 'type: system', f'created: {m[1] if m else today}', f'updated: {today}', 'tags: [type/system, status/active]',
@@ -235,7 +235,12 @@ def rebuild(root, cfg):
         target = f'{r["meeting"]}/summary.md' if r['status'] == 'summarized' else f'{r["meeting"]}/meeting.json'
         lines.append(f'- {str(r["start"])[:10]} · {label} · [{r["title"]}](<{target}>) · {r["status"]} · {r["visibility"]}')
     lib(root).mkdir(parents=True, exist_ok=True)
-    (lib(root) / 'INDEX.md').write_text('\n'.join(lines) + '\n', encoding='utf-8', newline='\n')
+    page.write_text('\n'.join(lines) + '\n', encoding='utf-8', newline='\n')
+    old = lib(root) / 'INDEX.md'  # its name before 3.2, which clashed with Wiki/Index.md
+    if old.is_file():
+        t = old.read_text(encoding='utf-8')
+        if 'generated-by: library.py' in t or t.lstrip().startswith('# Meeting Library'):
+            old.unlink()  # only the script's own page, never a page the user wrote
     return data
 
 

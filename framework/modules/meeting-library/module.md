@@ -1,7 +1,7 @@
 ---
 name: meeting-library
 title: Meeting Library
-version: 3.1
+version: 3.2
 kind: standalone
 requires: []
 replaces: [meeting-transcript-ingestion]
@@ -30,7 +30,7 @@ scaffold: [Raw/_Meeting Transcript Template.md]
 
 # Meeting Library
 
-**Module version: 3.1**
+**Module version: 3.2**
 
 **Use case:** meetings pulled into the vault once and summarized once, so prep, follow-ups and people work read short summaries instead of re-reading transcripts; and any meeting can still be ingested into the wiki as a source. Formerly Meeting Transcript Ingestion (2.2), whose `ingest-meeting` is kept unchanged. Standalone: it needs no other module. With Professional Base enabled, attendees and the people in summaries are resolved through its identifiers; without it, by page name in `Contacts/` or `People/`.
 
@@ -47,7 +47,7 @@ One folder per meeting, `Work/Meetings/<series>/<YYYY-MM-DD> <title>/` (handed-o
 - `meeting.json`: event and recurring IDs, start and end, attendees (with their page where resolved), series, type, visibility, project, files with their source, item ID, modified date and checksum, status, processed markers, outputs that used it;
 - `summary.json` and the readable `summary.md`, written only by `library.py summary`.
 
-`Work/Meetings/index.json` and `INDEX.md` list every meeting with its status (`needs-notes`, `needs-summary`, `summarized`, `rejected`, `no-recording`); only the script writes them. Nothing in the store is edited by hand; `library.py index` rebuilds the index from the folders.
+`Work/Meetings/index.json` and `Meeting Index.md` list every meeting with its status (`needs-notes`, `needs-summary`, `summarized`, `rejected`, `no-recording`); only the script writes them. Nothing in the store is edited by hand; `library.py index` rebuilds the index from the folders.
 
 **Changed cloud copies:** when a transcript or notes document is fetched again and its content changed, it's kept as a new dated file beside the old one, the meeting goes back to `needs-summary`, and the outputs recorded with `library.py used` are listed for review.
 

@@ -208,8 +208,8 @@ def store_tests(vault, tmp, v):
     (vault / 'Work' / 'Meetings' / 'index.json').unlink()
     code, out, _ = run('index', *v)
     check('index rebuild', code == 0 and out['meetings'] == 3, out)
-    idx = (vault / 'Work' / 'Meetings' / 'INDEX.md').read_text(encoding='utf-8')
-    check('INDEX.md', 'Sprint Retro' in idx and 'summary.md' in idx, idx)
+    idx = (vault / 'Work' / 'Meetings' / 'Meeting Index.md').read_text(encoding='utf-8')
+    check('Meeting Index.md', 'Sprint Retro' in idx and 'summary.md' in idx, idx)
 
     code, out, _ = run('add', '--meta', jfile(tmp, 'm5.json', {'series': 'nope', 'title': 'x', 'start': D(1)}), *v)
     check('unknown series refused', code == 1 and 'unknown series' in out['error'], out)

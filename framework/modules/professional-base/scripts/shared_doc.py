@@ -691,8 +691,18 @@ def cmd_insert(doc, outline, where, target, rules, expected):
     src = doc['text'].splitlines(keepends=True)
     nl = '\r\n' if '\r\n' in doc['text'] else '\n'
     rows = []
-    for k, n, x in paras:
-        rows += ['', '#' * n + ' ' + x, ''] if k == 'h' else local_lines([(x, TABLE if k == 't' else n)])
+    for i, (k, n, x) in enumerate(paras):
+        if k == 'h':
+            rows += ['', '#' * n + ' ' + x, '']
+            continue
+        prev = paras[i - 1][0] if i else 'h'
+        # a paragraph or table starts its own block (a blank line before it), so tables render and
+        # paragraphs don't run together; bullets in a row stay one list
+        if prev != 'h' and (k != 'b' or prev != 'b') and rows and rows[-1]:
+            rows.append('')
+        rows += local_lines([(x, TABLE if k == 't' else n)])
+        if k == 't':
+            rows.append('')
     rows = [r for i, r in enumerate(rows) if r or (i and rows[i - 1])]
     block = nl.join(rows).strip('\r\n') + nl
     if at is not None:

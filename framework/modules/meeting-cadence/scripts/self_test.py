@@ -103,10 +103,17 @@ def plan_tests(vault, tmp, v):
     check('plan sees the wrap', code == 0 and out['meetings'][0]['last-wrapped'] is True, out)
     code, out, _ = run('plan', '--calendar', calf, '--date', '2026-12-16', '--next-week', *v)
     check('plan next week', code == 0 and len(out['meetings']) == 3 and out['days'][0] == '2026-12-21', out)
-    cal2 = cal + [{'title': 'Company holiday', 'start': '2026-12-22', 'kind': 'holiday'}]
+    cal2 = cal + [{'title': 'Company holiday', 'start': '2026-12-22', 'kind': 'holiday'},
+                  {'title': 'New year', 'start': '2027-01-01', 'kind': 'holiday'},
+                  {'title': 'Far away', 'start': '2027-03-01', 'kind': 'holiday'},
+                  {'title': 'Sam / Me', 'start': '2026-12-23T10:00', 'recurring-id': 'rec-sam',
+                   'attendees': ['sam@example.com', 'me@example.com', 'dana@example.com']}]
     code, out, _ = run('plan', '--calendar', jfile(tmp, 'cal2.json', cal2), '--date', '2026-12-16', '--next-week', *v)
-    check('plan: a holiday on the calendar is a day off', code == 0 and out['days-off'] == ['2026-12-22'] and len(out['meetings']) == 2
+    check('plan: a holiday on the calendar is a day off', code == 0 and out['days-off'] == ['2026-12-22'] and len(out['meetings']) == 3
           and any(x['reason'] == 'day off on the calendar' for x in out['skipped']), out)
+    check('plan: holidays within four weeks not yet listed, and attendees without a page',
+          out.get('holidays-new') == ['2026-12-22', '2027-01-01']
+          and out.get('attendees-without-page') == [{'attendee': 'dana@example.com', 'meetings': ['Sam / Me']}], out)
 
 
 def record_tests(vault, tmp, v):
@@ -417,7 +424,8 @@ def record_fix_tests(vault, tmp, v):
     code, out, err = run('occurrence', '--series', 'demo', '--date', '2026-12-17', '--dump', 'Work/Cadence/demo/demo Record.md', *v)
     check('occurrence creates a missing local record', code == 0 and out.get('created-record') == 'Work/Cadence/demo/demo Record.md'
           and rec.exists() and 'type: meeting-record' in rec.read_text(encoding='utf-8')
-          and rec.read_text(encoding='utf-8').startswith('---\ncreated: '), (out, err))
+          and rec.read_text(encoding='utf-8').startswith('---\ntype: meeting-record\ncreated: ')
+          and '\n# ' not in rec.read_text(encoding='utf-8'), (out, err))
     check('a custom ceremony uses its format as the agenda', out.get('template') == 'custom'
           and out['outline'][2:] == ['## Demos', '', '## Questions', '', '## Action items', ''], out)
     code, out, err = run('occurrence', '--series', 'sync', '--date', '2026-12-17', '--dump', 'Work/Cadence/sync/sync Record.md', *v)
@@ -427,6 +435,25 @@ def record_fix_tests(vault, tmp, v):
           and 'Traceback' not in err, (out, err))
     code, out, _ = run('check', *v)
     check('check notes a local record not created yet', any(n.startswith('atlas: no local record yet') for n in out['notes']), out)
+    code, out, err = run('occurrence', '--series', 'atlas', '--date', '2026-12-17', '--dry-run', *v)
+    check('a dry run without --dump finds the local record and the project page', code == 0
+          and out.get('would-create-record') == 'Work/Cadence/atlas/atlas Record.md'
+          and out.get('would-create-project-page') == 'Work/Cadence/atlas/atlas Project.md'
+          and not (vault / 'Work' / 'Cadence' / 'atlas').exists(), (out, err))
+    code, out, err = run('occurrence', '--series', 'atlas', '--date', '2026-12-17', *v)
+    pp = vault / 'Work' / 'Cadence' / 'atlas' / 'atlas Project.md'
+    check('the first prep of a project series creates its project page', code == 0 and out.get('created-project-page') == 'Work/Cadence/atlas/atlas Project.md'
+          and pp.is_file() and 'type: project-context' in pp.read_text(encoding='utf-8') and '## Decisions' in pp.read_text(encoding='utf-8'), (out, err))
+    cfgp = vault / '_2b' / 'config' / 'meeting-cadence.json'
+    keep = cfgp.read_text(encoding='utf-8')
+    cc = json.loads(keep)
+    cc['series']['demo']['record'] = {'platform': 'local', 'their-doc': 'https://docs.example/their'}
+    cfgp.write_text(json.dumps(cc), encoding='utf-8')
+    b = write(Path(tmp) / 'bd.md', 'Notes.\n')
+    code, out, err = run('briefing', 'save', '--series', 'demo', '--date', '2026-12-17', '--file', str(b), *v)
+    bt = (vault / out.get('path', 'x')).read_text(encoding='utf-8') if code == 0 else ''
+    check('the briefing shows a link-only document', '](https://docs.example/their)' in bt and bt.startswith('---\ntype: briefing\n'), (out, err, bt))
+    cfgp.write_text(keep, encoding='utf-8')
 
 
 def focus_tests(vault, tmp, v):

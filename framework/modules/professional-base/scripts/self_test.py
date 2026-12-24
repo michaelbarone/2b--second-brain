@@ -257,6 +257,12 @@ def insert_tests(t, vault):
     occ.write_text('# Notes only\n- a\n## Too\n# Second top\n', encoding='utf-8')
     code, out, _ = run('shared_doc.py', 'insert', str(rec), '--outline', str(occ), '--end', '--allowed', 'Notes only', *lv)
     check('insert refuses two top headings', code == 1, out)
+    occ.write_text('# 2028\n\n## Focus responsibilities\n\nRoles: QA engineer\n\n| Responsibility | Since |\n|---|---|\n| F1 Test | 2026 |\n\n'
+                   'Changes:\n- one\n- two\n', encoding='utf-8')
+    code, out, _ = run('shared_doc.py', 'insert', str(rec), '--outline', str(occ), '--before', '2027', '--allowed', '2028', *lv)
+    text = rec.read_text(encoding='utf-8')
+    check('insert keeps a table and paragraphs in their own blocks (local)', code == 0 and
+          '## Focus responsibilities\n\nRoles: QA engineer\n\n| Responsibility | Since |\n| --- | --- |\n| F1 Test | 2026 |\n\nChanges:\n\n- one\n- two\n' in text, text)
 
     occ.write_text('# Week of 2026-12-21\n\n## Goals\n\n- G01 Ship\n', encoding='utf-8')
     doc = gdoc([('2026', 'HEADING_1', False), ('Week of 2026-12-14', 'HEADING_2', False), ('old', 'NORMAL_TEXT', False)])
