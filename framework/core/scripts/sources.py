@@ -17,6 +17,7 @@ Changes to the registry go through config.py (Operation: config sources). See co
 Output is JSON on stdout. Exit codes: 0 done, 1 error or problems found.
 """
 import json, re, sys
+sys.dont_write_bytecode = True  # no __pycache__ inside the vault's framework copy
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -153,7 +154,7 @@ def main(argv):
         if cmd == 'header':
             emit(cmd_header(reg, json.loads(sys.stdin.read() or 'null')))
         sys.exit(__doc__)
-    except (VaultError, ValueError) as e:
+    except (VaultError, ValueError, OSError) as e:
         print(f'error: {e}', file=sys.stderr)
         emit({'error': str(e)}, 1)
 

@@ -4,6 +4,7 @@ Usage: python -E -P core/scripts/self_test.py      (exit code 0 when every check
 The build runs it on every release; it writes only inside a temporary folder it removes afterwards.
 """
 import json, subprocess, sys, tempfile
+sys.dont_write_bytecode = True  # no __pycache__ inside the vault's framework copy
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent

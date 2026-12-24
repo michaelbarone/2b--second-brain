@@ -18,6 +18,7 @@ the vault set, plus "config-version"; defaults come from the schema. <path> is d
 Output is JSON on stdout; messages go to stderr. Exit codes: 0 done, 1 error, 2 needs the user's input.
 """
 import copy, json, sys
+sys.dont_write_bytecode = True  # no __pycache__ inside the vault's framework copy
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -464,7 +465,7 @@ def main(argv):
         if cmd == 'migrate' and len(pos) == 1:
             emit(cmd_migrate(root, fw, pos[0], dry))
         sys.exit(__doc__)
-    except (VaultError, ValueError, store.LockTimeout) as e:
+    except (VaultError, ValueError, store.LockTimeout, OSError) as e:
         print(f'error: {e}', file=sys.stderr)
         emit({'error': str(e)}, 1)
 

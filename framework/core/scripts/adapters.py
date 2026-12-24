@@ -18,6 +18,7 @@ no longer matches its hash was edited by hand. See core/ops/standard-files.md (A
 Output is JSON on stdout. Exit codes: 0 done, 1 error or drift.
 """
 import hashlib, json, re, sys
+sys.dont_write_bytecode = True  # no __pycache__ inside the vault's framework copy
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -247,7 +248,7 @@ def main(argv):
             emit(write(root, fw, '--include-edited' in argv))
         out = check(root, fw)
         emit(out, 0 if out['ok'] else 1)
-    except (VaultError, ValueError, store.LockTimeout) as e:
+    except (VaultError, ValueError, store.LockTimeout, OSError) as e:
         print(f'error: {e}', file=sys.stderr)
         emit({'error': str(e)}, 1)
 

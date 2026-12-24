@@ -53,6 +53,7 @@ Settings: _2b/config/meeting-cadence.json. See modules/meeting-cadence/module.md
 Exit codes: 0 done, 1 error or problems found, 2 usage.
 """
 import hashlib, json, re, sys
+sys.dont_write_bytecode = True  # no __pycache__ inside the vault's framework copy
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -729,7 +730,12 @@ def cmd_plan(root, fw, args):
                 and str(r.get('start')) < str(ev['start'])]
         held.sort(key=lambda r: str(r['start']))
         floor = start.date() - timedelta(weeks=rhythm['lookback-weeks'])
-        last_held = day(held[-1]['start']) if held and day(held[-1]['start']) >= floor else None
+        lib_held = day(held[-1]['start']) if held else None
+        # a wrap recorded for an earlier occurrence counts as held too (a vault without recordings)
+        wraps = [day(x['occurrence']) for x in (store.read_json(runs_path(root, ckey), default={}) or {}).get('runs') or []
+                 if x.get('kind') == 'wrap' and day(x['occurrence']) < start.date()]
+        cands = [x for x in (lib_held, max(wraps) if wraps else None) if x and x >= floor]
+        last_held = max(cands) if cands else None
         frm = last_held or floor
         if entry.get('min-window-days'):
             frm = min(frm, start.date() - timedelta(days=entry['min-window-days']))
@@ -839,8 +845,9 @@ def ensure_project_page(root, key, lib, entry, dry=False):
     p.parent.mkdir(parents=True, exist_ok=True)
     today = date.today().isoformat()
     text = (f'---\ntype: project-context\ncreated: {today}\nupdated: {today}\ntags: [type/project-context, status/active]\n'
-            f'aliases: []\nproject: {project}\nvisibility: shared:{project}\nstart: {entry.get("start") or ""}\n'
-            f'end: {entry.get("end") or ""}\nlink: {entry.get("link") or ""}\nstatus: active\n---\n\n'
+            f'aliases: []\nproject: {project}\nvisibility: {lib.get("visibility") or "private"}\n'
+            + ''.join(f'{k}:' + (f' {entry[k]}' if entry.get(k) else '') + '\n' for k in ('start', 'end', 'link'))
+            + 'status: active\n---\n\n'
             f'# {entry.get("project-name") or project}\n\n## Goals and milestones\n\n## Decisions\n\n## Risks\n\n## Series\n\n'
             f'- [[{Path(record_location(key, entry.get("record") or {})).stem}|{lib.get("name") or key}]]\n\n'
             f'## Closing summary\n')
@@ -890,6 +897,12 @@ def cmd_occurrence(root, fw, key, d, dump, out, checked_file=None, dry=False):
             if not focus and tname == '1on1' and entry.get('focus'):
                 focus = [f'## {FOCUS}', ''] + focus_lines(roles_line(root, fw, series_person(root, fw, lib, entry), doc['kind']), [], []) + ['']
             lines = [f'# {y}', '', '## Goal tracker', ''] + focus
+            if dry:  # show what the occurrence will look like once the year exists
+                before = sorted((o for o in all_occurrences(doc, tpl) if occ_date(o['title']) < d), key=lambda o: occ_date(o['title']))
+                pv = before[-1] if before else None
+                hist = goal_history(doc, tpl, before, checked) if 'goal-blocks' in [m for _, m in tpl['carry'].values()] else None
+                car = {k: link_lines(v, cfg) for k, v in carried_items(doc, pv, tpl, hist, checked, d.isoformat()).items()}
+                early['occurrence-preview'] = outline(name, sections, car)
             return {'series': key, 'step': 'year', 'name': y, **early, 'dry-run': dry, 'outline': lines, 'outline-file': write_out(out, lines),
                     'place': yplace, 'allowed': [y], 'then': 'insert it, read the document again and run occurrence again'}
         occs = occurrences(doc, tpl, ysec)
@@ -1672,7 +1685,7 @@ def cmd_run(root, fw, action, args):
     kind = option(args, '--kind')
     if kind not in ('prep', 'check', 'wrap'):
         raise VaultError('--kind must be prep, check or wrap')
-    occ = day(option(args, '--occurrence')).isoformat()
+    occ = day(str(option(args, '--occurrence') or '').replace('Week of ', '')).isoformat()
     rec = {'kind': kind, 'occurrence': occ, 'at': option(args, '--now') or stamp_now()}
     if option(args, '--note'):
         rec['note'] = option(args, '--note')

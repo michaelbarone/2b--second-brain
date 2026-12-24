@@ -34,6 +34,7 @@ Settings: _2b/config/people-management.json. See modules/people-management/modul
 Exit codes: 0 done, 1 error or problems found, 2 usage.
 """
 import json, re, sys
+sys.dont_write_bytecode = True  # no __pycache__ inside the vault's framework copy
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -845,7 +846,7 @@ def main(argv):
             emit(cmd_view(root, fw, args))
         if cmd == 'check':
             emit(*cmd_check(root, fw))
-    except (VaultError, store.LockTimeout) as e:
+    except (VaultError, store.LockTimeout, OSError, ValueError) as e:
         emit({'error': str(e)}, 1)
 
 

@@ -37,6 +37,7 @@ removes lines, is written as just that ("mode": "append" or "delete"), so ticked
 Output is JSON on stdout. Exit codes: 0 done or a call to make, 1 error or refused.
 """
 import hashlib, html, json, os, re, sys
+sys.dont_write_bytecode = True  # no __pycache__ inside the vault's framework copy
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent

@@ -12,6 +12,7 @@ Output is JSON on stdout; messages go to stderr. Exit codes: 0 done, 1 error, 2 
 Other scripts import this file: put core/scripts/ on sys.path by its path relative to the script.
 """
 import json, platform, sys
+sys.dont_write_bytecode = True  # no __pycache__ inside the vault's framework copy
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -140,7 +141,7 @@ def main(argv):
             emit(info(root))
         result = json.loads(sys.stdin.read() or 'null')
         emit(record_health(root, result))
-    except (VaultError, ValueError) as e:
+    except (VaultError, ValueError, OSError) as e:
         print(f'error: {e}', file=sys.stderr)
         emit({'error': str(e)}, 1)
 

@@ -16,6 +16,7 @@ Named timezones need the system timezone database or the tzdata package; without
 falls back to the user's, with a warning. Output is JSON on stdout. Exit codes: 0 done, 1 error.
 """
 import json, re, sys
+sys.dont_write_bytecode = True  # no __pycache__ inside the vault's framework copy
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 

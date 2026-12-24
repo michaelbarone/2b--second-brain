@@ -4,6 +4,7 @@ Usage: python -E -P modules/meeting-library/scripts/self_test.py      (exit code
 The build runs it on every release; it writes only inside a temporary folder it removes afterwards.
 """
 import json, subprocess, sys, tempfile
+sys.dont_write_bytecode = True  # no __pycache__ inside the vault's framework copy
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -111,6 +112,17 @@ def match_tests(vault, tmp, v):
     check('the recurring event wins over an earlier attendee match', r[0].get('series') == 'standup' and r[0]['confidence'] == 'high', out)
     check('a series tied to another recurring event never matches', r[1].get('series') == 'pair', out)
     cfgp.write_text(keep, encoding='utf-8')
+    items = [{'title': "New Year's Day", 'start': D(2), 'kind': 'holiday'},
+             {'title': 'Retro', 'start': D(2) + 'T10:00', 'recurring-id': 'rec-retro'},
+             {'title': 'Dentist', 'start': D(1) + 'T15:00', 'event-id': 'den1'}]
+    code, out, _ = run('match', '--items', jfile(tmp, 'off.json', items), *v)
+    r = out['items']
+    check('a holiday is no meeting, and a meeting that day is marked', r[0].get('day-off-event') and not r[0]['series']
+          and r[1].get('day-off') and r[1]['series'] == 'retro' and out['unclear'] == 1, out)
+    code, out, _ = run('offered', '--event-id', 'den1', '--title', 'Dentist', '--answer', 'skip', '--date', D(1), *v)
+    code, out, _ = run('match', '--items', jfile(tmp, 'off.json', items), *v)
+    check('an offer answered is not asked again', out['items'][2]['ask'] is False and out['items'][2]['offered']['answer'] == 'skip'
+          and out['unclear'] == 0, out)
 
 
 def store_tests(vault, tmp, v):

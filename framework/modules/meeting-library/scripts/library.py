@@ -5,7 +5,12 @@ Usage (run in place, standard library only, Python 3.11+):
 
 match --items <file>              pass 1: series, type and confidence for each listed item (JSON list of title,
                                   start, end, event-id, recurring-id, attendees, item-id, source); unclear items get
-                                  a guess from the attendees; ignored, rejected and already stored items are marked
+                                  a guess from the attendees; ignored, rejected and already stored items are marked;
+                                  holiday and time-off events (kind) are no meetings, and meetings on those days
+                                  are marked day-off
+offered --answer skip|later|keep|track (--title T | --event-id E | --recurring-id R) [--date D]
+                                  remember the answer to an unmatched meeting's offer, so it isn't asked again
+                                  (later: asked again a week on); match marks it "ask": false
 window [--since YYYY-MM-DD] [--now YYYY-MM-DD]
                                   the sync window: from, to (today, or --now), and whether this is the first sync
 add --meta <file>                 store a meeting or add files to it (JSON: series, title, start, end, event-id,
@@ -29,6 +34,7 @@ _2b/config/meeting-library.json. See modules/meeting-library/module.md. Output i
 Exit codes: 0 done, 1 error or problems found, 2 usage.
 """
 import hashlib, json, re, shutil, sys
+sys.dont_write_bytecode = True  # no __pycache__ inside the vault's framework copy
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -98,7 +104,9 @@ def ident(s):
 
 
 def safe_name(s):
-    s = re.sub(r'[<>:"/\\|?*#^\[\]\x00-\x1f]', ' ', str(s))
+    """The kernel's filesystem-safe title: / becomes " per ", : becomes " -", other unsafe characters go."""
+    s = str(s).replace('/', ' per ').replace(':', ' -')
+    s = re.sub(r'[<>"\\|?*#^\[\]\x00-\x1f]', ' ', s)
     return re.sub(r'\s+', ' ', s).strip(' .')[:80] or 'Meeting'
 
 
@@ -273,6 +281,10 @@ def match_one(item, cfg, idx, people, ctxs):
     for k in ('item-id', 'event-id', 'source'):
         if item.get(k):
             out[k] = item[k]
+    if item.get('kind') in DAY_OFF_KINDS:
+        out['reason'] = 'a holiday or time off on the calendar, not a meeting'
+        out['day-off-event'] = True
+        return out
     rejected = {(r.get('event-id'), r.get('item-id')) for r in idx.get('rejected') or []}
     rej_events = {e for e, _ in rejected if e}
     rej_items = {i for _, i in rejected if i}
@@ -318,7 +330,43 @@ def match_one(item, cfg, idx, people, ctxs):
             return out
     out['reason'] = 'no series matched'
     out['guess'] = guess(title, attendees, people, ctxs)
+    seen = next((o for o in idx.get('offered') or [] if o.get('key') == offer_key(item)), None)
+    if seen:
+        out['offered'] = {'answer': seen['answer'], 'date': seen['date']}
+        later_due = seen['answer'] == 'later' and start and day(start) >= day(seen['date']) + timedelta(days=7)
+        out['ask'] = bool(later_due)
+    else:
+        out['ask'] = True
     return out
+
+
+DAY_OFF_KINDS = ('holiday', 'out-of-office')
+
+
+def offer_key(item):
+    """What an offer is remembered by: the recurring event, else the event, else the title."""
+    if item.get('recurring-id'):
+        return f'recurring:{item["recurring-id"]}'
+    if item.get('event-id'):
+        return f'event:{item["event-id"]}'
+    return f'title:{norm(item.get("title") or "")}'
+
+
+def cmd_offered(root, fw, args):
+    answer = option(args, '--answer')
+    if answer not in ('skip', 'later', 'keep', 'track'):
+        raise VaultError('--answer must be skip, later, keep or track (never ask again goes on the ignored list)')
+    item = {'title': option(args, '--title'), 'event-id': option(args, '--event-id'), 'recurring-id': option(args, '--recurring-id')}
+    if not any(item.values()):
+        raise VaultError('offered needs --title, --event-id or --recurring-id')
+    rec = {'key': offer_key(item), 'title': item['title'], 'answer': answer, 'date': option(args, '--date') or date.today().isoformat()}
+
+    def apply(data):
+        data = data if isinstance(data, dict) else {}
+        data['offered'] = [o for o in data.get('offered') or [] if o.get('key') != rec['key']] + [rec]
+        return data
+    store.update_json(index_path(root), apply, default={})
+    return {'offered': rec}
 
 
 def guess(title, attendees, people, ctxs):
@@ -363,8 +411,13 @@ def cmd_match(root, fw, items_file):
         raise VaultError('--items must hold a JSON list')
     idx, people, ctxs = index_data(root), People(root, fw, cfg), contexts(root, fw)
     res = [match_one(i, cfg, idx, people, ctxs) for i in items]
+    off = {day(i['start']) for i in items if i.get('kind') in DAY_OFF_KINDS and i.get('start')}
+    for r in res:
+        if r['start'] and not r.get('day-off-event') and day(r['start']) in off:
+            r['day-off'] = True  # a meeting on a day off: stored only if a recording or notes turn up
     return {'items': res,
-            'unclear': sum(1 for r in res if not r['series'] and not r.get('ignored') and not r.get('rejected')),
+            'unclear': sum(1 for r in res if not r['series'] and r.get('ask') and not r.get('ignored') and not r.get('rejected')
+                           and not r.get('day-off-event') and not r.get('day-off')),
             'low-confidence': sum(1 for r in res if r['confidence'] == 'low')}
 
 
@@ -799,7 +852,7 @@ def emit(obj, code=0):
 
 def main(argv):
     sys.stdout.reconfigure(encoding='utf-8')
-    cmds = ('match', 'window', 'add', 'summary', 'reject', 'used', 'status', 'finish', 'query', 'show', 'index', 'migrate', 'relabel')
+    cmds = ('match', 'window', 'add', 'summary', 'reject', 'used', 'status', 'finish', 'query', 'show', 'index', 'migrate', 'relabel', 'offered')
     if not argv or argv[0] not in cmds:
         print(__doc__, file=sys.stderr)
         sys.exit(2)
@@ -826,6 +879,8 @@ def main(argv):
             if not option(args, '--file'):
                 emit({'error': 'summary needs --file <file>'}, 2)
             emit(*cmd_summary(root, fw, pos[0], option(args, '--file')))
+        if cmd == 'offered':
+            emit(cmd_offered(root, fw, args))
         if cmd == 'reject':
             emit(cmd_reject(root, fw, pos[0], option(args, '--reason')))
         if cmd == 'used':
@@ -847,7 +902,7 @@ def main(argv):
             emit({'meetings': len(data['meetings']), 'last-sync': data.get('last-sync')})
         if cmd == 'migrate':
             emit(cmd_migrate(root))
-    except (VaultError, store.LockTimeout) as e:
+    except (VaultError, store.LockTimeout, OSError, ValueError) as e:
         emit({'error': str(e)}, 1)
 
 

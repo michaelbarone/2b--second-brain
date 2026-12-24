@@ -13,6 +13,7 @@ allowed prints the allowed paths and the held-back paths with the reason; it nev
 See core/ops/visibility.md. Output is JSON on stdout. Exit codes: 0 done, 1 error.
 """
 import json, re, sys
+sys.dont_write_bytecode = True  # no __pycache__ inside the vault's framework copy
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -149,7 +150,7 @@ def main(argv):
         if '--stdin' in rest:
             pos = [l.strip() for l in sys.stdin.read().splitlines() if l.strip()]
         emit(cmd_allowed(root, fw, audience, pos, '--keep-unlabelled' in rest))
-    except (VaultError, ValueError) as e:
+    except (VaultError, ValueError, OSError) as e:
         print(f'error: {e}', file=sys.stderr)
         emit({'error': str(e)}, 1)
 

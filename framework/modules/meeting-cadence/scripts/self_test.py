@@ -5,6 +5,7 @@ Usage: python -E -P modules/meeting-cadence/scripts/self_test.py      (exit code
 The build runs it on every release; it writes only inside a temporary folder it removes afterwards.
 """
 import json, re, subprocess, sys, tempfile
+sys.dont_write_bytecode = True  # no __pycache__ inside the vault's framework copy
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -505,6 +506,11 @@ def focus_tests(vault, tmp, v):
     check('focus: the new year carries the list without its changes', code == 0 and out['step'] == 'year' and out['outline'] == [
         '# 2027', '', '## Goal tracker', '', '## Focus responsibilities', '', 'Roles: [[QA engineer]]', '',
         '| Responsibility | From | How often | Since |', '|---|---|---|---|', '| F2 Run the weekly bug triage | Own | Twice a week | 2026-12-14 |', ''], (out, err))
+    code, out, err = run('occurrence', '--series', '1on1-sam', '--date', '2028-01-03', '--dump', str(rec), '--dry-run', *v)
+    check('a dry run at the year step previews the occurrence', code == 0 and out['step'] == 'year'
+          and (out.get('occurrence-preview') or [''])[0] == '# Week of 2028-01-03', (out, err))
+    code, out, err = run('run', 'record', '--series', 'demo', '--kind', 'wrap', '--occurrence', 'Week of 2026-12-14', *v)
+    check('run record takes an occurrence name', code == 0 and out['recorded']['occurrence'] == '2026-12-14', (out, err))
     code, out, err = run('focus', '--series', 'boss', '--dump', str(rec), *v)
     check('focus: never in a record the user doesn\'t lead', code == 1 and '--page' in out['error'], out)
     code, out, err = run('focus', '--page', 'Alex Rivera', '--file', jfile(tmp, 'fc3.json', {'changes': [

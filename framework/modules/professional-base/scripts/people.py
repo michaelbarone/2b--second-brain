@@ -18,6 +18,7 @@ Person pages are Contacts/*.md (not _Template.md). Settings: _2b/config/professi
 See modules/professional-base/module.md. Output is JSON on stdout. Exit codes: 0 done, 1 error or problems found.
 """
 import json, os, re, sys
+sys.dont_write_bytecode = True  # no __pycache__ inside the vault's framework copy
 from datetime import date
 from pathlib import Path
 

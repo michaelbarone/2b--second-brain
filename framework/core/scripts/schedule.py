@@ -23,6 +23,7 @@ Job IDs are job:<page name>, trigger IDs t-<...>. Settings: _2b/config/schedule.
 See core/ops/schedule.md. Output is JSON on stdout. Exit codes: 0 done, 1 error or refused or problems found.
 """
 import json, os, platform, re, shlex, subprocess, sys
+sys.dont_write_bytecode = True  # no __pycache__ inside the vault's framework copy
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -483,7 +484,12 @@ def cmd_add(root, fw, now, t):
     out = {'id': t['id'], 'due': iso(trigger_time(t)), 'expires': iso(trigger_expires(t))}
     rem = clock_reminder_needed(root, fw, now)
     if rem:
-        out['reminder'] = rem
+        shown = (store.read_json(state_path(root), default={}) or {}).get('reminder-shown')
+        if shown and now - parse_time(shown) < timedelta(days=1):
+            out['reminder-note'] = 'no clock is set yet; schedule.py reminder gives the command (shown in full once a day)'
+        else:
+            out['reminder'] = rem
+            record_state(root, lambda d: d.update({'reminder-shown': iso(now)}))
     return out
 
 
@@ -831,7 +837,7 @@ def main(argv):
             out = cmd_check(root, fw, now)
             emit(out, 0 if out['ok'] else 1)
         sys.exit(__doc__)
-    except (VaultError, ValueError, store.LockTimeout) as e:
+    except (VaultError, ValueError, store.LockTimeout, OSError) as e:
         print(f'error: {e}', file=sys.stderr)
         emit({'error': str(e)}, 1)
 

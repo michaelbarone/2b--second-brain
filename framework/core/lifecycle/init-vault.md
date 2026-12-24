@@ -105,9 +105,9 @@ First, so the first commit holds the whole setup: with `command-adapters: on`, w
    # Create the repo, with main as the branch name
    git init -b main
    # Keep per-device Obsidian files out of the history (bash / zsh)
-   printf '.obsidian/workspace.json\n.obsidian/workspace-mobile.json\n.trash/\n' >> .gitignore
+   printf '.obsidian/workspace.json\n.obsidian/workspace-mobile.json\n.trash/\n__pycache__/\n' >> .gitignore
    # (same line in PowerShell)
-   Add-Content .gitignore ".obsidian/workspace.json", ".obsidian/workspace-mobile.json", ".trash/"
+   Add-Content .gitignore ".obsidian/workspace.json", ".obsidian/workspace-mobile.json", ".trash/", "__pycache__/"
    # Save the first snapshot of the vault
    git add -A
    git commit -m "Initial vault scaffold"
@@ -122,11 +122,12 @@ First, so the first commit holds the whole setup: with `command-adapters: on`, w
    If the vault already has a `.gitignore`, the `.gitignore` line adds only the entries it's missing. Leave the GitHub lines out entirely if the user wants the repo local-only.
 
    After the blocks, add briefly: day to day, `git add -A`, `git commit -m "What changed"` and `git push` (if there's a remote) save and upload changes; `git log` shows the history; `git restore <file>` undoes an uncommitted change to a file. The Obsidian Git community plugin can commit and push on a schedule from inside Obsidian. With a remote, the agent also checks for changes made on other computers at the start of each session and offers to pull them (see `core/ops/remote-sync-check.md`). A repo's visibility can be changed later in its settings on GitHub, but anything that was public may already have been copied.
-5. The `.gitignore` entries — per-device Obsidian state that changes constantly and shouldn't be versioned:
+5. The `.gitignore` entries — per-device Obsidian state that changes constantly and shouldn't be versioned, and Python's cache folders (the framework's scripts don't write them, but an older copy or another tool may):
    ```
    .obsidian/workspace.json
    .obsidian/workspace-mobile.json
    .trash/
+   __pycache__/
    ```
    If a `.gitignore` already exists, add only the lines it's missing, on confirmation.
 6. Not blocking: declining is fine, and every operation works without git.

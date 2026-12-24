@@ -57,7 +57,7 @@ Script: `<python command> -E -P _2b/framework/core/scripts/schedule.py <command>
   - `manual` (the default): nothing runs on its own. Session start offers `Operation: run-due` when something is due.
 - **Telling the user what to call:** `schedule.py reminder` gives the exact `tick` command for this machine, a ready-to-paste example for its scheduler, and the interval. Show it in full:
   - at `schedule setup`
-  - when a job or trigger is added while no clock is set (`add-trigger` returns it)
+  - when a job or trigger is added while no clock is set (`add-trigger` returns it in full once a day, and a short `reminder-note` otherwise)
   - in `health` while no clock is set or the clock hasn't ticked within twice its interval, naming any jobs missed meanwhile.
 - **Machines:** `machines` lists machine names (as in `_2b/health.json`) in priority order; empty means any machine.
   - A machine not on the list never runs scheduled work.

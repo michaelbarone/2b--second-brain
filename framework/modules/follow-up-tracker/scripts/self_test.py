@@ -4,6 +4,7 @@ Usage: python -E -P modules/follow-up-tracker/scripts/self_test.py      (exit co
 The build runs it on every release; it writes only inside a temporary folder it removes afterwards.
 """
 import json, subprocess, sys, tempfile
+sys.dont_write_bytecode = True  # no __pycache__ inside the vault's framework copy
 from datetime import date, timedelta
 from pathlib import Path
 

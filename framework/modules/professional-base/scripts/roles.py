@@ -26,6 +26,7 @@ Settings: _2b/config/professional-base.json (roles). See modules/professional-ba
 Output is JSON on stdout. Exit codes: 0 done, 1 error or problems found, 2 usage.
 """
 import json, re, sys
+sys.dont_write_bytecode = True  # no __pycache__ inside the vault's framework copy
 from datetime import date
 from pathlib import Path
 
