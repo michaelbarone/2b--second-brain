@@ -1,7 +1,7 @@
 ---
 name: people-management
 title: People Management
-version: 1.4
+version: 1.5
 kind: standalone
 requires: [professional-base, meeting-cadence]
 folders: [Work/People/]
@@ -29,7 +29,7 @@ needs:
 
 # People Management
 
-**Module version: 1.4**
+**Module version: 1.5**
 
 **Requires Professional Base (people, relationships, working hours, guidance for outputs) and Meeting Cadence (1:1 series, records, briefings, Wrap Review; it brings Meeting Library).**
 

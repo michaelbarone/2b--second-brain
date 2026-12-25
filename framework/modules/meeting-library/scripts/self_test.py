@@ -130,6 +130,10 @@ def match_tests(vault, tmp, v):
     code, out, _ = run('match', '--items', jfile(tmp, 'off.json', items), '--now', D(-5), *v)
     check('later: asked again once a week has passed since the answer, whatever the event date', out['items'][2]['ask'] is True, out)
     run('offered', '--event-id', 'den1', '--answer', 'skip', '--date', D(1), *v)
+    code, out, _ = run('match', '--items', jfile(tmp, 'title.json', [{'title': 'Vendor demo', 'start': D(1), 'event-id': 'vd1'}]), *v)
+    run('offered', '--title', 'Vendor demo', '--answer', 'skip', '--date', D(1), *v)
+    code, out2, _ = run('match', '--items', jfile(tmp, 'title.json', [{'title': 'Vendor demo', 'start': D(1), 'event-id': 'vd1'}]), *v)
+    check('an answer given by title matches the calendar event', out['items'][0]['ask'] is True and out2['items'][0]['ask'] is False, (out, out2))
 
 
 def store_tests(vault, tmp, v):
@@ -297,4 +301,7 @@ def main():
 
 
 if __name__ == '__main__':
+    if '--help' in sys.argv[1:] or '-h' in sys.argv[1:]:
+        print(__doc__)
+        sys.exit(0)
     main()

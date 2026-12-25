@@ -37,7 +37,7 @@ FM = re.compile(r'\A---\n(.*?)\n---\n', re.S)
 
 def vault_config(root):
     """key: value lines of ## Vault config in 2b-instructions.md."""
-    text = (Path(root) / '2b-instructions.md').read_text(encoding='utf-8')
+    text = store.read_text((Path(root) / '2b-instructions.md'), None)
     m = re.search(r'^## Vault config\s*$(.*?)(?=^## |\Z)', text, re.M | re.S)
     out = {}
     for line in (m[1] if m else '').splitlines():
@@ -62,7 +62,7 @@ def settings(root):
 
 def commands_in(path):
     """The commands frontmatter list of one framework file (one JSON object per line)."""
-    m = FM.match(Path(path).read_text(encoding='utf-8'))
+    m = FM.match(store.read_text(Path(path), None))
     if not m:
         return []
     out, inside = [], False

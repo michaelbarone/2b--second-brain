@@ -85,7 +85,7 @@ def load_json_file(path):
     if not p.is_file():
         raise VaultError(f'{path} is a folder, not a file' if Path(path).is_dir() else f'no file {path}')
     try:
-        return json.loads(p.read_text(encoding='utf-8-sig'))
+        return json.loads(store.read_text(p, None))
     except ValueError as e:
         raise VaultError(f'{path} is not JSON: {e}')
 
@@ -693,7 +693,7 @@ def render(root, fw):
     items = [view_row(it, cfg, days, hol) for it in read_items(root).get('items') or [] if it['status'] in ('open', 'looks-done')]
     threads = {t['id']: t for t in read_threads(root).get('threads') or []}
     items.sort(key=lambda r: (LEVELS.index(r['priority']), str(r.get('thread') or '~'), TYPES.index(r['type']), r['first-aware']))
-    lines = ['---', 'type: tracker-view', 'visibility: private', '---', '', '# Tracker', '',
+    lines = store.page_head(path(root, 'Tracker.md'), 'tracker-view', today().isoformat()) + ['visibility: private', '---', '', '# Tracker', '',
              'Written by `tracker.py`; do not edit. Private: for the user only.', '']
     current = None
     for r in items:
@@ -712,7 +712,7 @@ def render(root, fw):
             bits.append('looks done')
         src = r['sources'][0].get('citation') or r['sources'][0].get('link')
         lines.append(f'- {r["id"]} {r["text"]} ({"; ".join(bits)}) — {src}')
-    tlines = ['---', 'type: tracker-threads', 'visibility: private', '---', '', '# Threads', '',
+    tlines = store.page_head(path(root, 'Threads.md'), 'tracker-threads', today().isoformat()) + ['visibility: private', '---', '', '# Threads', '',
               'Written by `tracker.py`; do not edit. Private: for the user only.', '']
     for state in THREAD_STATES:
         rows = [t for t in threads.values() if t['state'] == state]

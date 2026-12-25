@@ -23,7 +23,7 @@ The module scaffolds no pages; records and project pages are made per series. It
   Changes:
   - 2026-05-11 (Week of 2026-05-11): added F2 "Run the weekly bug triage" · why: taking it over from the lead
   ```
-- **Finished items** are ticked (or struck through, or start with ✅ or `[x]`); they're never carried. Open action items carry as checkboxes with "(carried from <date>)".
+- **Finished items** are ticked (or struck through, or start with ✅ or `[x]`); they're never carried. Open items keep their checkbox, with "(carried from <date>)": the occurrence's date, a weekly one's Monday, matching its "Week of" heading. A line that only says there's nothing ("None", "N/A", "No blockers") isn't carried.
 - **Topic headings** carry people's names: "<First name>'s topics" for the other person, "<Your first name>'s topics" for the user ("Their topics" and "My topics" in older records are still read).
 - **Goals** (1:1 records) are blocks, the ID stable for the goal's life:
 
@@ -35,6 +35,7 @@ The module scaffolds no pages; records and project pages are made per series. It
   - ✅ <a met criterion> (done week of YYYY-MM-DD)
   - ↺ <old wording> (changed YYYY-MM-DD: <why>)
   - [ ] <the new wording>
+
   Progress this week:
   - <bullet>
   ```

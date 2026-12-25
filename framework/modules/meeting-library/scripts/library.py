@@ -134,7 +134,7 @@ def load_items(path):
     if not p.is_file():
         raise VaultError(f'{path} is a folder, not a file' if Path(path).is_dir() else f'no file {path}')
     try:
-        return json.loads(p.read_text(encoding='utf-8-sig'))
+        return json.loads(store.read_text(p, None))
     except ValueError as e:
         raise VaultError(f'{path} is not JSON: {e}')
 
@@ -237,7 +237,7 @@ def rebuild(root, cfg):
     data = store.update_json(index_path(root), apply, default={})
     names = series_map(cfg)
     page = lib(root) / 'Meeting Index.md'
-    m = re.search(r'^created: (\S+)$', page.read_text(encoding='utf-8'), re.M) if page.is_file() else None
+    m = re.search(r'^created: (\S+)$', store.read_text(page, None), re.M) if page.is_file() else None
     today = date.today().isoformat()
     lines = ['---', 'type: system', f'created: {m[1] if m else today}', f'updated: {today}', 'tags: [type/system]',
              'aliases: []', 'visibility: private', 'generated-by: library.py', '---', '',
@@ -250,7 +250,7 @@ def rebuild(root, cfg):
     store.write_text(page, '\n'.join(lines) + '\n')
     old = lib(root) / 'INDEX.md'  # its name before 3.2, which clashed with Wiki/Index.md
     if old.is_file():
-        t = old.read_text(encoding='utf-8')
+        t = store.read_text(old, None)
         if 'generated-by: library.py' in t or t.lstrip().startswith('# Meeting Library'):
             old.unlink()  # only the script's own page, never a page the user wrote
     return data
@@ -333,7 +333,8 @@ def match_one(item, cfg, idx, people, ctxs, today=None):
             return out
     out['reason'] = 'no series matched'
     out['guess'] = guess(title, attendees, people, ctxs)
-    seen = next((o for o in idx.get('offered') or [] if o.get('key') == offer_key(item)), None)
+    keys = offer_keys(item)
+    seen = next((o for o in reversed(idx.get('offered') or []) if o.get('key') in keys), None)
     if seen:
         out['offered'] = {'answer': seen['answer'], 'date': seen['date']}
         later_due = seen['answer'] == 'later' and (today or date.today()) >= day(seen['date']) + timedelta(days=7)
@@ -353,6 +354,19 @@ def offer_key(item):
     if item.get('event-id'):
         return f'event:{item["event-id"]}'
     return f'title:{norm(item.get("title") or "")}'
+
+
+def offer_keys(item):
+    """Every key an earlier answer about this item could be stored under: its recurring event, its event and
+    its title (an answer given with --title only still matches the calendar event)."""
+    keys = []
+    if item.get('recurring-id'):
+        keys.append(f'recurring:{item["recurring-id"]}')
+    if item.get('event-id'):
+        keys.append(f'event:{item["event-id"]}')
+    if item.get('title'):
+        keys.append(f'title:{norm(item["title"])}')
+    return keys
 
 
 def cmd_offered(root, fw, args):

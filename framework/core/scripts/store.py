@@ -1,6 +1,6 @@
-"""JSON stores with atomic writes and a lock file, for 2b framework scripts.
+"""JSON stores, page reads and atomic writes with a lock file, for 2b framework scripts.
 
-Imported by other scripts, never run on its own. A write goes to a temporary file in the same folder and
+Imported by other scripts, never run on its own (run directly, it prints this text). A write goes to a temporary file in the same folder and
 replaces the target in one step, so a crash never leaves half a file. update_json holds a lock file
 (<name>.lock beside the target) while it reads, changes and writes, so a scheduled run and an on-demand
 run can't overwrite each other's changes. A lock older than STALE_SECONDS is taken to be left over from
@@ -78,6 +78,15 @@ def drop_placeholders(p):
             pass  # a placeholder that can't go now goes with a later write
 
 
+def page_head(path, kind, today, tags=None):
+    """The kernel's frontmatter for a generated page, in order (type, created, updated, tags, aliases), keeping
+    the page's own created date; the caller adds its own fields and the closing ---."""
+    import re
+    m = re.search(r'^created: (\S+)$', read_text(path, None), re.M) if Path(path).is_file() else None
+    tags = tags or [f'type/{kind}', 'status/active']
+    return ['---', f'type: {kind}', f'created: {m[1] if m else today}', f'updated: {today}', f'tags: [{", ".join(tags)}]', 'aliases: []']
+
+
 def write_text(path, text):
     """Write text exactly as given (no newline translation) by atomic replace, creating folders."""
     p = Path(path)
@@ -93,11 +102,13 @@ def write_text(path, text):
     drop_placeholders(p)
 
 
-def read_text(path):
-    """A file's text with its line endings as they are, retried while another program briefly holds it."""
+def read_text(path, newline=''):
+    """A file's text, retried while another program briefly holds it; a UTF-8 byte-order mark (which some
+    editors and Windows PowerShell 5.1 write) is dropped. newline='' keeps line endings as they are; None
+    reads them as \\n."""
     for i in range(REPLACE_TRIES):
         try:
-            with open(path, encoding='utf-8', newline='') as f:
+            with open(path, encoding='utf-8-sig', newline=newline) as f:
                 return f.read()
         except PermissionError:
             if i == REPLACE_TRIES - 1 or Path(path).is_dir():
@@ -109,7 +120,7 @@ def read_json(path, default=None):
     p = Path(path)
     if not p.is_file():
         return default
-    return json.loads(read_text(p))
+    return json.loads(read_text(p, None))
 
 
 def write_json(path, data):
@@ -133,3 +144,9 @@ def update_json(path, fn, default=None):
         data = fn(read_json(path, default))
         write_json(path, data)
         return data
+
+
+if __name__ == '__main__':
+    import sys
+    print(__doc__)
+    sys.exit(2)

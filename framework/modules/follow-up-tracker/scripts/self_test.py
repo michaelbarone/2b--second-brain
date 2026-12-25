@@ -170,6 +170,9 @@ def main_tests(vault, tmp, v):
     check('only todos promote', code == 1, out)
 
     text = (vault / 'Work' / 'Tracker' / 'Tracker.md').read_text(encoding='utf-8')
+    threads_md = (vault / 'Work' / 'Tracker' / 'Threads.md').read_text(encoding='utf-8')
+    check('tracker pages have the kernel\'s frontmatter', text.startswith('---\ntype: tracker-view\ncreated: ') and 'aliases: []\nvisibility: private\n---' in text
+          and threads_md.startswith('---\ntype: tracker-threads\ncreated: '), text[:300])
     check('view', '## Top' in text and 'F0003 Budget freeze next quarter' in text and 'F0004' not in text, text)
     th = (vault / 'Work' / 'Tracker' / 'Threads.md').read_text(encoding='utf-8')
     check('threads view', 'leads-1 Reorg' in th, th)
@@ -193,4 +196,7 @@ def main():
 
 
 if __name__ == '__main__':
+    if '--help' in sys.argv[1:] or '-h' in sys.argv[1:]:
+        print(__doc__)
+        sys.exit(0)
     main()

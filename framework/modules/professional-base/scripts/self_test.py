@@ -237,6 +237,10 @@ def shared_doc_tests(tmp, vault):
     code, out, _ = run('shared_doc.py', 'next', str(nb), '--section', 'Week > Notes', '--content', str(body), '--allowed', 'Notes', *lv)
     check('next keeps a blank line before a paragraph after a list (local)', code == 0
           and '- one\n- two\n\nAgreed to revisit.\n' in nb.read_text(encoding='utf-8'), (out, nb.read_text(encoding='utf-8')))
+    body.write_bytes(b'\xef\xbb\xbf- marked\r\n')
+    code, out, _ = run('shared_doc.py', 'next', str(nb), '--section', 'Week > Notes', '--content', str(body), '--allowed', 'Notes', *lv)
+    check('a content file with a byte-order mark writes no mark into the page', code == 0 and '\ufeff' not in nb.read_text(encoding='utf-8')
+          and '- marked\n' in nb.read_text(encoding='utf-8'), (out, nb.read_text(encoding='utf-8')))
     gb = vault / 'Work' / 'gb.md'
     gb.write_text('# Intro\n', encoding='utf-8')
     outl = t / 'gb-occ.md'
@@ -520,4 +524,7 @@ def main():
 
 
 if __name__ == '__main__':
+    if '--help' in sys.argv[1:] or '-h' in sys.argv[1:]:
+        print(__doc__)
+        sys.exit(0)
     sys.exit(main())

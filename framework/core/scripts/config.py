@@ -262,7 +262,7 @@ def load_schema(fw, name):
     p = schema_path(fw, name)
     if not p:
         raise VaultError(f'no settings schema for "{name}" (modules/{name}/config.schema.json or core/config/{name}.schema.json)')
-    return json.loads(p.read_text(encoding='utf-8'))
+    return json.loads(store.read_text(p, None))
 
 
 def config_file(root, name):
@@ -323,13 +323,15 @@ def change(root, fw, name, path, fn, dry):
         over = overrides_of(data)
         dflt = defaults(schema)
         before_eff = merge(dflt, over)
-        new_over = fn(over, parts, before_eff)
+        new_over = fn(copy.deepcopy(over), parts, before_eff)
         after_eff = merge(dflt, new_over)
         errs = validate(after_eff, schema)
         if errs:
             raise VaultError('the change isn\'t valid: ' + '; '.join(errs))
         result.update(name=name, path=path, file=str(f), before=get_at(before_eff, parts),
-                      after=get_at(after_eff, parts), written=not dry)
+                      after=get_at(after_eff, parts), written=not dry and new_over != over)
+        if new_over == over:
+            result['note'] = 'nothing to write: the vault already has this value, or it is the default'
         out = {VERSION_KEY: (data or {}).get(VERSION_KEY, schema.get(VERSION_KEY, 1))}
         out.update(new_over)
         return out
@@ -382,7 +384,7 @@ def cmd_validate(root, fw, which):
         if not sp:
             files.append(dict(row, status='unclaimed', errors=['no enabled module or core feature has a schema for it']))
             continue
-        schema = json.loads(sp.read_text(encoding='utf-8'))
+        schema = json.loads(store.read_text(sp, None))
         errs = [] if isinstance(data, dict) else ['the file must hold a JSON object']
         if not errs:
             errs = validate(merge(defaults(schema), overrides_of(data)), schema)
@@ -456,7 +458,7 @@ def main(argv):
         if cmd == 'check-schema':
             if len(pos) != 1:
                 sys.exit(__doc__)
-            errs = check_schema(json.loads(Path(pos[0]).read_text(encoding='utf-8')))
+            errs = check_schema(json.loads(store.read_text(Path(pos[0]), None)))
             emit({'schema': pos[0], 'errors': errs}, 1 if errs else 0)
         root = root_from_args(rest)
         fw = framework_dir(root, option(rest, '--framework'))

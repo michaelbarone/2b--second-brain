@@ -157,7 +157,7 @@ def people(root):
     for p in sorted((Path(root) / 'Contacts').glob('*.md')):
         if p.name.startswith('_'):
             continue
-        fm = frontmatter(p.read_text(encoding='utf-8')) or {}
+        fm = frontmatter(store.read_text(p, None)) or {}
         out[p.stem] = {'path': p, 'fm': fm}
     return out
 

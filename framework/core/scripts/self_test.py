@@ -71,7 +71,12 @@ def main():
         check('set writes overrides only', code == 0 and data == {'config-version': 2, 'gap-days': 14}, data)
 
         code, out, _ = run('config.py', 'set', 'demo', 'mode', 'quiet', *v)
-        check('set to the default writes nothing', code == 0 and 'mode' not in json.loads(cfg.read_text(encoding='utf-8')), out)
+        check('set to the default writes nothing, and says so', code == 0 and 'mode' not in json.loads(cfg.read_text(encoding='utf-8'))
+              and out['written'] is False and 'nothing to write' in out.get('note', ''), out)
+        code, out, _ = run('store.py')
+        check('store.py run on its own prints its text', code == 2 and 'never run on its own' in str(out), out)
+        code, out, _ = run('self_test.py', '--help')
+        check('a self-test prints its usage for --help instead of running', code == 0 and 'Self-test for core/scripts' in str(out), out)
         code, out, _ = run('config.py', 'set', 'demo', 'gap-days', '14', '--dryrun', *v)
         check('an unknown option is refused before anything runs', code == 2 and 'unknown option --dryrun' in out['error'], out)
         code, out, _ = run('schedule.py', '--help')
@@ -402,6 +407,8 @@ def store_tests(vault, tmp):
     finally:
         builtins.open = real_open
     check('a read retries while the file is busy', text == 'hello\n' and len(opens) == 3, opens)
+    target.write_bytes(b'\xef\xbb\xbfwith a mark\r\n')
+    check('a read drops a byte-order mark', store.read_text(target) == 'with a mark\r\n' and store.read_text(target, None) == 'with a mark\n')
     check('a save retries while the file is busy', target.read_text(encoding='utf-8') == 'hello\n' and len(calls) == 3, calls)
     check('a write removes the placeholders above it, up to the vault root',
           not (vault / 'Work' / '.gitkeep').exists() and not (vault / 'Work' / 'Notes' / '.gitkeep').exists()
@@ -478,4 +485,7 @@ def adapter_tests(vault, fw, v):
 
 
 if __name__ == '__main__':
+    if '--help' in sys.argv[1:] or '-h' in sys.argv[1:]:
+        print(__doc__)
+        sys.exit(0)
     main()

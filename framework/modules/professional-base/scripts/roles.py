@@ -524,7 +524,7 @@ def people_json(path):
     if Path(path).is_dir():
         raise VaultError(f'{path} is a folder, not a file')
     try:
-        data = json.loads(Path(path).read_text(encoding='utf-8'))
+        data = json.loads(store.read_text(Path(path), None))
     except (OSError, ValueError) as e:
         raise VaultError(f'cannot read {path}: {e}')
     if not isinstance(data, dict):

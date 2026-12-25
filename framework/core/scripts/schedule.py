@@ -158,7 +158,7 @@ def frontmatter(text):
 
 def set_fields(path, fields):
     """Set top-level frontmatter keys in a page (replace the line, or add it before the closing ---)."""
-    text = Path(path).read_text(encoding='utf-8')
+    text = store.read_text(Path(path), None)
     m = FM.match(text)
     if not m:
         raise VaultError(f'{path} has no frontmatter')
@@ -193,7 +193,7 @@ def jobs(root):
     for p in sorted(d.glob('*.md')) if d.is_dir() else []:
         if p.name in NOT_JOBS:
             continue
-        fm = frontmatter(p.read_text(encoding='utf-8'))
+        fm = frontmatter(store.read_text(p, None))
         if not fm.get('operation'):
             continue
         job = {'id': f'job:{p.stem}', 'page': f'Routines/{p.name}', 'operation': str(fm['operation']),
@@ -283,6 +283,9 @@ def job_state(job, now):
 
 # ---------- triggers ----------
 
+RENDER_DAY = None  # the date --now gives, for Triggers.md's created and updated; None: the real date
+
+
 def triggers_path(root):
     return Path(root) / 'Routines' / 'Triggers.json'
 
@@ -368,8 +371,8 @@ def render(root):
     waiting = sorted((t for t in trs if t.get('status') == 'pending'), key=lambda t: trigger_time(t))
     finished = sorted((t for t in trs if t.get('status') != 'pending'), key=lambda t: t.get('finished') or '', reverse=True)
     page = Path(root) / 'Routines' / 'Triggers.md'
-    old = frontmatter(page.read_text(encoding='utf-8')) if page.is_file() else {}
-    today = date.today().isoformat()
+    old = frontmatter(store.read_text(page, None)) if page.is_file() else {}
+    today = RENDER_DAY or date.today().isoformat()
     out = ['---', 'type: routine', f'created: {old.get("created") or today}', f'updated: {today}', 'tags: [type/routine, status/active]',
            'aliases: []', 'generated-by: schedule.py', '---', '',
            '# Triggers', '',
@@ -398,7 +401,7 @@ def watchlists(root, now):
     if not p.is_file():
         return [], []
     due, problems, header = [], [], None
-    for line in p.read_text(encoding='utf-8').splitlines():
+    for line in store.read_text(p, None).splitlines():
         if not line.startswith('|'):
             header = None if not line.strip() else header
             continue
@@ -468,7 +471,7 @@ def pending_items(root):
     if not p.is_file():
         return 0
     n = 0
-    for line in p.read_text(encoding='utf-8').splitlines():
+    for line in store.read_text(p, None).splitlines():
         if line.startswith('## Handled'):
             break
         n += line.startswith('### ')
@@ -607,7 +610,7 @@ def lock_take(root, owner, stale, now):
 
 def lock_info(p):
     try:
-        cur = json.loads(p.read_text(encoding='utf-8'))
+        cur = json.loads(store.read_text(p, None))
         cur['since-time'] = parse_time(cur['since'])
     except (OSError, ValueError, KeyError, VaultError):
         cur = {}
@@ -828,6 +831,8 @@ def main(argv):
         set_zone(root, fw)
         set_holidays(root, fw)
         now = now_from(rest)
+        global RENDER_DAY
+        RENDER_DAY = now.date().isoformat() if option(rest, '--now') else None
         pos = positional([a for a in rest if a not in FLAG_ARGS])
         force = '--force' in rest
         if cmd == 'due':

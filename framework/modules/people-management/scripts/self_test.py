@@ -106,6 +106,8 @@ def tests(vault, tmp, v):
     tlw = json.loads((vault / 'Work' / 'People' / 'Sam Lee' / 'timeline.json').read_text(encoding='utf-8')) if code == 0 else {}
     check('a 1:1 with a recorded wrap is held on the timeline, as in the prep',
           ('2026-12-21', 'held') in [(e['period'], e['status']) for e in tlw.get('entries') or []], (tlw, err))
+    e28 = next((e for e in tlw.get('entries') or [] if e['period'] == '2026-12-28'), {})
+    check('days since held counts a 1:1 held through a wrap', e28.get('days-since-held') == 6, e28)
     runs_p.write_text(keep_runs, encoding='utf-8')
     run('timeline', 'build', '--person', 'Sam Lee', '--calendar', jfile(tmp, 'cal.json', cal), *TODAY, *v)
     code, out, _ = run('timeline', 'build', '--person', 'Bo Chan', *v)
@@ -116,7 +118,8 @@ def tests(vault, tmp, v):
           '| F1 Write a test plan for each release | QA engineer C2 | Per event | 2026-11-23 |\n\n' + record(['Plan drafted'], ['[ ] Plan approved', '[x] Pilot moved'],
                                                         ['[ ] Sam: write the runbook', '[ ] Alex: book the room'], '2026-11-30')
           + record(['Kickoff'], ['[ ] Plan approved'], ['[ ] Sam: write the runbook (carried from 2026-11-23)'], '2026-11-23'))
-    code, out, err = run('timeline', 'snapshot', '--person', 'Sam Lee', '--dump', str(rec), '--date', '2026-11-23', *v)
+    code, out, err = run('timeline', 'snapshot', '--person', 'Sam Lee', '--dump', str(rec), '--date', '2026-11-25', *v)
+    check('a snapshot takes the meeting\'s own date in a weekly occurrence', code == 0 and out['snapshot']['date'] == '2026-11-23', (out, err))
     rec_text = rec.read_text(encoding='utf-8')
     rec.write_text(rec_text + record([], ['[ ] Plan approved'], [], '2026-12-28'), encoding='utf-8')
     code, out, err = run('timeline', 'snapshot', '--person', 'Sam Lee', '--dump', str(rec), *TODAY, *v)
@@ -206,7 +209,7 @@ def tests(vault, tmp, v):
     tmd = (vault / 'Work' / 'People' / 'Sam Lee' / 'Sam Lee Timeline.md').read_text(encoding='utf-8')
     team = (vault / 'Work' / 'People' / 'Team Overview.md').read_text(encoding='utf-8')
     check('pages have unique names and the kernel\'s frontmatter; old generic pages are removed', not old_tl.exists() and not old_team.exists()
-          and re.match(r'---\ntype: people-timeline\ncreated: \S+\nupdated: \S+\ntags: \[type/people-timeline\]\naliases: \[\]\nperson: ', tmd)
+          and re.match(r'---\ntype: people-timeline\ncreated: \S+\nupdated: \S+\ntags: \[type/people-timeline, status/active\]\naliases: \[\]\nperson: ', tmd)
           and team.startswith('---\ntype: people-team\ncreated: '), tmd)
     check('views', code == 0 and 'visibility: private' in tmd and '| 2026-12-09 | not held |' in tmd
           and '[[Sam Lee]]' in team and team.index('## Flags') < team.index('## People'), tmd)
@@ -219,6 +222,8 @@ def tests(vault, tmp, v):
     write(vault / 'Contacts' / 'Bo Chan.md', '---\nids: [email:bo@example.com]\ntimeline: true\n---\n# Bo\n')
     code, out, _ = run('check', *v)
     check('check finds a timeline person with no 1:1 series', code == 1 and any('Bo Chan' in p for p in out['problems']), out)
+    run('view', '--person', 'Bo Chan', *v)
+    check('no empty timeline page for someone with no entries', not (vault / 'Work' / 'People' / 'Bo Chan' / 'Bo Chan Timeline.md').exists())
     code, out, _ = run('nope', *v)
     check('usage exit 2', code == 2, code)
 
@@ -238,4 +243,7 @@ def main():
 
 
 if __name__ == '__main__':
+    if '--help' in sys.argv[1:] or '-h' in sys.argv[1:]:
+        print(__doc__)
+        sys.exit(0)
     main()

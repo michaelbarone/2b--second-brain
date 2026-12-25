@@ -21,7 +21,10 @@ carry --series K --date D --dump <doc> [--checked <export>] [--decisions <file> 
 goals --series K --dump <doc> [--year Y] [--checked <export>] [--out <file>]
                          the goal tracker table rebuilt from the year's occurrences, each goal's criteria and flags
 goal-apply --series K --date D --dump <doc> --file <updates> [--checked <export>] [--out <file>]
-                         occurrence D's Goals section with approved goal-update proposals applied
+                         occurrence D's Goals section with approved goal-update proposals applied. <updates>: one
+                         update or a list: {"goal": "G2" | "new", "text": T, "status": S, "target": D,
+                         "progress": [T], "criteria": [T] (a new goal's), "criteria-done": [T],
+                         "criteria-change": [{"from": T, "to": T, "why": T}]} (a Wrap Review entry's change works too)
 focus (--series K --dump <doc> [--year Y] | --page P) [--file <changes> --date D] [--out <file>]
                          a report's focus responsibilities on the record's year section (a 1:1 the user leads), or
                          on a contact page (the user's own, or a 1:1 the other person leads); with --file, approved
@@ -53,6 +56,7 @@ check                     settings, library series, people, metrics, section map
 
 <doc> is what shared_doc.py reads: a Google Docs or Confluence dump, or a local .md page in the vault.
 <export> shows tick state the read doesn't (Google Docs: the markdown export, "- [x] text" under each occurrence).
+Any command takes --now D: the date pages it writes are created and updated on (tests, catching up).
 Settings: _2b/config/meeting-cadence.json. See modules/meeting-cadence/module.md. Output is JSON on stdout.
 Exit codes: 0 done, 1 error or problems found, 2 usage.
 """
@@ -88,6 +92,8 @@ DONE_WEEK = re.compile(r'\s*\(done week of [^()]*\)\s*$')
 CHANGED = '\u21ba'
 MET = '\u2705'
 PLACEHOLDER = '(set a new goal together)'
+# a line that only says there's nothing ("None", "N/A", "No blockers"), never carried as an open item
+NOTHING = re.compile(r'^(?:none|n/?a|nothing|no blockers?|-+)\.?(?:\s*\((?:from|carried from) [^)]*\))*$', re.I)
 NAMED_TOPICS = re.compile(r"^(.+?)['\u2019]s topics$", re.I)
 STALE_OCCURRENCES = 3
 BLOCKED = re.compile(r'block|on hold|waiting', re.I)
@@ -177,6 +183,13 @@ def day(s):
         raise VaultError(f'not a date: {s}')
 
 
+TODAY = None  # the date --now gives, for pages' created and updated dates; None: the real date
+
+
+def now_date():
+    return TODAY or date.today()
+
+
 ZONE = None  # the user's timezone (core scheduling's timezone setting), set in main; None: this computer's
 
 
@@ -234,7 +247,7 @@ def load_json_file(path):
     if not p.is_file():
         raise VaultError(f'{path} is a folder, not a file' if Path(path).is_dir() else f'no file {path}')
     try:
-        return json.loads(p.read_text(encoding='utf-8-sig'))
+        return json.loads(store.read_text(p, None))
     except ValueError as e:
         raise VaultError(f'{path} is not JSON: {e}')
 
@@ -408,7 +421,7 @@ def checked_of(path):
     p = Path(path)
     if not p.is_file():
         raise VaultError(f'{path} is a folder, not a file' if Path(path).is_dir() else f'no file {path}')
-    for line in p.read_text(encoding='utf-8-sig').splitlines():
+    for line in store.read_text(p, None).splitlines():
         h = re.match(r'^\s*#{1,6}\s+(.*)$', line)
         if h:
             od = occ_date(unmd(h[1]))
@@ -538,7 +551,7 @@ def goal_block(g, set_default, done_week):
             lines.append(f'- {c["line"]}')
         else:
             lines.append(f'- {MET} {c["text"]} (done week of {done_week})')
-    lines.append('Progress this week:')
+    lines += ['', 'Progress this week:']  # the blank line keeps it out of the criteria list when rendered
     return lines
 
 
@@ -653,7 +666,7 @@ def carried_items(doc, prev, tpl, history=None, checked=None, new_date=None):
                 # a project's goal or milestone stands until it's met: carried in the form it was written, unmarked
                 out.setdefault(dst, []).append(('- ' if bullet else '') + text)
                 continue
-            if is_done(text, pd, checked):
+            if is_done(text, pd, checked) or NOTHING.match(CHECKBOX.sub('', unmd(text)).strip()):
                 continue
             line = carry_line(CHECKBOX.sub('', text), d)
             # an open item keeps its checkbox (or gets one where the section uses them)
@@ -847,7 +860,7 @@ def ensure_local_record(root, key, lib, rec, dump, dry=False):
         return p.relative_to(root).as_posix()
     p.parent.mkdir(parents=True, exist_ok=True)
     their = f'their-doc: "{rec["their-doc"]}"\n' if rec.get('their-doc') else ''
-    today = date.today().isoformat()
+    today = now_date().isoformat()
     text = (f'---\ntype: meeting-record\ncreated: {today}\nupdated: {today}\ntags: [type/meeting-record, status/active]\n'
             f'aliases: []\nseries: {key}\nvisibility: {lib.get("visibility") or "private"}\n{their}---\n\n'
             + (f'Their document (a link only, never read or written here): [{lib.get("name") or key}]({rec["their-doc"]})\n\n'
@@ -872,7 +885,7 @@ def ensure_project_page(root, key, lib, entry, dry=False):
     if p.exists() or dry:
         return None if p.exists() else rel
     p.parent.mkdir(parents=True, exist_ok=True)
-    today = date.today().isoformat()
+    today = now_date().isoformat()
     text = (f'---\ntype: project-context\ncreated: {today}\nupdated: {today}\ntags: [type/project-context, status/active]\n'
             f'aliases: []\nproject: {project}\nvisibility: {lib.get("visibility") or "private"}\n'
             + ''.join(f'{k}:' + (f' {entry[k]}' if entry.get(k) else '') + '\n' for k in ('start', 'end', 'link'))
@@ -966,11 +979,17 @@ def cmd_occurrence(root, fw, key, d, dump, out, checked_file=None, dry=False):
 # ---------- carry (topic check) ----------
 
 def find_occ(doc, d, tpl):
+    """The occurrence for date d: the one dated d, else the weekly one ("Week of <Monday>") holding d, so the
+    meeting's own date works as it does for occurrence and run record."""
+    monday = d - timedelta(days=d.weekday())
+    exact = weekly = None
     for s in doc['sections']:
         od = occ_date(s['title'])
-        if od == d:
-            return s
-    return None
+        if od == d and exact is None:
+            exact = s
+        elif od == monday and s['title'].strip().lower().startswith('week of') and weekly is None:
+            weekly = s
+    return exact or weekly
 
 
 def cmd_carry(root, fw, args):
@@ -985,6 +1004,7 @@ def cmd_carry(root, fw, args):
     occ = find_occ(doc, d, tpl)
     if not occ:
         raise VaultError(f'no occurrence for {d} in the document')
+    d = occ_date(occ['title'])  # the occurrence's own date (a weekly one is its Monday)
     topics, n = [], 0
     for sec in tpl['topics']:
         for text, _ in items_of(sub(doc, occ, sec)):
@@ -1130,6 +1150,7 @@ def cmd_goal_apply(root, fw, args):
     occ = find_occ(doc, d, tpl)
     if not occ:
         raise VaultError(f'no occurrence for {d} in the document')
+    d = occ_date(occ['title'])  # the occurrence's own date (a weekly one is its Monday)
     sec = sub(doc, occ, 'Goals')
     if not sec:
         raise VaultError(f'occurrence {occ["path"]} has no Goals section')
@@ -1367,7 +1388,7 @@ def apply_focus(root, fw, items, changes, spec, d, occ_name):
 def cmd_focus(root, fw, args):
     """A report's focus responsibilities on the year section of the 1:1 record the user leads, or on a contact page
     (the user's own, or for a 1:1 the other person leads); with --file, approved focus-update changes applied."""
-    d = day(option(args, '--date')) if option(args, '--date') else date.today()
+    d = day(option(args, '--date')) if option(args, '--date') else now_date()
     occ_name = None
     if option(args, '--page'):
         base, _ = roles_mod(fw)
@@ -1447,6 +1468,7 @@ def cmd_uncarry(root, fw, args):
     occ = find_occ(doc, d, tpl)
     if not occ:
         raise VaultError(f'no occurrence for {d} in the document')
+    d = occ_date(occ['title'])  # the occurrence's own date (a weekly one is its Monday)
     occ_by_date = {occ_date(s['title']): s for s in all_occurrences(doc, tpl)}
     sections = []
     for src, (dst, mode) in tpl['carry'].items():
@@ -1576,7 +1598,7 @@ def cmd_section_map(root, fw, action, key, dump, mapfile):
         if missing:
             raise VaultError(f'the map leaves out sections of the document: {missing[:3]}')
         data = {'paths': owners, 'fingerprint': hashlib.sha256('\n'.join(paths).encode()).hexdigest()[:16],
-                'saved': date.today().isoformat()}
+                'saved': now_date().isoformat()}
         store.write_json(map_path(root, key), data)
         return {'series': key, 'saved': True, 'user-sections': sorted(p for p, v in owners.items() if v == 'user')}
     data = store.read_json(map_path(root, key), default=None)
@@ -1677,13 +1699,13 @@ def cmd_briefing(root, fw, action, key, d, file, changed=None):
     p = briefing_path(root, key, d)
     if action == 'show':
         return {'series': key, 'path': p.relative_to(root).as_posix(), 'exists': p.is_file(),
-                'text': p.read_text(encoding='utf-8') if p.is_file() else None}
-    body = Path(file or '').read_text(encoding='utf-8') if file and Path(file).is_file() else None
+                'text': store.read_text(p, None) if p.is_file() else None}
+    body = store.read_text(Path(file or ''), None) if file and Path(file).is_file() else None
     if body is None:
         raise VaultError(f'{file} is a folder, not a file' if file and Path(file).is_dir()
                          else f'no file {file}' if file else 'briefing save needs --file <file>')
     if changed:
-        notes = [x for x in Path(changed).read_text(encoding='utf-8').splitlines() if x.strip()] if Path(changed).is_file() else None
+        notes = [x for x in store.read_text(Path(changed), None).splitlines() if x.strip()] if Path(changed).is_file() else None
         if notes is None:
             raise VaultError(f'{changed} is a folder, not a file' if Path(changed).is_dir() else f'no file {changed}')
         if notes:
@@ -1691,13 +1713,13 @@ def cmd_briefing(root, fw, action, key, d, file, changed=None):
                 + '\n\n' + body
     refreshed = 0
     if p.is_file():
-        m = re.search(r'^refreshed: (\d+)$', p.read_text(encoding='utf-8'), re.M)
+        m = re.search(r'^refreshed: (\d+)$', store.read_text(p, None), re.M)
         refreshed = int(m[1]) + 1 if m else 1
-    created = date.today().isoformat()
+    created = now_date().isoformat()
     if p.is_file():
-        m = re.search(r'^created: (\S+)$', p.read_text(encoding='utf-8'), re.M)
+        m = re.search(r'^created: (\S+)$', store.read_text(p, None), re.M)
         created = m[1] if m else created
-    head = ['---', 'type: briefing', f'created: {created}', f'updated: {date.today().isoformat()}', 'tags: [type/briefing, status/active]',
+    head = ['---', 'type: briefing', f'created: {created}', f'updated: {now_date().isoformat()}', 'tags: [type/briefing, status/active]',
             'aliases: []', f'series: {key}', f'date: {day(d).isoformat()}', 'visibility: private', f'refreshed: {refreshed}', '---', '']
     body = re.sub(r'\A\s*# [^\n]*\n+', '', body)  # the script writes the one title
     head += [f'# Briefing: {lib.get("name") or key} {day(d).isoformat()}', '']
@@ -1756,7 +1778,7 @@ def cmd_topics(root, fw, action, args):
     _, lib, _ = series_of(root, fw, key)
     if lib.get('type') != 'ceremony':
         raise VaultError(f'series {key} is not a team ceremony; topic trackers belong to ceremonies')
-    today = date.today()
+    today = now_date()
     path = topics_path(root, key)
     if action == 'list':
         data = store.read_json(path, default={}) or {}
@@ -1845,7 +1867,7 @@ def cmd_project_close(root, fw, key):
     held = sorted(k for k, e in (cfg.get('series') or {}).items() if (e.get('project') or k) == project and e.get('status') != 'closed')
     end = entry.get('end')
     return {'project': project, 'series-to-close': held, 'link': entry.get('link'), 'end': end,
-            'end-passed': bool(end and day(end) < date.today()),
+            'end-passed': bool(end and day(end) < now_date()),
             'page': project_page_rel(project),
             'summary-sections': ['Outcomes', 'Decisions', 'Handed off (item, to whom)', 'Threads closed or parked'],
             'steps': ['ask: extend the end date or close', 'draft the final summary from the project page and the library',
@@ -1879,7 +1901,8 @@ def later_held(root, fw, e):
 
 
 def review_render(root, fw, data, cfg):
-    lines = ['---', 'type: wrap-review', 'visibility: private', '---', '', '# Wrap Review', '',
+    lines = store.page_head(Path(root) / 'Work' / 'Cadence' / 'Wrap Review.md', 'wrap-review', now_date().isoformat()) \
+        + ['visibility: private', '---', '', '# Wrap Review', '',
              'Proposals from meeting wraps, waiting for you. Written by `cadence.py review`; do not edit. Private: for you only.',
              '', 'Answer in any chat, e.g. "approve 1, 3; dismiss 2". Approved items are applied, then marked done.', '']
     pending = [e for e in data.get('entries') or [] if e['status'] in ('pending', 'approved')]
@@ -1922,7 +1945,7 @@ def cmd_review(root, fw, action, args):
         return {'entries': rows, 'pending': sum(1 for e in rows if e['status'] == 'pending'),
                 'file': 'Work/Cadence/Wrap Review.md', 'auto-add-tracker-items': cfg['wrap']['auto-add-tracker-items']}
     result = {}
-    stamp = date.today().isoformat()
+    stamp = now_date().isoformat()
 
     def apply(data):
         data = data if isinstance(data, dict) else {}
@@ -2126,6 +2149,8 @@ def main(argv):
         fw = framework_dir(root, option(args, '--framework') or FW_DEFAULT)
         pos = positional_args(args)
         set_zone(root, fw)
+        global TODAY
+        TODAY = day(option(args, '--now')) if option(args, '--now') else None
         if cmd == 'plan':
             need(args, '--calendar')
             emit(cmd_plan(root, fw, args))
@@ -2156,7 +2181,7 @@ def main(argv):
         if cmd == 'links':
             need(args, '--series', '--file')
             cfg, _, _ = series_of(root, fw, option(args, '--series'))
-            lines = link_lines(Path(option(args, '--file')).read_text(encoding='utf-8').splitlines(), cfg)
+            lines = link_lines(store.read_text(Path(option(args, '--file')), None).splitlines(), cfg)
             emit({'series': option(args, '--series'), 'content': lines, 'content-file': write_out(option(args, '--out'), lines)})
         if cmd == 'section-map':
             if not pos or pos[0] not in ('propose', 'save', 'check'):

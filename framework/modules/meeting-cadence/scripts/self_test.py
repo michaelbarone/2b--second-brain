@@ -173,7 +173,7 @@ def record_tests(vault, tmp, v):
                   'Set: 2026-12-14 \u00b7 Target: 2027-03-31 \u00b7 Status: On track', 'Success criteria:',
                   '- [ ] Plan approved by the team', '- \u2705 Pilot service moved (done week of 2026-12-14)',
                   '- \u2705 Runbook written (done week of 2026-12-14)', '- \u2705 Owners named (done week of 2026-12-07)',
-                  '- [ ] Two services moved', 'Progress this week:'],
+                  '- [ ] Two services moved', '', 'Progress this week:'],
         'Action items': ['- [ ] Sam: draft the plan for [ATL-12](https://tracker.example/browse/ATL-12) (carried from 2026-12-14)']}
           and out['place'] == {'mode': 'before', 'path': '2026 > Week of 2026-12-14'}
           and "2026 > Week of 2026-12-21 > Alex's topics" in out['write-allowed']
@@ -416,6 +416,7 @@ def review_tests(vault, tmp, v):
     check('review refuses unknown kinds', code == 1, out)
     md = (vault / 'Work' / 'Cadence' / 'Wrap Review.md').read_text(encoding='utf-8')
     check('review file', '## 1:1 with Sam 2026-12-14' in md and '1. **tracker-item**' in md and 'approve 1, 3' in md, md)
+    check('the review page has the kernel\'s frontmatter', re.match(r'---\ntype: wrap-review\ncreated: \S+\nupdated: \S+\ntags: \[type/wrap-review, status/active\]\naliases: \[\]\nvisibility: private\n---', md), md)
     code, out, _ = run('review', 'decide', '--approve', '1', '--dismiss', '3', *v)
     check('review decide', code == 0 and [e['id'] for e in out['apply']] == ['R001'] and out['dismissed'] == ['R003'], out)
     code, out, _ = run('review', 'decide', '--done', '1', *v)
@@ -495,6 +496,15 @@ def record_fix_tests(vault, tmp, v):
     yr = write(vault / 'Work' / 'Cadence' / '1on1-sam' / 'Years.md',
                '# 2027\n\n## Goal tracker\n\n## Week of 2027-01-04\n\n' + gb + '\n'
                '# 2026\n\n## Goal tracker\n\n## Week of 2026-12-28\n\n' + gb + '- moved forward\n')
+    code, out, err = run('carry', '--series', '1on1-sam', '--date', '2027-01-06', '--dump', str(yr), *v)
+    check('carry takes the meeting\'s own date in a weekly occurrence', code == 0 and out.get('occurrence') == '2027 > Week of 2027-01-04', (out, err))
+    write(ar, '---\ntype: meeting-record\n---\n\n# Week of 2026-12-21\n\n## Risks and blockers\n\n- None (from Alex)\n- N/A\n- Vendor late\n')
+    code, out, err = run('occurrence', '--series', 'atlas', '--date', '2026-12-28', '--dump', str(ar), *v)
+    check('a line that only says "None" isn\'t carried', code == 0 and out['carried'].get('Risks and blockers') == ['- Vendor late (carried from 2026-12-21)'], (out, err))
+    b = write(Path(tmp) / 'bn.md', 'Notes.\n')
+    code, out, err = run('briefing', 'save', '--series', 'demo', '--date', '2027-02-01', '--file', str(b), '--now', '2027-02-01', *v)
+    bt = (vault / out.get('path', 'x')).read_text(encoding='utf-8') if code == 0 else ''
+    check('--now sets the created and updated dates', 'created: 2027-02-01\nupdated: 2027-02-01\n' in bt, (out, err, bt))
     code, out, err = run('goals', '--series', '1on1-sam', '--dump', str(yr), '--year', '2027', *v)
     g1 = next((g for g in out.get('goals') or [] if g['id'] == 'G1'), {}) if code == 0 else {}
     check('a goal only carried into the new year keeps the date it was last discussed', g1.get('last') == '2026-12-28', (out, err))
@@ -596,4 +606,7 @@ def main():
 
 
 if __name__ == '__main__':
+    if '--help' in sys.argv[1:] or '-h' in sys.argv[1:]:
+        print(__doc__)
+        sys.exit(0)
     main()

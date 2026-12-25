@@ -115,7 +115,7 @@ def norm(items):
 
 def content_lines(path):
     """[(text, indent)] for paragraphs (indent None) and bullets, and [(Table, 'table')] for a markdown table."""
-    text = Path(path).read_text(encoding='utf-8')
+    text = store.read_text(Path(path), None)
     out = []
     for line in text.splitlines():
         if not line.strip():
@@ -167,7 +167,7 @@ def load(dump, root):
         if not p.exists():
             raise VaultError(f'no page {p}: create it first (a Meeting Cadence local record is created by cadence.py occurrence)')
         return load_local(p)
-    d = json.loads(p.read_text(encoding='utf-8'))
+    d = json.loads(store.read_text(p, None))
     if isinstance(d, dict) and ('documentId' in d or 'tabs' in d or 'revisionId' in d):
         return load_gdoc(d)
     storage = ((d.get('body') or {}).get('storage') or {}) if isinstance(d, dict) else {}
@@ -599,7 +599,7 @@ class Outline(list):
 def outline_of(path):
     """[(kind, level or indent, text)]: ('h', 1.., title) for headings (relative), ('p', None, text), ('b', n, text)."""
     out, gaps, blank = Outline(), set(), False
-    for line in Path(path).read_text(encoding='utf-8').splitlines():
+    for line in store.read_text(Path(path), None).splitlines():
         if not line.strip():
             blank = True
             continue

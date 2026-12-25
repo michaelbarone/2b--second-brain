@@ -48,12 +48,12 @@ Written by `roles.py`, never scaffolded. Headings are fixed, since the script re
 ```markdown
 ---
 type: role
-role: qa-engineer
 created: 2026-12-23
 updated: 2026-12-23
-visibility: org
 tags: [type/role, status/active]
 aliases: []
+role: qa-engineer
+visibility: org
 ---
 
 # QA engineer

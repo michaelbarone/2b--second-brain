@@ -9,7 +9,7 @@ timeline build --person P [--calendar <file>] [--since D]
                                    entries from the 1:1 series' calendar events (JSON list: start, end, event-id,
                                    status, original-start, declined-by), the library index, Cadence's run log and
                                    briefings; one entry per period at the series' cadence, never sparser
-timeline snapshot --person P --dump <record> [--date D] [--checked <export>]
+timeline snapshot --person P --dump <record> [--date D] [--checked <export>]   (D: any date in a weekly occurrence)
                                    the record's goals, open action items, topics and focus responsibilities
                                    stored on that period's entry
 timeline freeze --person P [--date D]   stop the timeline (a leaver); everything is kept
@@ -94,7 +94,7 @@ def load_json_file(path):
     if not p.is_file():
         raise VaultError(f'{path} is a folder, not a file' if Path(path).is_dir() else f'no file {path}')
     try:
-        return json.loads(p.read_text(encoding='utf-8-sig'))
+        return json.loads(store.read_text(p, None))
     except ValueError as e:
         raise VaultError(f'{path} is not JSON: {e}')
 
@@ -242,14 +242,16 @@ def cmd_timeline_build(root, fw, args):
         raise VaultError('--calendar must hold a JSON list of events')
     tl = read(root, page, 'timeline.json', {})
     frozen = day(tl['frozen']) if tl.get('frozen') else None
-    first = day(fm['timeline-start']) if fm.get('timeline-start') else (day(held[0]['start']) if held else None)
+    runs = [r for r in (store.read_json(cadence.runs_path(root, key), default={}) or {}).get('runs') or [] if r['kind'] == 'wrap']
+    wrapped_days = sorted(day(r.get('held') or r['occurrence']) for r in runs)
+    starts = ([day(held[0]['start'])] if held else []) + wrapped_days[:1]  # the first meeting stored or wrapped
+    first = day(fm['timeline-start']) if fm.get('timeline-start') else (min(starts) if starts else None)
     if not first:
-        return {'person': page, 'series': key, 'entries': 0, 'note': 'no 1:1 held yet and no timeline-start: nothing to build'}
+        return {'person': page, 'series': key, 'entries': 0, 'note': 'no 1:1 held or wrapped yet and no timeline-start: nothing to build'}
     now = today()
     end = min(frozen or now, now)
     since = max(day(option(args, '--since')), first) if option(args, '--since') else first
     anchor = first - timedelta(days=first.weekday()) if step == 7 else first
-    runs = [r for r in (store.read_json(cadence.runs_path(root, key), default={}) or {}).get('runs') or [] if r['kind'] == 'wrap']
     wraps = {r['occurrence'] for r in runs}
     wrap_held = {r['held'] for r in runs if r.get('held')}  # the meeting's own date, when the wrap gave it
     wrap_occ = {r['occurrence'] for r in runs if not r.get('held')}
@@ -294,8 +296,6 @@ def cmd_timeline_build(root, fw, args):
             rows.append({'date': p0.isoformat(), 'status': 'moved out' if moved_out else 'no 1:1'})
         for x in rows:
             x['period'] = p0.isoformat()
-            last = [r for r in held if day(r['start']) < day(x['date']) and r.get('status') in ('summarized', 'needs-summary')]
-            x['days-since-held'] = (day(x['date']) - day(last[-1]['start'])).days if last else None
             occ = cadence.occurrence_name(cadence_of(root, fw, key), day(x['date']))
             occ_d = occ.replace('Week of ', '')
             x['wrapped'] = occ_d in wraps or x['date'] in wraps or x['date'] in wrap_held
@@ -306,6 +306,12 @@ def cmd_timeline_build(root, fw, args):
                 x['briefing'] = b.relative_to(root).as_posix()
         built += rows
         p0 = p1
+    # days since the last 1:1 held before each entry: the library's held meetings and those a wrap recorded
+    held_days = sorted({day(r['start']) for r in held if r.get('status') in ('summarized', 'needs-summary')}
+                       | {day(x['date']) for x in built if x['status'].startswith('held')})
+    for x in built:
+        before = [h for h in held_days if h < day(x['date'])]
+        x['days-since-held'] = (day(x['date']) - before[-1]).days if before else None
 
     def apply(data):
         data = data if isinstance(data, dict) else {}
@@ -352,7 +358,7 @@ def cmd_timeline_snapshot(root, fw, args):
         raise VaultError('the record has no occurrence yet')
     # without --date: the newest occurrence up to today (a wrap has usually just added the next one)
     past = [o for o in occs if cadence.occ_date(o['title']) <= today()]
-    occ = next((o for o in occs if cadence.occ_date(o['title']) == day(option(args, '--date'))), None) \
+    occ = cadence.find_occ({'sections': occs}, day(option(args, '--date')), tpl) \
         if option(args, '--date') else (past[-1] if past else occs[-1])
     if not occ:
         raise VaultError(f'no occurrence for {option(args, "--date")} in the record')
@@ -718,6 +724,9 @@ def cmd_review_prep(root, fw, args):
 def render(root, fw, page):
     tl = read(root, page, 'timeline.json', {})
     notes = read(root, page, 'notes.json', {}).get('notes') or []
+    if not tl.get('entries') and not notes and not timeline_page(root, page).is_file():
+        render_team(root, fw)
+        return  # nothing to show yet: no empty page
     try:
         cfg = settings(root, fw)
         flags = person_flags(root, fw, page, cfg)
@@ -757,7 +766,7 @@ def page_head(p, kind):
     """The kernel's frontmatter in order, keeping the page's created date; the caller adds its fields and ---."""
     m = re.search(r'^created: (\S+)$', store.read_text(p), re.M) if Path(p).is_file() else None
     now = today().isoformat()
-    return ['---', f'type: {kind}', f'created: {m[1] if m else now}', f'updated: {now}', f'tags: [type/{kind}]', 'aliases: []']
+    return ['---', f'type: {kind}', f'created: {m[1] if m else now}', f'updated: {now}', f'tags: [type/{kind}, status/active]', 'aliases: []']
 
 
 def drop_old(p, kind):
@@ -785,7 +794,7 @@ def render_team(root, fw):
                     f'{"frozen " + tl["frozen"] if tl.get("frozen") else ("career record" if truthy(fm.get("self")) else "")} |')
     p = team_page(root)
     lines = page_head(p, 'people-team') + ['visibility: private', '---', '', 'Private: written by `people_mgmt.py`; do not edit.', '',
-             '## Flags', ''] + (flagged or ['None.']) + ['', '## People', '', '| Person | Last entry | 1:1 | |', '|---|---|---|---|'] + rows
+             '## Flags', ''] + (flagged or ['None.']) + ['', '## People', '', '| Person | Last entry | 1:1 | Record |', '|---|---|---|---|'] + rows
     p.parent.mkdir(parents=True, exist_ok=True)
     store.write_text(p, '\n'.join(lines) + '\n')
     drop_old(Path(root) / 'Work' / 'People' / 'Team.md', 'people-team')
