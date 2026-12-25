@@ -24,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import config  # noqa: E402
 import visibility  # noqa: E402
 from vault import VaultError, framework_dir, option, positional, root_from_args  # noqa: E402
+from vault import error_text  # noqa: E402
 
 NAME = 'sources'
 LABELS = ['returned', 'checked and empty', 'permission denied', 'errored', 'not connected']
@@ -155,8 +156,8 @@ def main(argv):
             emit(cmd_header(reg, json.loads(sys.stdin.read() or 'null')))
         sys.exit(__doc__)
     except (VaultError, ValueError, OSError) as e:
-        print(f'error: {e}', file=sys.stderr)
-        emit({'error': str(e)}, 1)
+        print(f'error: {error_text(e)}', file=sys.stderr)
+        emit({'error': error_text(e)}, 1)
 
 
 if __name__ == '__main__':

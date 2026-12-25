@@ -4,7 +4,10 @@ Imported by other scripts, never run on its own. A write goes to a temporary fil
 replaces the target in one step, so a crash never leaves half a file. update_json holds a lock file
 (<name>.lock beside the target) while it reads, changes and writes, so a scheduled run and an on-demand
 run can't overwrite each other's changes. A lock older than STALE_SECONDS is taken to be left over from
-a run that crashed, and is removed.
+a run that crashed, and is removed. A replace that finds the target briefly held (a sync client or an
+editor reading it) is retried for a few seconds before it fails. Once a file is written, the empty-folder
+placeholders (.gitkeep) in its folder and the folders above it, up to the vault root, are removed: git
+keeps those folders through the file now.
 """
 import json, os, tempfile, time
 from contextlib import contextmanager
@@ -12,6 +15,8 @@ from pathlib import Path
 
 WAIT_SECONDS = 30
 STALE_SECONDS = 600
+REPLACE_TRIES = 10
+REPLACE_PAUSE = 0.3
 
 
 class LockTimeout(Exception):
@@ -46,6 +51,48 @@ def lock(path, wait=WAIT_SECONDS):
         lp.unlink(missing_ok=True)
 
 
+def replace_file(tmp, target):
+    """os.replace, retried while the target is briefly held by another program (Windows reports that as
+    PermissionError); the temporary file is removed if it still fails."""
+    for i in range(REPLACE_TRIES):
+        try:
+            os.replace(tmp, target)
+            return
+        except PermissionError:
+            if i == REPLACE_TRIES - 1:
+                Path(tmp).unlink(missing_ok=True)
+                raise
+            time.sleep(REPLACE_PAUSE)
+
+
+def drop_placeholders(p):
+    """Remove .gitkeep from p's folder and each folder above it up to the vault root (the folder holding
+    2b-instructions.md); a file outside a vault changes nothing."""
+    d = Path(p).resolve().parent
+    chain = [d, *d.parents]
+    root = next((i for i, x in enumerate(chain) if (x / '2b-instructions.md').is_file()), None)
+    for x in chain[:root] if root else []:
+        try:
+            (x / '.gitkeep').unlink(missing_ok=True)
+        except OSError:
+            pass  # a placeholder that can't go now goes with a later write
+
+
+def write_text(path, text):
+    """Write text exactly as given (no newline translation) by atomic replace, creating folders."""
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=p.name + '.', suffix='.tmp', dir=p.parent)
+    try:
+        with os.fdopen(fd, 'w', encoding='utf-8', newline='') as f:
+            f.write(text)
+        replace_file(tmp, p)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+    drop_placeholders(p)
+
+
 def read_json(path, default=None):
     p = Path(path)
     if not p.is_file():
@@ -61,10 +108,11 @@ def write_json(path, data):
     try:
         with os.fdopen(fd, 'w', encoding='utf-8', newline='\n') as f:
             f.write(json.dumps(data, indent=2, ensure_ascii=False) + '\n')
-        os.replace(tmp, p)
+        replace_file(tmp, p)
     except BaseException:
         Path(tmp).unlink(missing_ok=True)
         raise
+    drop_placeholders(p)
 
 
 def update_json(path, fn, default=None):

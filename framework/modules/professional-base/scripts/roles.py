@@ -38,6 +38,7 @@ import config  # noqa: E402
 import people  # noqa: E402
 import store  # noqa: E402
 from vault import VaultError, framework_dir, option, root_from_args  # noqa: E402
+from vault import error_text  # noqa: E402
 
 NAME = 'professional-base'
 FLAGS = {'--dry-run'}
@@ -630,8 +631,8 @@ def main(argv):
             emit(cmd_add(root, fw, pos[0], args))
         emit(cmd_change(root, fw, pos[0], args))
     except (VaultError, ValueError, OSError) as e:
-        print(f'error: {e}', file=sys.stderr)
-        emit({'error': str(e)}, 1)
+        print(f'error: {error_text(e)}', file=sys.stderr)
+        emit({'error': error_text(e)}, 1)
 
 
 if __name__ == '__main__':

@@ -23,6 +23,15 @@ class VaultError(Exception):
     """A problem the caller should report and stop on (exit code 1)."""
 
 
+def error_text(e):
+    """The message for an error a script stops on; a folder given where a file belongs says so plainly
+    (Windows reports opening a folder as permission denied)."""
+    name = getattr(e, 'filename', None)
+    if isinstance(e, OSError) and name and Path(name).is_dir():
+        return f'{name} is a folder, not a file'
+    return str(e)
+
+
 def find_root(start):
     """The vault root: the nearest folder at or above start holding 2b-instructions.md."""
     p = Path(start).resolve()
@@ -142,8 +151,8 @@ def main(argv):
         result = json.loads(sys.stdin.read() or 'null')
         emit(record_health(root, result))
     except (VaultError, ValueError, OSError) as e:
-        print(f'error: {e}', file=sys.stderr)
-        emit({'error': str(e)}, 1)
+        print(f'error: {error_text(e)}', file=sys.stderr)
+        emit({'error': error_text(e)}, 1)
 
 
 if __name__ == '__main__':

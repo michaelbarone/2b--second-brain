@@ -10,6 +10,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SHARED = HERE.parents[1] / 'professional-base' / 'scripts' / 'shared_doc.py'
+LIBRARY = HERE.parents[1] / 'meeting-library' / 'scripts' / 'library.py'
 failures = []
 
 
@@ -115,6 +116,23 @@ def plan_tests(vault, tmp, v):
     check('plan: holidays within four weeks not yet listed, and attendees without a page',
           out.get('holidays-new') == ['2026-12-22', '2027-01-01']
           and out.get('attendees-without-page') == [{'attendee': 'dana@example.com', 'meetings': ['Sam / Me']}], out)
+    code, out, _ = run('plan', '--calendar', calf, '--week-of', '2026-12-23', *v)
+    check('plan --week-of: the week holding the date', code == 0 and out['days'][0] == '2026-12-21' and len(out['days']) == 7
+          and len(out['meetings']) == 3, out)
+    cal3 = cal + [{'title': 'Dentist', 'start': '2026-12-21T15:00', 'event-id': 'den1'}]
+    ask = lambda o: next((s.get('ask') for s in o.get('skipped') or [] if s['title'] == 'Dentist'), 'missing')  # noqa: E731
+    code, out, _ = run('plan', '--calendar', jfile(tmp, 'cal3.json', cal3), '--date', '2026-12-21', *v)
+    check('plan: an unmatched event is offered', code == 0 and ask(out) is True, out)
+    run('offered', '--event-id', 'den1', '--title', 'Dentist', '--answer', 'skip', *v, script=LIBRARY)
+    code, out, _ = run('plan', '--calendar', jfile(tmp, 'cal3.json', cal3), '--date', '2026-12-21', *v)
+    check('plan: an event offered before is not offered again', code == 0 and ask(out) is False, out)
+    code, out, err = run('run', 'record', '--series', '1on1-sam', '--kind', 'wrap', '--occurrence', 'Week of 2026-12-14',
+                         '--held', '2026-12-16', *v)
+    check('run record keeps the held date', code == 0 and out['recorded'].get('held') == '2026-12-16', (out, err))
+    code, out, _ = run('plan', '--calendar', calf, '--date', '2026-12-21', '--series', '1on1-sam', *v)
+    m = (out.get('meetings') or [{}])[0]
+    check('plan: last held is the wrap\'s held date, not its Monday', code == 0 and m.get('window', {}).get('last-held') == '2026-12-16'
+          and m.get('last-wrapped') is True, out)
 
 
 def record_tests(vault, tmp, v):
@@ -364,6 +382,7 @@ def other_tests(vault, tmp, v):
           and any('never adds, rewords or removes' in x for x in out['content']), out)
     code, out, _ = run('check', *v)
     check('check passes', code == 0 and out['problems'] == [], out)
+    check('check notes an empty schedule timezone', any('no timezone' in n for n in out.get('notes') or []), out)
     cfg_p = vault / '_2b' / 'config' / 'meeting-cadence.json'
     cfg = json.loads(cfg_p.read_text(encoding='utf-8'))
     cfg['series']['ghost'] = {'cadence': 'weekly'}

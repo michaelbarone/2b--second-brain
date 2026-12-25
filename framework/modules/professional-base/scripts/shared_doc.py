@@ -44,6 +44,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[2] / 'core' / 'scripts'))
 import store  # noqa: E402
 from vault import VaultError, option, safe_path  # noqa: E402
+from vault import error_text  # noqa: E402
 
 SEP = ' > '
 BULLET = re.compile(r'^(\s*)[-*]\s+(.*)$')
@@ -555,7 +556,7 @@ def local_write(doc, new_text, expected):
         tmp = p.with_name(p.name + f'.{os.getpid()}.tmp')
         with open(tmp, 'w', encoding='utf-8', newline='') as f:
             f.write(new_text)
-        os.replace(tmp, p)
+        store.replace_file(tmp, p)
     return hashlib.sha256(new_text.encode('utf-8')).hexdigest()
 
 
@@ -588,12 +589,21 @@ def append_section(doc, title, lines, expected):
 
 # ---------- inserting a section tree ----------
 
+class Outline(list):
+    """outline_of's entries, with gaps: the positions of entries that follow a blank line in the outline."""
+    gaps = frozenset()
+
+
 def outline_of(path):
     """[(kind, level or indent, text)]: ('h', 1.., title) for headings (relative), ('p', None, text), ('b', n, text)."""
-    out = []
+    out, gaps, blank = Outline(), set(), False
     for line in Path(path).read_text(encoding='utf-8').splitlines():
         if not line.strip():
+            blank = True
             continue
+        if blank and not (ROW_SEP.match(line) and '|' in line):
+            gaps.add(len(out))
+        blank = False
         m = re.match(r'(#{1,6})\s+(.*?)\s*$', line)
         b = BULLET.match(line)
         if ROW_SEP.match(line) and '|' in line:
@@ -613,6 +623,7 @@ def outline_of(path):
         raise VaultError('the outline must start with a top heading (# Title)')
     if any(k == 'h' and n == 1 for k, n, _ in out[1:]):
         raise VaultError('the outline must have one top heading; put the rest under it (##, ###)')
+    out.gaps = frozenset(gaps)
     return out
 
 
@@ -697,9 +708,11 @@ def cmd_insert(doc, outline, where, target, rules, expected):
             rows += ['', '#' * n + ' ' + x, '']
             continue
         prev = paras[i - 1][0] if i else 'h'
-        # a paragraph or table starts its own block (a blank line before it), so tables render and
-        # paragraphs don't run together; bullets in a row stay one list
-        if prev != 'h' and (k != 'b' or prev != 'b') and rows and rows[-1]:
+        # blank lines follow the outline (a goal block's lines stay together, as the template writes them),
+        # except that a table, or a paragraph after a list, always starts its own block, so tables render and
+        # the paragraph isn't read as part of the list, and bullets in a row always stay one list
+        gap = i in items.gaps and not (k == 'b' and prev == 'b')
+        if prev != 'h' and (gap or k == 't' or prev == 't' or (k == 'p' and prev == 'b')) and rows and rows[-1]:
             rows.append('')
         rows += local_lines([(x, TABLE if k == 't' else n)])
         if k == 't':
@@ -847,8 +860,8 @@ def main(argv):
             raise VaultError('guide needs --version <whole number from 1>')
         emit(cmd_guide(doc, int(v), content, option(args, '--title') or 'Agent guide', expected))
     except (VaultError, ValueError, OSError, KeyError) as e:
-        print(f'error: {e}', file=sys.stderr)
-        emit({'error': str(e)}, 1)
+        print(f'error: {error_text(e)}', file=sys.stderr)
+        emit({'error': error_text(e)}, 1)
 
 
 if __name__ == '__main__':

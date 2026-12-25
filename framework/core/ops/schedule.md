@@ -132,7 +132,7 @@ Goes through `Routines/Pending.md` with the user.
 - **`list`:** `schedule.py list`: jobs with their next run, waiting triggers, and the number of pending items.
 - **`add`:**
   - A job: write or edit its `Routines/` page frontmatter on the user's yes.
-  - A trigger: `add-trigger`, with the JSON on stdin.
+  - A trigger: `add-trigger`, with the JSON on stdin. One identical to a waiting trigger (same operation, due time, event and context) isn't added again: the existing one comes back with `existing: true`.
   - Show the reminder if `add-trigger` returns one.
 - **`remove`:**
   - A job: set `status: paused`, or remove its `operation` field, on yes.

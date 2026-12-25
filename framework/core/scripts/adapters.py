@@ -24,6 +24,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import store  # noqa: E402
 from vault import VaultError, framework_dir, option, root_from_args  # noqa: E402
+from vault import error_text  # noqa: E402
 
 AGENTS = {
     'claude-code': {'pointer': 'CLAUDE.md', 'dir': '.claude/skills'},
@@ -200,7 +201,7 @@ def write(root, fw, include_edited):
         if path in want:
             p = Path(root) / path
             p.parent.mkdir(parents=True, exist_ok=True)
-            p.write_text(want[path], encoding='utf-8', newline='\n')
+            store.write_text(p, want[path])
             done['written'].append(path)
         else:
             remove_file(root, path)
@@ -249,8 +250,8 @@ def main(argv):
         out = check(root, fw)
         emit(out, 0 if out['ok'] else 1)
     except (VaultError, ValueError, store.LockTimeout, OSError) as e:
-        print(f'error: {e}', file=sys.stderr)
-        emit({'error': str(e)}, 1)
+        print(f'error: {error_text(e)}', file=sys.stderr)
+        emit({'error': error_text(e)}, 1)
 
 
 if __name__ == '__main__':

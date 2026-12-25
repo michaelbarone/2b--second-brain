@@ -194,6 +194,7 @@ def main():
 
         schedule_tests(vault, fw, v)
         adapter_tests(vault, fw, v)
+        store_tests(vault, Path(tmp))
 
 
 def schedule_tests(vault, fw, v):
@@ -283,6 +284,11 @@ def schedule_tests(vault, fw, v):
     tid = out.get('id', '')
     check('add event trigger', code == 0 and out['due'].startswith('2026-12-21T09:45') and out['expires'].startswith('2026-12-21T10:00'), out)
     check('adding with no clock shows the reminder', 'tick --vault' in (out.get('reminder') or ''), out)
+    code, out, _ = sched('add-trigger', now='2026-12-21T08:12', stdin=json.dumps({
+        'operation': 'prep-meeting standup', 'recheck': True, 'created-by': 'plan-day',
+        'when': {'event': {'source': 'work-calendar', 'id': 'ev1', 'start': '2026-12-21T10:00'}, 'offset': '-15m'}}))
+    check('adding an identical waiting trigger returns the existing one', code == 0 and out.get('id') == tid and out.get('existing') is True
+          and sum(1 for t in json.loads((routines / 'Triggers.json').read_text(encoding='utf-8'))['triggers'] if t.get('status') == 'pending') == 1, out)
     code, out, _ = sched('add-trigger', now='2026-12-21T08:10', stdin='{"operation": "x", "when": {}}')
     check('add refuses a trigger without a time', code == 1, out)
     code, out, _ = sched('due', now='2026-12-21T09:00')
@@ -353,6 +359,38 @@ def schedule_tests(vault, fw, v):
         print('FAIL', f)
     print(f'core/scripts self-test: {len(failures)} failure(s)')
     sys.exit(1 if failures else 0)
+
+
+def store_tests(vault, tmp):
+    import os
+    sys.path.insert(0, str(HERE))
+    import store
+    target = vault / 'Work' / 'Notes' / 'page.md'
+    (vault / 'Work' / 'Notes').mkdir(parents=True)
+    for d in (vault / 'Work', vault / 'Work' / 'Notes', vault):
+        (d / '.gitkeep').write_text('', encoding='utf-8')
+    real, calls = os.replace, []
+
+    def busy(a, b):
+        calls.append(b)
+        if len(calls) < 3:
+            raise PermissionError(13, 'in use', str(b))
+        real(a, b)
+    os.replace, store.REPLACE_PAUSE = busy, 0.01
+    try:
+        store.write_text(target, 'hello\n')
+    finally:
+        os.replace = real
+    check('a save retries while the file is busy', target.read_text(encoding='utf-8') == 'hello\n' and len(calls) == 3, calls)
+    check('a write removes the placeholders above it, up to the vault root',
+          not (vault / 'Work' / '.gitkeep').exists() and not (vault / 'Work' / 'Notes' / '.gitkeep').exists()
+          and (vault / '.gitkeep').exists(), list(vault.rglob('.gitkeep')))
+    outside = tmp / 'elsewhere'
+    outside.mkdir()
+    (outside / '.gitkeep').write_text('', encoding='utf-8')
+    store.write_text(outside / 'x.md', 'x\n')
+    check('a write outside a vault removes no placeholder', (outside / '.gitkeep').exists())
+    (vault / '.gitkeep').unlink()
 
 
 def adapter_tests(vault, fw, v):

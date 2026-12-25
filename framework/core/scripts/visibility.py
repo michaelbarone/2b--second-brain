@@ -18,6 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from vault import VaultError, framework_dir, option, positional, root_from_args  # noqa: E402
+from vault import error_text  # noqa: E402
 
 FLAGS_HERE = {'--keep-unlabelled', '--stdin'}
 SCOPED = ('contained', 'shared')
@@ -151,8 +152,8 @@ def main(argv):
             pos = [l.strip() for l in sys.stdin.read().splitlines() if l.strip()]
         emit(cmd_allowed(root, fw, audience, pos, '--keep-unlabelled' in rest))
     except (VaultError, ValueError, OSError) as e:
-        print(f'error: {e}', file=sys.stderr)
-        emit({'error': str(e)}, 1)
+        print(f'error: {error_text(e)}', file=sys.stderr)
+        emit({'error': error_text(e)}, 1)
 
 
 if __name__ == '__main__':

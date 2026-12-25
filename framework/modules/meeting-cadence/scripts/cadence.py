@@ -4,11 +4,12 @@ the work review, briefings, the run log, ceremony topics and project closing.
 Usage (run in place, standard library only, Python 3.11+):
   python -E -P _2b/framework/modules/meeting-cadence/scripts/cadence.py <command> --vault <root>
 
-plan --calendar <file> [--date D | --next-week] [--series K]
+plan --calendar <file> [--date D | --next-week | --week-of D] [--series K]
                          which series meet (calendar events as a JSON list: title, start, end, event-id,
                          recurring-id, attendees, kind: holiday|out-of-office for days off; times without a UTC
                          offset are in the user's timezone): occurrence name, window, last wrapped, sub-meeting,
-                         trigger times, and the days off (no meetings prepped on them)
+                         trigger times, and the days off (no meetings prepped on them); --week-of: the week
+                         holding D; a skipped unmatched meeting says whether to offer it (ask, from library.py offered)
 occurrence --series K --date D [--dump <doc>] [--checked <export>] [--out <file>] [--dry-run]
                          the new occurrence's outline with goal blocks and open items carried, where to insert it,
                          the sections the agent may write; a missing year section comes first; a local record
@@ -37,7 +38,8 @@ section-map propose|save|check --series K --dump <doc> [--map <file>]
 work-review --series K --items <file> [--since D] [--scope T] [--out <file>]
                          the work review header line and table from tracker results, with priority codes and flags
 briefing save|show --series K --date D [--file <file>] [--changed <file>]
-run record --series K --kind prep|check|wrap --occurrence D [--meetings M,..] [--note T] [--now T] | run last --series K
+run record --series K --kind prep|check|wrap --occurrence D [--held D] [--meetings M,..] [--note T] [--now T]
+         | run last --series K   (--held: the date the meeting was held; the plan's last-held uses it)
 topics add --file F | event --id T --kind K [--note T] [--date D] | action --id T --owner O --text X [--due D]
        | action-set --id T --n N --status S | status --id T --to S | list [--status S]   (each with --series K)
 project close --series K  the closing checklist for a project and every series it holds
@@ -45,7 +47,8 @@ guide [--out <file>]      the 1:1 agent guide text and its version, for shared_d
 review add --file F | list [--all] | decide [--approve N,..] [--dismiss N,..] [--done N,..] | clean [--file F]
        | clear [--all --yes] | archive --ids N,..
                          Wrap Review: proposals from wraps waiting for the user, in Work/Cadence/Wrap Review.md
-check                     settings, library series, people, metrics and section maps (for health)
+check                     settings, library series, people, metrics, section maps and an empty schedule
+                          timezone (for health)
 
 <doc> is what shared_doc.py reads: a Google Docs or Confluence dump, or a local .md page in the vault.
 <export> shows tick state the read doesn't (Google Docs: the markdown export, "- [x] text" under each occurrence).
@@ -64,6 +67,7 @@ import config  # noqa: E402
 import store  # noqa: E402
 import visibility  # noqa: E402
 from vault import VaultError, framework_dir, option, root_from_args  # noqa: E402
+from vault import error_text  # noqa: E402
 
 NAME = 'meeting-cadence'
 TYPES = ('1on1-user-leads', '1on1-other-leads', 'standing-group', 'project', 'ceremony')
@@ -227,7 +231,7 @@ def when(s):
 def load_json_file(path):
     p = Path(path or '')
     if not p.is_file():
-        raise VaultError(f'no file {path}')
+        raise VaultError(f'{path} is a folder, not a file' if Path(path).is_dir() else f'no file {path}')
     try:
         return json.loads(p.read_text(encoding='utf-8-sig'))
     except ValueError as e:
@@ -236,7 +240,7 @@ def load_json_file(path):
 
 def write_out(path, lines):
     if path:
-        Path(path).write_text('\n'.join(lines) + '\n', encoding='utf-8', newline='\n')
+        store.write_text(Path(path), '\n'.join(lines) + '\n')
     return path
 
 
@@ -402,7 +406,7 @@ def checked_of(path):
     out, cur = {}, None
     p = Path(path)
     if not p.is_file():
-        raise VaultError(f'no file {path}')
+        raise VaultError(f'{path} is a folder, not a file' if Path(path).is_dir() else f'no file {path}')
     for line in p.read_text(encoding='utf-8-sig').splitlines():
         h = re.match(r'^\s*#{1,6}\s+(.*)$', line)
         if h:
@@ -659,6 +663,11 @@ def runs_path(root, key):
     return cadence_dir(root, key) / 'runs.json'
 
 
+def run_day(r):
+    """The day a run's meeting was held: its held date, else the occurrence (a weekly one is its Monday)."""
+    return day(r.get('held') or r['occurrence'])
+
+
 def last_runs(root, key):
     data = store.read_json(runs_path(root, key), default={}) or {}
     last = {}
@@ -676,7 +685,11 @@ def cmd_plan(root, fw, args):
     if not isinstance(events, list):
         raise VaultError('--calendar must hold a JSON list of events')
     base = day(option(args, '--date') or date.today().isoformat())
-    if '--next-week' in args:
+    if option(args, '--week-of'):
+        base = day(option(args, '--week-of'))
+        base -= timedelta(days=base.weekday())
+        days = {base + timedelta(days=i) for i in range(7)}
+    elif '--next-week' in args:
         monday = base - timedelta(days=base.weekday()) + timedelta(days=7)
         days = {monday + timedelta(days=i) for i in range(7)}
     else:
@@ -691,6 +704,7 @@ def cmd_plan(root, fw, args):
         for sm in entry.get('sub-meetings') or []:
             subs[sm['series']] = (gkey, sm)
     meetings, skipped = [], []
+    today = date.today()
     # the calendar is the source of truth: a holiday or the user's own all-day time off makes the day a day off
     off = sorted({day(ev['start']).isoformat() for ev in events
                   if ev.get('start') and ev.get('kind') in ('holiday', 'out-of-office') and day(ev['start']) in days})
@@ -713,14 +727,19 @@ def cmd_plan(root, fw, args):
         if day(ev['start']).isoformat() in off:
             skipped.append({'title': ev.get('title'), 'start': ev.get('start'), 'reason': 'day off on the calendar'})
             continue
-        m = library.match_one(ev, lcfg, {'meetings': idx.get('meetings') or [], 'rejected': idx.get('rejected') or []}, people, ctxs)
+        m = library.match_one(ev, lcfg, {k: idx.get(k) or [] for k in ('meetings', 'rejected', 'offered')}, people, ctxs, today)
         key = m.get('series')
         group = subs.get(key)
         ckey = group[0] if group else key
         entry = (cfg.get('series') or {}).get(ckey)
         lib = library.series_map(lcfg).get(ckey) or {}
         if not key or entry is None or lib.get('type') not in TYPES or entry.get('status') == 'closed':
-            skipped.append({'title': ev.get('title'), 'start': ev.get('start'), 'reason': m.get('reason') if not key else 'no prep for this series'})
+            sk = {'title': ev.get('title'), 'start': ev.get('start'), 'reason': m.get('reason') if not key else 'no prep for this series'}
+            if not key and not m.get('ignored') and not m.get('rejected'):
+                sk['ask'] = bool(m.get('ask'))  # false: offered before (library.py offered) and not due again
+                if m.get('offered'):
+                    sk['offered'] = m['offered']
+            skipped.append(sk)
             continue
         if only and only not in (key, ckey):
             continue
@@ -732,15 +751,15 @@ def cmd_plan(root, fw, args):
         floor = start.date() - timedelta(weeks=rhythm['lookback-weeks'])
         lib_held = day(held[-1]['start']) if held else None
         # a wrap recorded for an earlier occurrence counts as held too (a vault without recordings)
-        wraps = [day(x['occurrence']) for x in (store.read_json(runs_path(root, ckey), default={}) or {}).get('runs') or []
-                 if x.get('kind') == 'wrap' and day(x['occurrence']) < start.date()]
+        wraps = [run_day(x) for x in (store.read_json(runs_path(root, ckey), default={}) or {}).get('runs') or []
+                 if x.get('kind') == 'wrap' and run_day(x) < start.date()]
         cands = [x for x in (lib_held, max(wraps) if wraps else None) if x and x >= floor]
         last_held = max(cands) if cands else None
         frm = last_held or floor
         if entry.get('min-window-days'):
             frm = min(frm, start.date() - timedelta(days=entry['min-window-days']))
         runs = last_runs(root, ckey)
-        wrapped = None if not last_held else bool(runs.get('wrap') and day(runs['wrap']['occurrence']) >= last_held)
+        wrapped = None if not last_held else bool(runs.get('wrap') and run_day(runs['wrap']) >= last_held)
         item = {'series': ckey, 'name': lib.get('name'), 'type': lib.get('type'), 'title': ev.get('title'),
                 'start': start.isoformat(), 'end': end.isoformat(), 'event-id': ev.get('event-id'), 'confidence': m['confidence'],
                 'occurrence': occurrence_name(entry.get('cadence', 'weekly'), start.date()),
@@ -1650,7 +1669,7 @@ def cmd_briefing(root, fw, action, key, d, file, changed=None):
     if changed:
         notes = [x for x in Path(changed).read_text(encoding='utf-8').splitlines() if x.strip()] if Path(changed).is_file() else None
         if notes is None:
-            raise VaultError(f'no file {changed}')
+            raise VaultError(f'{changed} is a folder, not a file' if Path(changed).is_dir() else f'no file {changed}')
         if notes:
             body = '## Changed since you last saw this\n\n' + '\n'.join(x if x.lstrip().startswith('-') else f'- {x}' for x in notes) \
                 + '\n\n' + body
@@ -1670,7 +1689,7 @@ def cmd_briefing(root, fw, action, key, d, file, changed=None):
     if their and their not in body:
         head += [f'Their document (a link only): [{lib.get("name") or key}]({their})', '']
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text('\n'.join(head) + '\n' + body.rstrip('\n') + '\n', encoding='utf-8', newline='\n')
+    store.write_text(p, '\n'.join(head) + '\n' + body.rstrip('\n') + '\n')
     return {'series': key, 'path': p.relative_to(root).as_posix(), 'refreshed': refreshed}
 
 
@@ -1687,6 +1706,9 @@ def cmd_run(root, fw, action, args):
         raise VaultError('--kind must be prep, check or wrap')
     occ = day(str(option(args, '--occurrence') or '').replace('Week of ', '')).isoformat()
     rec = {'kind': kind, 'occurrence': occ, 'at': option(args, '--now') or stamp_now()}
+    held = option(args, '--held')
+    if held:
+        rec['held'] = day(held).isoformat()  # the meeting's own date (a weekly occurrence is named by its Monday)
     if option(args, '--note'):
         rec['note'] = option(args, '--note')
     if option(args, '--meetings'):
@@ -1873,7 +1895,7 @@ def review_render(root, fw, data, cfg):
             lines.append(f'- {int(e["id"][1:])}. {e["kind"]}: {(e.get("change") or {}).get("text", "")} — {e["status"]}{why}')
     p = Path(root) / 'Work' / 'Cadence' / 'Wrap Review.md'
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text('\n'.join(lines) + '\n', encoding='utf-8', newline='\n')
+    store.write_text(p, '\n'.join(lines) + '\n')
 
 
 def cmd_review(root, fw, action, args):
@@ -2046,6 +2068,11 @@ def cmd_check(root, fw):
             template_of(lib, e)
         except VaultError as ex:
             problems.append(f'{key}: {ex}')
+    if not str(sched_settings(root, fw).get('timezone') or '').strip():
+        zone = user_zone_name(root, fw)
+        notes.append('the schedule has no timezone: scheduled triggers follow this computer\'s zone'
+                     + (f' while meeting times follow {zone}; set it to {zone} (Operation: config schedule)' if zone
+                        else '; set it to the user\'s timezone (Operation: config schedule)'))
     for key, lib in lmap.items():
         if lib.get('type') in TYPES and key not in (cfg.get('series') or {}) and lib.get('status') != 'closed':
             notes.append(f'{key}: a {lib["type"]} series with no prep settings (prep uses defaults)')
@@ -2152,7 +2179,7 @@ def main(argv):
                 emit({'error': 'review needs add, list, decide, clean, clear or archive'}, 2)
             emit(cmd_review(root, fw, pos[0], args))
     except (VaultError, store.LockTimeout, OSError, ValueError) as e:
-        emit({'error': str(e)}, 1)
+        emit({'error': error_text(e)}, 1)
 
 
 if __name__ == '__main__':

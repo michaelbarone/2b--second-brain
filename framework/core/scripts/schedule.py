@@ -5,7 +5,8 @@ Usage (run in place, standard library only, Python 3.11+):
 
 due                   what is due now: scheduled Routines/ jobs, pending triggers, playlists past their cadence
 list                  jobs, triggers and the number of pending-queue items
-add-trigger           reads one trigger (JSON) on stdin and adds it to Routines/Triggers.json
+add-trigger           reads one trigger (JSON) on stdin and adds it to Routines/Triggers.json; an identical
+                      waiting trigger (operation, due time, event, context) is returned instead (existing: true)
 update-trigger <id>   reads a JSON patch (when, expires, context, operation) on stdin, for a waiting trigger
 drop-trigger <id>     [--reason <text>]
 done <id>             [--result <text>] [--status done|held|failed|dropped] records a run; refuses one that
@@ -31,6 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import config  # noqa: E402
 import store  # noqa: E402
 from vault import VaultError, framework_dir, machine, option, positional, root_from_args  # noqa: E402
+from vault import error_text  # noqa: E402
 
 NAME = 'schedule'
 ZONE = None  # the vault's timezone setting (an IANA zone), set in main; None: this computer's
@@ -179,7 +181,7 @@ def write_text(path, text):
     tmp = p.with_name(p.name + f'.{os.getpid()}.tmp')
     with open(tmp, 'w', encoding='utf-8', newline='') as f:
         f.write(text)
-    os.replace(tmp, p)
+    store.replace_file(tmp, p)
 
 
 # ---------- jobs ----------
@@ -340,6 +342,16 @@ def change_triggers(root, fn):
     render(root)
 
 
+def same_trigger(a, b):
+    """Two triggers that would do the same thing: same operation, due time, event and context."""
+    ev = lambda t: ((t.get('when') or {}).get('event') or {}).get('id')
+    try:
+        return (a.get('operation') == b.get('operation') and trigger_time(a) == trigger_time(b)
+                and ev(a) == ev(b) and (a.get('context') or []) == (b.get('context') or []))
+    except (VaultError, ValueError, TypeError):
+        return False
+
+
 def find_trigger(trs, tid):
     for t in trs:
         if t.get('id') == tid:
@@ -480,8 +492,18 @@ def cmd_add(root, fw, now, t):
     t = dict(t)
     t.setdefault('created-by', 'user')
     t.update({'id': f't-{now.strftime("%Y%m%d-%H%M")}-{os.urandom(2).hex()}', 'created': iso(now), 'status': 'pending'})
-    change_triggers(root, lambda trs: trs.append(t))
+    same = []
+
+    def add(trs):
+        same.extend(x for x in trs if x.get('status') == 'pending' and same_trigger(x, t))
+        if not same:
+            trs.append(t)
+    change_triggers(root, add)
+    if same:
+        t = same[0]
     out = {'id': t['id'], 'due': iso(trigger_time(t)), 'expires': iso(trigger_expires(t))}
+    if same:
+        out['existing'] = True
     rem = clock_reminder_needed(root, fw, now)
     if rem:
         shown = (store.read_json(state_path(root), default={}) or {}).get('reminder-shown')
@@ -838,8 +860,8 @@ def main(argv):
             emit(out, 0 if out['ok'] else 1)
         sys.exit(__doc__)
     except (VaultError, ValueError, store.LockTimeout, OSError) as e:
-        print(f'error: {e}', file=sys.stderr)
-        emit({'error': str(e)}, 1)
+        print(f'error: {error_text(e)}', file=sys.stderr)
+        emit({'error': error_text(e)}, 1)
 
 
 if __name__ == '__main__':

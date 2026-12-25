@@ -28,6 +28,7 @@ sys.path.insert(0, str(FW_DEFAULT / 'core' / 'scripts'))
 import config  # noqa: E402
 import store  # noqa: E402
 from vault import VaultError, framework_dir, option, root_from_args  # noqa: E402
+from vault import error_text  # noqa: E402
 
 NAME = 'professional-base'
 FM = re.compile(r'---\r?\n(.*?)\r?\n---\r?\n', re.S)
@@ -133,7 +134,7 @@ def write_text(path, text):
     tmp = p.with_name(p.name + f'.{os.getpid()}.tmp')
     with open(tmp, 'w', encoding='utf-8', newline='') as f:
         f.write(text)
-    os.replace(tmp, p)
+    store.replace_file(tmp, p)
 
 
 # ---------- people ----------
@@ -392,8 +393,8 @@ def main(argv):
             raise VaultError('link needs <page> <field> <other page>')
         emit(cmd_link(root, pos[0], pos[1], pos[2], '--remove' in args, '--dry-run' in args))
     except (VaultError, ValueError, OSError) as e:
-        print(f'error: {e}', file=sys.stderr)
-        emit({'error': str(e)}, 1)
+        print(f'error: {error_text(e)}', file=sys.stderr)
+        emit({'error': error_text(e)}, 1)
 
 
 def positional_args(args):

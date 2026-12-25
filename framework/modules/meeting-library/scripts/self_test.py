@@ -123,6 +123,13 @@ def match_tests(vault, tmp, v):
     code, out, _ = run('match', '--items', jfile(tmp, 'off.json', items), *v)
     check('an offer answered is not asked again', out['items'][2]['ask'] is False and out['items'][2]['offered']['answer'] == 'skip'
           and out['unclear'] == 0, out)
+    check('match keeps the event details', out['items'][1].get('recurring-id') == 'rec-retro', out)
+    run('offered', '--event-id', 'den1', '--answer', 'later', '--date', D(3), *v)
+    code, out, _ = run('match', '--items', jfile(tmp, 'off.json', items), *v)
+    check('later: not asked again within a week of the answer', out['items'][2]['ask'] is False, out)
+    code, out, _ = run('match', '--items', jfile(tmp, 'off.json', items), '--now', D(-5), *v)
+    check('later: asked again once a week has passed since the answer, whatever the event date', out['items'][2]['ask'] is True, out)
+    run('offered', '--event-id', 'den1', '--answer', 'skip', '--date', D(1), *v)
 
 
 def store_tests(vault, tmp, v):
@@ -147,6 +154,10 @@ def store_tests(vault, tmp, v):
 
     code, out, _ = run('add', '--meta', jfile(tmp, 'm1.json', meta), *v)
     check('add again is unchanged', code == 0 and not out['created'] and out['added'] == [] and len(out['unchanged']) == 2, out)
+    code, out, _ = run('add', '--meta', jfile(tmp, 'm1b.json', dict(meta, end=D(1) + 'T10:30', **{'recurring-id': 'rec-retro'})), *v)
+    filled = json.loads((mdir / 'meeting.json').read_text(encoding='utf-8')) if (mdir / 'meeting.json').exists() else {}
+    check('add fills a stored meeting\'s empty fields', code == 0 and sorted(out.get('filled') or []) == ['end', 'recurring-id']
+          and filled.get('recurring-id') == 'rec-retro', out)
 
     code, out, _ = run('match', '--items', jfile(tmp, 'i2.json', [{'title': 'Retro', 'start': D(1), 'event-id': 'e1'}]), *v)
     check('match marks stored', out['items'][0].get('stored') == rel, out)

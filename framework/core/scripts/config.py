@@ -24,6 +24,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import store  # noqa: E402
 from vault import VaultError, framework_dir, option, positional, root_from_args  # noqa: E402
+from vault import error_text  # noqa: E402
 
 KEYWORDS = {'type', 'properties', 'required', 'items', 'enum', 'default', 'description',
             'minimum', 'maximum', 'additionalProperties'}
@@ -466,8 +467,8 @@ def main(argv):
             emit(cmd_migrate(root, fw, pos[0], dry))
         sys.exit(__doc__)
     except (VaultError, ValueError, store.LockTimeout, OSError) as e:
-        print(f'error: {e}', file=sys.stderr)
-        emit({'error': str(e)}, 1)
+        print(f'error: {error_text(e)}', file=sys.stderr)
+        emit({'error': error_text(e)}, 1)
 
 
 if __name__ == '__main__':

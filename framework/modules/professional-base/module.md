@@ -1,7 +1,7 @@
 ---
 name: professional-base
 title: Professional Base
-version: 1.6
+version: 1.7
 kind: base
 requires: [personal-crm-relationships]
 folders: [Work/]
@@ -25,7 +25,7 @@ needs:
 
 # Professional Base
 
-**Module version: 1.6**
+**Module version: 1.7**
 
 **Base module: never selected on its own; pulled in by the professional modules that require it. Requires Personal CRM / Relationships, where every person page lives.**
 

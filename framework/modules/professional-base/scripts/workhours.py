@@ -24,6 +24,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import people  # noqa: E402
 from people import VaultError, framework_dir, option, root_from_args  # noqa: E402
+from vault import error_text  # noqa: E402
 
 DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
 DEFAULT_HOURS = 'mon-fri 09:00-17:00'
@@ -186,8 +187,8 @@ def main(argv):
                   'timezone': eff['timezone'], 'working-hours': eff['working-hours']})
         emit(dict(show(eff, moment(pos[1], user)), page=eff['page']))
     except (VaultError, ValueError, OSError) as e:
-        print(f'error: {e}', file=sys.stderr)
-        emit({'error': str(e)}, 1)
+        print(f'error: {error_text(e)}', file=sys.stderr)
+        emit({'error': error_text(e)}, 1)
 
 
 if __name__ == '__main__':

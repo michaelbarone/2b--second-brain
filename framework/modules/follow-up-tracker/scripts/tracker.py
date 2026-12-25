@@ -34,6 +34,7 @@ import config  # noqa: E402
 import store  # noqa: E402
 import visibility  # noqa: E402
 from vault import VaultError, framework_dir, option, root_from_args  # noqa: E402
+from vault import error_text  # noqa: E402
 
 NAME = 'follow-up-tracker'
 TYPES = ('todo', 'raise', 'waiting', 'aware')
@@ -82,7 +83,7 @@ def now():
 def load_json_file(path):
     p = Path(path or '')
     if not p.is_file():
-        raise VaultError(f'no file {path}')
+        raise VaultError(f'{path} is a folder, not a file' if Path(path).is_dir() else f'no file {path}')
     try:
         return json.loads(p.read_text(encoding='utf-8-sig'))
     except ValueError as e:
@@ -722,8 +723,8 @@ def render(root, fw):
                 tlines.append(f'- {t["id"]} {t["title"]}' + (f': {t["summary"]}' if t.get('summary') else '')
                               + (f' (last note {last["date"]})' if last else ''))
     tdir(root).mkdir(parents=True, exist_ok=True)
-    path(root, 'Tracker.md').write_text('\n'.join(lines) + '\n', encoding='utf-8', newline='\n')
-    path(root, 'Threads.md').write_text('\n'.join(tlines) + '\n', encoding='utf-8', newline='\n')
+    store.write_text(path(root, 'Tracker.md'), '\n'.join(lines) + '\n')
+    store.write_text(path(root, 'Threads.md'), '\n'.join(tlines) + '\n')
     return {'items': len(items), 'threads': len(threads)}
 
 
@@ -810,7 +811,7 @@ def main(argv):
         if cmd == 'check':
             emit(*cmd_check(root, fw))
     except (VaultError, store.LockTimeout, OSError, ValueError) as e:
-        emit({'error': str(e)}, 1)
+        emit({'error': error_text(e)}, 1)
 
 
 if __name__ == '__main__':

@@ -44,6 +44,7 @@ sys.path.insert(0, str(FW_DEFAULT / 'core' / 'scripts'))
 import config  # noqa: E402
 import store  # noqa: E402
 from vault import VaultError, framework_dir, option, root_from_args  # noqa: E402
+from vault import error_text  # noqa: E402
 
 NAME = 'people-management'
 FLAGS = {'--approved', '--as-written', '--promotion'}
@@ -90,7 +91,7 @@ def day(s):
 def load_json_file(path):
     p = Path(path or '')
     if not p.is_file():
-        raise VaultError(f'no file {path}')
+        raise VaultError(f'{path} is a folder, not a file' if Path(path).is_dir() else f'no file {path}')
     try:
         return json.loads(p.read_text(encoding='utf-8-sig'))
     except ValueError as e:
@@ -731,7 +732,7 @@ def render(root, fw, page):
               for n in reversed(notes)] or ['None.']
     p = person_dir(root, page) / 'Timeline.md'
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text('\n'.join(lines) + '\n', encoding='utf-8', newline='\n')
+    store.write_text(p, '\n'.join(lines) + '\n')
     render_team(root, fw)
 
 
@@ -753,7 +754,7 @@ def render_team(root, fw):
              '## Flags', ''] + (flagged or ['None.']) + ['', '## People', '', '| Person | Last entry | 1:1 | |', '|---|---|---|---|'] + rows
     p = Path(root) / 'Work' / 'People' / 'Team.md'
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text('\n'.join(lines) + '\n', encoding='utf-8', newline='\n')
+    store.write_text(p, '\n'.join(lines) + '\n')
 
 
 def cmd_view(root, fw, args):
@@ -847,7 +848,7 @@ def main(argv):
         if cmd == 'check':
             emit(*cmd_check(root, fw))
     except (VaultError, store.LockTimeout, OSError, ValueError) as e:
-        emit({'error': str(e)}, 1)
+        emit({'error': error_text(e)}, 1)
 
 
 if __name__ == '__main__':

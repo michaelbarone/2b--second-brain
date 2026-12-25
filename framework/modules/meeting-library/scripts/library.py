@@ -3,19 +3,21 @@
 Usage (run in place, standard library only, Python 3.11+):
   python -E -P _2b/framework/modules/meeting-library/scripts/library.py <command> --vault <root>
 
-match --items <file>              pass 1: series, type and confidence for each listed item (JSON list of title,
+match --items <file> [--now D]    pass 1: series, type and confidence for each listed item (JSON list of title,
                                   start, end, event-id, recurring-id, attendees, item-id, source); unclear items get
                                   a guess from the attendees; ignored, rejected and already stored items are marked;
                                   holiday and time-off events (kind) are no meetings, and meetings on those days
-                                  are marked day-off
+                                  are marked day-off; each item keeps its end, recurring-id and attendees
 offered --answer skip|later|keep|track (--title T | --event-id E | --recurring-id R) [--date D]
                                   remember the answer to an unmatched meeting's offer, so it isn't asked again
-                                  (later: asked again a week on); match marks it "ask": false
+                                  (later: asked again once a week has passed since the answer); match marks it "ask": false
 window [--since YYYY-MM-DD] [--now YYYY-MM-DD]
                                   the sync window: from, to (today, or --now), and whether this is the first sync
 add --meta <file>                 store a meeting or add files to it (JSON: series, title, start, end, event-id,
                                   recurring-id, attendees, visibility, project, files: [{path, kind, source,
-                                  item-id, modified}]); a changed cloud copy becomes a new dated version
+                                  item-id, modified}]); a changed cloud copy becomes a new dated version; on a
+                                  stored meeting, empty end, event-id, recurring-id, project and attendees are
+                                  filled from the JSON (listed as filled)
 summary <meeting> --file <file>   check the summary JSON and write summary.json and summary.md
 reject <meeting> --reason <text>  mark a wrong match rejected, drop its files, never match it again
 used <meeting> --by <page>        [--mark <name>] record that an output drew on the meeting (listed when its
@@ -45,6 +47,7 @@ import config  # noqa: E402
 import store  # noqa: E402
 import visibility  # noqa: E402
 from vault import VaultError, framework_dir, option, root_from_args  # noqa: E402
+from vault import error_text  # noqa: E402
 
 NAME = 'meeting-library'
 STORE = Path('Work') / 'Meetings'
@@ -129,7 +132,7 @@ def rel_of(root, p):
 def load_items(path):
     p = Path(path)
     if not p.is_file():
-        raise VaultError(f'no file {path}')
+        raise VaultError(f'{path} is a folder, not a file' if Path(path).is_dir() else f'no file {path}')
     try:
         return json.loads(p.read_text(encoding='utf-8-sig'))
     except ValueError as e:
@@ -244,7 +247,7 @@ def rebuild(root, cfg):
         target = f'{r["meeting"]}/summary.md' if r['status'] == 'summarized' else f'{r["meeting"]}/meeting.json'
         lines.append(f'- {str(r["start"])[:10]} · {label} · [{r["title"]}](<{target}>) · {r["status"]} · {r["visibility"]}')
     lib(root).mkdir(parents=True, exist_ok=True)
-    page.write_text('\n'.join(lines) + '\n', encoding='utf-8', newline='\n')
+    store.write_text(page, '\n'.join(lines) + '\n')
     old = lib(root) / 'INDEX.md'  # its name before 3.2, which clashed with Wiki/Index.md
     if old.is_file():
         t = old.read_text(encoding='utf-8')
@@ -274,11 +277,11 @@ def attendee_hit(rule, attendees):
     return len(want & have) * 2 >= len(want)
 
 
-def match_one(item, cfg, idx, people, ctxs):
+def match_one(item, cfg, idx, people, ctxs, today=None):
     title, start = item.get('title') or '', item.get('start')
     attendees = item.get('attendees') or []
     out = {'title': title, 'start': start, 'series': None, 'type': None, 'confidence': 'none', 'reason': ''}
-    for k in ('item-id', 'event-id', 'source'):
+    for k in ('end', 'item-id', 'event-id', 'recurring-id', 'attendees', 'source'):
         if item.get(k):
             out[k] = item[k]
     if item.get('kind') in DAY_OFF_KINDS:
@@ -333,7 +336,7 @@ def match_one(item, cfg, idx, people, ctxs):
     seen = next((o for o in idx.get('offered') or [] if o.get('key') == offer_key(item)), None)
     if seen:
         out['offered'] = {'answer': seen['answer'], 'date': seen['date']}
-        later_due = seen['answer'] == 'later' and start and day(start) >= day(seen['date']) + timedelta(days=7)
+        later_due = seen['answer'] == 'later' and (today or date.today()) >= day(seen['date']) + timedelta(days=7)
         out['ask'] = bool(later_due)
     else:
         out['ask'] = True
@@ -404,13 +407,14 @@ def guess(title, attendees, people, ctxs):
     return {'type': 'unclear'}
 
 
-def cmd_match(root, fw, items_file):
+def cmd_match(root, fw, items_file, now=None):
     cfg = settings(root, fw)
     items = load_items(items_file)
     if not isinstance(items, list):
         raise VaultError('--items must hold a JSON list')
     idx, people, ctxs = index_data(root), People(root, fw, cfg), contexts(root, fw)
-    res = [match_one(i, cfg, idx, people, ctxs) for i in items]
+    today = day(now) if now else date.today()
+    res = [match_one(i, cfg, idx, people, ctxs, today) for i in items]
     off = {day(i['start']) for i in items if i.get('kind') in DAY_OFF_KINDS and i.get('start')}
     for r in res:
         if r['start'] and not r.get('day-off-event') and day(r['start']) in off:
@@ -466,18 +470,24 @@ def cmd_add(root, fw, meta_file):
                     (m.get('series') == series and str(m.get('start')) == str(meta['start'])):
                 existing = m
                 break
+        filled = []
         if existing:
             d, rec, created = existing['_dir'], {k: v for k, v in existing.items() if k != '_dir'}, False
+            # a meeting stored with fewer details (from notes, say) takes the calendar's when they turn up
+            for k in ('end', 'event-id', 'recurring-id', 'project'):
+                if not rec.get(k) and meta.get(k):
+                    rec[k] = meta[k]
+                    filled.append(k)
+            if not rec.get('attendees') and meta.get('attendees'):
+                rec['attendees'] = attendee_list(meta['attendees'], people)
+                filled.append('attendees')
         else:
             d = lib(root) / safe_name(series) / f'{start.isoformat()} {safe_name(meta["title"])}'
             n = 2
             while d.exists():
                 d = lib(root) / safe_name(series) / f'{start.isoformat()} {safe_name(meta["title"])} {n}'
                 n += 1
-            attendees = []
-            for a in meta.get('attendees') or []:
-                page = people.resolve(a)
-                attendees.append({'value': a, 'page': page} if page else {'value': a})
+            attendees = attendee_list(meta.get('attendees') or [], people)
             rec = {'title': meta['title'], 'series': series, 'type': meta.get('type') or (s or {}).get('type') or 'other',
                    'start': meta['start'], 'end': meta.get('end'), 'event-id': meta.get('event-id'),
                    'recurring-id': meta.get('recurring-id'), 'attendees': attendees, 'visibility': vis,
@@ -489,7 +499,7 @@ def cmd_add(root, fw, meta_file):
         for f in meta.get('files') or []:
             src = Path(f.get('path') or '')
             if not src.is_file():
-                raise VaultError(f'no file {src}')
+                raise VaultError(f'{src} is a folder, not a file' if Path(src).is_dir() else f'no file {src}')
             kind = f.get('kind') or 'other'
             if kind not in ('transcript', 'notes', 'other'):
                 raise VaultError(f'file kind must be transcript, notes or other, not {kind}')
@@ -521,8 +531,19 @@ def cmd_add(root, fw, meta_file):
             rec['status'] = 'needs-summary' if rec['status'] in ('needs-notes', 'no-recording', 'summarized') else rec['status']
         store.write_json(d / 'meeting.json', rec)
     rebuild(root, cfg)
-    return {'meeting': rel_of(root, d), 'created': created, 'status': rec['status'], 'added': added,
-            'unchanged': unchanged, 'new-versions': versions, 'outputs-to-review': review}
+    out = {'meeting': rel_of(root, d), 'created': created, 'status': rec['status'], 'added': added,
+           'unchanged': unchanged, 'new-versions': versions, 'outputs-to-review': review}
+    if filled:
+        out['filled'] = filled
+    return out
+
+
+def attendee_list(values, people):
+    out = []
+    for a in values:
+        page = people.resolve(a)
+        out.append({'value': a, 'page': page} if page else {'value': a})
+    return out
 
 
 # ---------- summary ----------
@@ -615,7 +636,7 @@ def cmd_summary(root, fw, rel, file):
     s = {k: s.get(k, [] if k != 'overview' else '') for k in ['overview'] + [k for k, _ in ITEM_KINDS] + ['sources-read']}
     s['summarized'] = date.today().isoformat()
     store.write_json(d / 'summary.json', s)
-    (d / 'summary.md').write_text(render(rec, s, citation(rec, cfg)), encoding='utf-8', newline='\n')
+    store.write_text((d / 'summary.md'), render(rec, s, citation(rec, cfg)))
     rec['status'] = 'summarized'
     rec.setdefault('processed', {})['summarized'] = s['summarized']
     store.write_json(d / 'meeting.json', rec)
@@ -690,7 +711,7 @@ def cmd_relabel(root, fw, key):
         store.write_json(m['_dir'] / 'meeting.json', rec)
         summ = store.read_json(m['_dir'] / 'summary.json', default=None)
         if summ:
-            (m['_dir'] / 'summary.md').write_text(render(rec, summ, citation(rec, cfg)), encoding='utf-8', newline='\n')
+            store.write_text((m['_dir'] / 'summary.md'), render(rec, summ, citation(rec, cfg)))
         changed.append(rel_of(root, m['_dir']))
     rebuild(root, cfg)
     return {'series': key, 'visibility': label, 'changed': changed}
@@ -868,7 +889,7 @@ def main(argv):
         if cmd == 'match':
             if not option(args, '--items'):
                 emit({'error': 'match needs --items <file>'}, 2)
-            emit(cmd_match(root, fw, option(args, '--items')))
+            emit(cmd_match(root, fw, option(args, '--items'), option(args, '--now')))
         if cmd == 'window':
             emit(cmd_window(root, fw, option(args, '--since'), option(args, '--now')))
         if cmd == 'add':
@@ -903,7 +924,7 @@ def main(argv):
         if cmd == 'migrate':
             emit(cmd_migrate(root))
     except (VaultError, store.LockTimeout, OSError, ValueError) as e:
-        emit({'error': str(e)}, 1)
+        emit({'error': error_text(e)}, 1)
 
 
 if __name__ == '__main__':
