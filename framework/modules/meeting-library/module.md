@@ -1,7 +1,7 @@
 ---
 name: meeting-library
 title: Meeting Library
-version: 3.5
+version: 3.6
 kind: standalone
 requires: []
 replaces: [meeting-transcript-ingestion]
@@ -30,7 +30,7 @@ scaffold: [Raw/_Meeting Transcript Template.md]
 
 # Meeting Library
 
-**Module version: 3.5**
+**Module version: 3.6**
 
 **Use case:** meetings pulled into the vault once and summarized once, so prep, follow-ups and people work read short summaries instead of re-reading transcripts; and any meeting can still be ingested into the wiki as a source. Formerly Meeting Transcript Ingestion (2.2), whose `ingest-meeting` is kept unchanged. Standalone: it needs no other module. With Professional Base enabled, attendees and the people in summaries are resolved through its identifiers; without it, by page name in `Contacts/` or `People/`.
 

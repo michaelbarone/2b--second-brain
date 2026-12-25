@@ -13,7 +13,7 @@ timeline snapshot --person P --dump <record> [--date D] [--checked <export>]
                                    the record's goals, open action items, topics and focus responsibilities
                                    stored on that period's entry
 timeline freeze --person P [--date D]   stop the timeline (a leaver); everything is kept
-note add --person P --kind K --text T --source S [--citation C] [--date D] [--goals G1,G2] [--as-written] [--approved]
+note add --person P --kind K --text T --source S [--source-type T] [--citation C] [--date D] [--goals G1,G2] [--as-written] [--approved]
                                    facts (reschedule, time-off) are written directly; everything else needs --approved
 note list --person P [--since D] [--kind K]
 flags [--person P]                 the flags with their evidence
@@ -26,12 +26,13 @@ goals --person P [--dump <record> --checked <export>] | goals set --person P --g
 review-prep --person P [--since D] [--level L] [--next-level L] [--promotion] [--items <file>]
                                    the rubric's areas with what's on record for the period; with --items, the
                                    agent's gathered items checked and arranged by area. Never a rating
-view [--person P]                  regenerate Timeline.md and Work/People/Team.md
+view [--person P]                  regenerate <person> Timeline.md and Work/People/Team Overview.md
 check                              settings, timeline people without a 1:1 series, the store (for health)
 
-Store: Work/People/<person>/ (timeline.json, notes.json, goals.json, Timeline.md); Work/People/Team.md.
+Store: Work/People/<person>/ (timeline.json, notes.json, goals.json, <person> Timeline.md); Work/People/Team Overview.md
+(pages from before 6.9 named Timeline.md and Team.md are replaced).
 Settings: _2b/config/people-management.json. See modules/people-management/module.md. Output is JSON on stdout.
-Exit codes: 0 done, 1 error or problems found, 2 usage.
+Any command takes --today D for the date it treats as today. Exit codes: 0 done, 1 error or problems found, 2 usage.
 """
 import json, re, sys
 sys.dont_write_bytecode = True  # no __pycache__ inside the vault's framework copy
@@ -44,7 +45,7 @@ sys.path.insert(0, str(FW_DEFAULT / 'core' / 'scripts'))
 import config  # noqa: E402
 import store  # noqa: E402
 from vault import VaultError, framework_dir, option, root_from_args  # noqa: E402
-from vault import error_text  # noqa: E402
+from vault import check_options, error_text  # noqa: E402
 
 NAME = 'people-management'
 FLAGS = {'--approved', '--as-written', '--promotion'}
@@ -248,8 +249,10 @@ def cmd_timeline_build(root, fw, args):
     end = min(frozen or now, now)
     since = max(day(option(args, '--since')), first) if option(args, '--since') else first
     anchor = first - timedelta(days=first.weekday()) if step == 7 else first
-    wraps = {r['occurrence'] for r in (store.read_json(cadence.runs_path(root, key), default={}) or {}).get('runs') or []
-             if r['kind'] == 'wrap'}
+    runs = [r for r in (store.read_json(cadence.runs_path(root, key), default={}) or {}).get('runs') or [] if r['kind'] == 'wrap']
+    wraps = {r['occurrence'] for r in runs}
+    wrap_held = {r['held'] for r in runs if r.get('held')}  # the meeting's own date, when the wrap gave it
+    wrap_occ = {r['occurrence'] for r in runs if not r.get('held')}
     me = None
     try:
         me = library.People(root, fw, library.settings(root, fw)).user_page()
@@ -295,7 +298,9 @@ def cmd_timeline_build(root, fw, args):
             x['days-since-held'] = (day(x['date']) - day(last[-1]['start'])).days if last else None
             occ = cadence.occurrence_name(cadence_of(root, fw, key), day(x['date']))
             occ_d = occ.replace('Week of ', '')
-            x['wrapped'] = occ_d in wraps or x['date'] in wraps
+            x['wrapped'] = occ_d in wraps or x['date'] in wraps or x['date'] in wrap_held
+            if x['status'] == 'no record' and (x['date'] in wrap_held or occ_d in wrap_occ or x['date'] in wrap_occ):
+                x['status'] = 'held'  # the prep's rule: a recorded wrap counts as held, like a recording or notes
             b = cadence.briefing_path(root, key, x['date'])
             if b.is_file():
                 x['briefing'] = b.relative_to(root).as_posix()
@@ -345,8 +350,10 @@ def cmd_timeline_snapshot(root, fw, args):
     occs = sorted(cadence.all_occurrences(doc, tpl), key=lambda s: cadence.occ_date(s['title']))
     if not occs:
         raise VaultError('the record has no occurrence yet')
+    # without --date: the newest occurrence up to today (a wrap has usually just added the next one)
+    past = [o for o in occs if cadence.occ_date(o['title']) <= today()]
     occ = next((o for o in occs if cadence.occ_date(o['title']) == day(option(args, '--date'))), None) \
-        if option(args, '--date') else occs[-1]
+        if option(args, '--date') else (past[-1] if past else occs[-1])
     if not occ:
         raise VaultError(f'no occurrence for {option(args, "--date")} in the record')
     od = cadence.occ_date(occ['title'])
@@ -716,7 +723,8 @@ def render(root, fw, page):
         flags = person_flags(root, fw, page, cfg)
     except VaultError:
         flags = []
-    lines = ['---', 'type: people-timeline', f'person: "[[{page}]]"', 'visibility: private', '---', '',
+    p = timeline_page(root, page)
+    lines = page_head(p, 'people-timeline') + [f'person: "[[{page}]]"', 'visibility: private', '---', '',
              f'Private: written by `people_mgmt.py`; do not edit. Series: {tl.get("series") or "none"}'
              + (f'. Frozen {tl["frozen"]}.' if tl.get('frozen') else '.'), '', '## Flags', '']
     lines += [f'- **{f["flag"]}:** {f["text"]}' for f in flags] or ['None.']
@@ -730,10 +738,35 @@ def render(root, fw, page):
     lines += ['', '## Notes', '']
     lines += [f'- {n["date"]} **{n["kind"]}**: {n["text"]}' + (' (as written)' if n.get('as-written') else '') + f' ({n["citation"]})'
               for n in reversed(notes)] or ['None.']
-    p = person_dir(root, page) / 'Timeline.md'
     p.parent.mkdir(parents=True, exist_ok=True)
     store.write_text(p, '\n'.join(lines) + '\n')
+    drop_old(person_dir(root, page) / 'Timeline.md', 'people-timeline')
     render_team(root, fw)
+
+
+def timeline_page(root, page):
+    """<person> Timeline.md: page names stay unique across the vault (Obsidian links ignore folders and case)."""
+    return person_dir(root, page) / f'{page} Timeline.md'
+
+
+def team_page(root):
+    return Path(root) / 'Work' / 'People' / 'Team Overview.md'
+
+
+def page_head(p, kind):
+    """The kernel's frontmatter in order, keeping the page's created date; the caller adds its fields and ---."""
+    m = re.search(r'^created: (\S+)$', store.read_text(p), re.M) if Path(p).is_file() else None
+    now = today().isoformat()
+    return ['---', f'type: {kind}', f'created: {m[1] if m else now}', f'updated: {now}', f'tags: [type/{kind}]', 'aliases: []']
+
+
+def drop_old(p, kind):
+    """Remove a page an earlier version generated under the old generic name, if it's still the generated one."""
+    try:
+        if Path(p).is_file() and re.search(rf'^type: {kind}$', store.read_text(p), re.M):
+            Path(p).unlink()
+    except OSError:
+        pass
 
 
 def render_team(root, fw):
@@ -750,11 +783,12 @@ def render_team(root, fw):
         last = past[-1] if past else None
         rows.append(f'| [[{page}]] | {last["date"] if last else ""} | {last["status"] if last else "no entries"} | '
                     f'{"frozen " + tl["frozen"] if tl.get("frozen") else ("career record" if truthy(fm.get("self")) else "")} |')
-    lines = ['---', 'type: people-team', 'visibility: private', '---', '', 'Private: written by `people_mgmt.py`; do not edit.', '',
+    p = team_page(root)
+    lines = page_head(p, 'people-team') + ['visibility: private', '---', '', 'Private: written by `people_mgmt.py`; do not edit.', '',
              '## Flags', ''] + (flagged or ['None.']) + ['', '## People', '', '| Person | Last entry | 1:1 | |', '|---|---|---|---|'] + rows
-    p = Path(root) / 'Work' / 'People' / 'Team.md'
     p.parent.mkdir(parents=True, exist_ok=True)
     store.write_text(p, '\n'.join(lines) + '\n')
+    drop_old(Path(root) / 'Work' / 'People' / 'Team.md', 'people-team')
 
 
 def cmd_view(root, fw, args):
@@ -807,6 +841,7 @@ def need(args, *names):
 
 def main(argv):
     sys.stdout.reconfigure(encoding='utf-8')
+    check_options(argv, __doc__)
     cmds = ('people', 'timeline', 'note', 'flags', 'history', 'summary', 'upward', 'goals', 'review-prep', 'view', 'check')
     if not argv or argv[0] not in cmds:
         print(__doc__, file=sys.stderr)

@@ -9,7 +9,7 @@ add --file <items.json>          new items written without asking: priority rule
                                  notes, first-aware moved earlier, visibility combined from the sources
 list [--person P] [--thread T] [--type T] [--status S] [--priority P] [--due-soon] [--untouched] [--audience L]
 edit <id> --set field=value [--set ...]                text, type, person, priority, horizon, due, thread
-note <id> --text T               a dated note
+note <id> --text T [--date D] [--summary T]   a dated note; --summary also replaces the item's summary
 looks-done <id> --evidence T [--link URL]
 close <id> --status done|dropped|open --by-user        only the user closes, drops or reopens
 report                           the report's sections for the current or last run
@@ -34,7 +34,7 @@ import config  # noqa: E402
 import store  # noqa: E402
 import visibility  # noqa: E402
 from vault import VaultError, framework_dir, option, root_from_args  # noqa: E402
-from vault import error_text  # noqa: E402
+from vault import check_options, error_text  # noqa: E402
 
 NAME = 'follow-up-tracker'
 TYPES = ('todo', 'raise', 'waiting', 'aware')
@@ -761,6 +761,7 @@ def emit(obj, code=0):
 
 def main(argv):
     sys.stdout.reconfigure(encoding='utf-8')
+    check_options(argv, __doc__)
     cmds = ('run', 'cursor', 'add', 'list', 'edit', 'note', 'looks-done', 'close', 'report', 'threads', 'mentions',
             'promote', 'view', 'check')
     if not argv or argv[0] not in cmds:

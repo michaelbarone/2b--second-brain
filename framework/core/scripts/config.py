@@ -11,7 +11,8 @@ Usage (run in place, standard library only, Python 3.11+):
 
 <name> is a module slug (schema modules/<slug>/config.schema.json) or a shared file's name
 (schema core/config/<name>.schema.json). The vault's file, _2b/config/<name>.json, holds only the values
-the vault set, plus "config-version"; defaults come from the schema. <path> is dotted: series.0.name.
+the vault set, plus "config-version"; defaults come from the schema (set to the default value removes the
+vault's own value instead of writing it). <path> is dotted: series.0.name.
 <value> is read as JSON when it parses (8, true, ["a","b"], {"k": 1}) and as a plain string otherwise.
 --framework <folder> reads schemas from another framework folder (tests and the build).
 
@@ -24,7 +25,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import store  # noqa: E402
 from vault import VaultError, framework_dir, option, positional, root_from_args  # noqa: E402
-from vault import error_text  # noqa: E402
+from vault import check_options, error_text  # noqa: E402
 
 KEYWORDS = {'type', 'properties', 'required', 'items', 'enum', 'default', 'description',
             'minimum', 'maximum', 'additionalProperties'}
@@ -341,7 +342,14 @@ def change(root, fw, name, path, fn, dry):
 
 def cmd_set(root, fw, name, path, raw, dry):
     value = parse_value(raw)
-    return change(root, fw, name, path, lambda over, parts, eff: set_at(over, parts, value, eff), dry)
+    dflt = defaults(load_schema(fw, name))
+
+    def fn(over, parts, eff):
+        # a value equal to the default isn't written: the vault's file holds only what differs
+        if value is not None and not any(p.isdigit() for p in parts) and get_at(dflt, parts) == value:
+            return unset_at(over, parts)[0]
+        return set_at(over, parts, value, eff)
+    return change(root, fw, name, path, fn, dry)
 
 
 def cmd_unset(root, fw, name, path, dry):
@@ -438,6 +446,7 @@ def emit(obj, code=0):
 
 def main(argv):
     sys.stdout.reconfigure(encoding='utf-8')
+    check_options(argv, __doc__)
     cmds = {'show', 'get', 'set', 'unset', 'validate', 'migrate', 'check-schema'}
     if not argv or argv[0] not in cmds:
         sys.exit(__doc__)

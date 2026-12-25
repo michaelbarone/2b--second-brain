@@ -70,6 +70,12 @@ def main():
         data = json.loads(cfg.read_text(encoding='utf-8'))
         check('set writes overrides only', code == 0 and data == {'config-version': 2, 'gap-days': 14}, data)
 
+        code, out, _ = run('config.py', 'set', 'demo', 'mode', 'quiet', *v)
+        check('set to the default writes nothing', code == 0 and 'mode' not in json.loads(cfg.read_text(encoding='utf-8')), out)
+        code, out, _ = run('config.py', 'set', 'demo', 'gap-days', '14', '--dryrun', *v)
+        check('an unknown option is refused before anything runs', code == 2 and 'unknown option --dryrun' in out['error'], out)
+        code, out, _ = run('schedule.py', '--help')
+        check('--help prints the usage', code == 0 and 'add-trigger' in str(out), out)
         code, out, _ = run('config.py', 'set', 'demo', 'gap-days', '0', *v)
         check('set refuses below minimum', code == 1 and json.loads(cfg.read_text(encoding='utf-8'))['gap-days'] == 14, out)
         code, out, _ = run('config.py', 'set', 'demo', 'mode', 'loud', *v)
@@ -381,6 +387,21 @@ def store_tests(vault, tmp):
         store.write_text(target, 'hello\n')
     finally:
         os.replace = real
+    import builtins
+    real_open, opens = builtins.open, []
+
+    def held(f, *a, **k):
+        if str(f) == str(target):
+            opens.append(f)
+            if len(opens) < 3:
+                raise PermissionError(13, 'in use', str(f))
+        return real_open(f, *a, **k)
+    builtins.open = held
+    try:
+        text = store.read_text(target)
+    finally:
+        builtins.open = real_open
+    check('a read retries while the file is busy', text == 'hello\n' and len(opens) == 3, opens)
     check('a save retries while the file is busy', target.read_text(encoding='utf-8') == 'hello\n' and len(calls) == 3, calls)
     check('a write removes the placeholders above it, up to the vault root',
           not (vault / 'Work' / '.gitkeep').exists() and not (vault / 'Work' / 'Notes' / '.gitkeep').exists()

@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import config  # noqa: E402
 import visibility  # noqa: E402
 from vault import VaultError, framework_dir, option, positional, root_from_args  # noqa: E402
-from vault import error_text  # noqa: E402
+from vault import check_options, error_text  # noqa: E402
 
 NAME = 'sources'
 LABELS = ['returned', 'checked and empty', 'permission denied', 'errored', 'not connected']
@@ -137,6 +137,7 @@ def emit(obj, code=0):
 
 def main(argv):
     sys.stdout.reconfigure(encoding='utf-8')
+    check_options(argv, __doc__)
     if not argv or argv[0] not in ('list', 'resolve', 'check', 'header'):
         sys.exit(__doc__)
     cmd, rest = argv[0], argv[1:]

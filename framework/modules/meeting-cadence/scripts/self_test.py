@@ -116,6 +116,11 @@ def plan_tests(vault, tmp, v):
     check('plan: holidays within four weeks not yet listed, and attendees without a page',
           out.get('holidays-new') == ['2026-12-22', '2027-01-01']
           and out.get('attendees-without-page') == [{'attendee': 'dana@example.com', 'meetings': ['Sam / Me']}], out)
+    code, out, _ = run('plan', '--calendar', jfile(tmp, 'cal5.json', cal + [
+        {'title': 'Coffee with a recruiter', 'start': '2026-12-21T16:00', 'attendees': ['me@example.com', 'rec@example.com']}]),
+        '--now', '2026-12-21', *v)
+    check('plan --now, and attendees of personal events aren\'t offered pages', code == 0 and out['days'] == ['2026-12-21']
+          and not any(a['attendee'] == 'rec@example.com' for a in out.get('attendees-without-page') or []), out)
     code, out, _ = run('plan', '--calendar', calf, '--week-of', '2026-12-23', *v)
     check('plan --week-of: the week holding the date', code == 0 and out['days'][0] == '2026-12-21' and len(out['days']) == 7
           and len(out['meetings']) == 3, out)
@@ -184,6 +189,7 @@ def record_tests(vault, tmp, v):
     code, out, _ = run('carry', '--series', '1on1-sam', '--date', '2026-12-14', '--dump', str(rec), *v)
     check('carry lists open topics', code == 0 and [(t['n'], t['text']) for t in out['topics']] ==
           [(1, 'Promotion timeline'), (2, 'On-call load')], out)
+    check('carry names the topic headings', code == 0 and {t['heading'] for t in out['topics']} <= {"Sam's topics", "Alex's topics"}, out)
     dec = jfile(tmp, 'dec.json', [{'n': 1, 'outcome': 'partly', 'text': 'Promotion: confirm the review date'},
                                   {'n': 2, 'outcome': 'not'}])
     code, out, _ = run('carry', '--series', '1on1-sam', '--date', '2026-12-14', '--dump', str(rec), '--decisions', dec,
@@ -340,7 +346,7 @@ def other_tests(vault, tmp, v):
     p = vault / 'Work' / 'Briefings' / '2026-12-21' / '1on1-sam 2026-12-21.md'
     bt = p.read_text(encoding='utf-8')
     check('briefing saved and refreshed', code == 0 and out['refreshed'] == 1 and 'visibility: private' in bt
-          and 'tags: [type/briefing, status/active]' in bt and re.search(r'^updated: \S+[+-]\d\d:\d\d$', bt, re.M), out)
+          and 'tags: [type/briefing, status/active]' in bt and re.search(r'^updated: \d{4}-\d\d-\d\d$', bt, re.M), out)
     b2 = write(Path(tmp) / 'b2.md', '# Briefing: my own title\n\nNotes.\n')
     run('briefing', 'save', '--series', '1on1-sam', '--date', '2026-12-21', '--file', str(b2), *v)
     check('briefing keeps one title', p.read_text(encoding='utf-8').count('\n# ') == 1, p.read_text(encoding='utf-8'))
@@ -476,6 +482,22 @@ def record_fix_tests(vault, tmp, v):
     bt = (vault / out.get('path', 'x')).read_text(encoding='utf-8') if code == 0 else ''
     check('the briefing shows a link-only document', '](https://docs.example/their)' in bt and bt.startswith('---\ntype: briefing\n'), (out, err, bt))
     cfgp.write_text(keep, encoding='utf-8')
+    ar = vault / 'Work' / 'Cadence' / 'atlas' / 'atlas Record.md'
+    write(ar, '---\ntype: meeting-record\n---\n\n# Week of 2026-12-21\n\n## Goals and milestones\n\nShip v1 by March\n- Milestone: beta\n\n'
+              '## Action items\n\n- [ ] Sam: write the plan\n- [x] Done one\n\n## Risks and blockers\n\n- Vendor late\n')
+    code, out, err = run('occurrence', '--series', 'atlas', '--date', '2026-12-28', '--dump', str(ar), *v)
+    c = out.get('carried') or {} if code == 0 else {}
+    check('a project carries goal lines as written and keeps open items\' checkboxes',
+          c.get('Goals and milestones') == ['Ship v1 by March', '- Milestone: beta']
+          and c.get('Action items') == ['- [ ] Sam: write the plan (carried from 2026-12-21)']
+          and c.get('Risks and blockers') == ['- Vendor late (carried from 2026-12-21)'], (out, err))
+    gb = '### Goals\n\nGoal G1: Ship\nSet: 2026-12-01 \u00b7 Target: TBD \u00b7 Status: On track\nSuccess criteria:\n- [ ] Tests pass\n\nProgress this week:\n'
+    yr = write(vault / 'Work' / 'Cadence' / '1on1-sam' / 'Years.md',
+               '# 2027\n\n## Goal tracker\n\n## Week of 2027-01-04\n\n' + gb + '\n'
+               '# 2026\n\n## Goal tracker\n\n## Week of 2026-12-28\n\n' + gb + '- moved forward\n')
+    code, out, err = run('goals', '--series', '1on1-sam', '--dump', str(yr), '--year', '2027', *v)
+    g1 = next((g for g in out.get('goals') or [] if g['id'] == 'G1'), {}) if code == 0 else {}
+    check('a goal only carried into the new year keeps the date it was last discussed', g1.get('last') == '2026-12-28', (out, err))
 
 
 def focus_tests(vault, tmp, v):

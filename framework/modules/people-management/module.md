@@ -1,7 +1,7 @@
 ---
 name: people-management
 title: People Management
-version: 1.3
+version: 1.4
 kind: standalone
 requires: [professional-base, meeting-cadence]
 folders: [Work/People/]
@@ -29,13 +29,13 @@ needs:
 
 # People Management
 
-**Module version: 1.3**
+**Module version: 1.4**
 
 **Requires Professional Base (people, relationships, working hours, guidance for outputs) and Meeting Cadence (1:1 series, records, briefings, Wrap Review; it brings Meeting Library).**
 
 **Use case:** a private, cadence-by-cadence history of each person the user manages, and of the user's own career: how the 1:1s went, what the records showed, notes taken when something worth noting came up, and early flags. From that record, on request, it drafts feedback and development plans and prepares the material for a performance review or a promotion. It doesn't do the review: the user writes it and decides any rating.
 
-- **Folders:** `Work/People/<person>/` per person: `timeline.json`, `notes.json`, `goals.json` and the readable `Timeline.md`; `Work/People/Team.md`, the team overview (flags first, then each person's last entry). All written only by `people_mgmt.py`, all `private`.
+- **Folders:** `Work/People/<person>/` per person: `timeline.json`, `notes.json`, `goals.json` and the readable `<person> Timeline.md`; `Work/People/Team Overview.md`, the team overview (flags first, then each person's last entry). All written only by `people_mgmt.py`, all `private`.
 - **Settings:** `_2b/config/people-management.json` (schema `modules/people-management/config.schema.json`), through `Operation: config people-management`: `flags` (each on or off, with its threshold), the `rubric` review prep is arranged by when no company rubric is registered (levels, assessment areas with expectations per level, the 1-5 meanings of what evidence looks like), `references` (the company's rubric and ladder source IDs, read first), `summary-period` (default `quarter`) and `history-entries` (6).
 - **When enabled:** no setup questions. Offer `timeline: true` for each report (a contact page field), and to register the company's rubric and ladder as sources (`Operation: config sources`). Later is fine. In a vault with `work-options`, Professional Base's `work-setup` does both.
 

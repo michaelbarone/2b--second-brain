@@ -4,12 +4,13 @@ the work review, briefings, the run log, ceremony topics and project closing.
 Usage (run in place, standard library only, Python 3.11+):
   python -E -P _2b/framework/modules/meeting-cadence/scripts/cadence.py <command> --vault <root>
 
-plan --calendar <file> [--date D | --next-week | --week-of D] [--series K]
+plan --calendar <file> [--date D | --next-week | --week-of D] [--series K] [--now D]
                          which series meet (calendar events as a JSON list: title, start, end, event-id,
                          recurring-id, attendees, kind: holiday|out-of-office for days off; times without a UTC
                          offset are in the user's timezone): occurrence name, window, last wrapped, sub-meeting,
                          trigger times, and the days off (no meetings prepped on them); --week-of: the week
-                         holding D; a skipped unmatched meeting says whether to offer it (ask, from library.py offered)
+                         holding D; a skipped unmatched meeting says whether to offer it (ask, from library.py offered);
+                         --now: the date taken as today; attendees-without-page covers series meetings only
 occurrence --series K --date D [--dump <doc>] [--checked <export>] [--out <file>] [--dry-run]
                          the new occurrence's outline with goal blocks and open items carried, where to insert it,
                          the sections the agent may write; a missing year section comes first; a local record
@@ -67,7 +68,7 @@ import config  # noqa: E402
 import store  # noqa: E402
 import visibility  # noqa: E402
 from vault import VaultError, framework_dir, option, root_from_args  # noqa: E402
-from vault import error_text  # noqa: E402
+from vault import check_options, error_text  # noqa: E402
 
 NAME = 'meeting-cadence'
 TYPES = ('1on1-user-leads', '1on1-other-leads', 'standing-group', 'project', 'ceremony')
@@ -642,17 +643,22 @@ def carried_items(doc, prev, tpl, history=None, checked=None, new_date=None):
                 lines = goal_block({'id': ph['id'] if ph else next_goal_id(used), 'text': ''}, new_date or d, d)
             out[dst] = lines
             continue
-        for text, _ in items_of(sub(doc, prev, src)):
+        for text, bullet in items_of(sub(doc, prev, src)):
             if mode == 'goals':
                 g = goal_fields(text)
                 if g and finished(g.get('status')):
                     continue
                 if not g and is_done(text, pd, checked):
                     continue
-            elif is_done(text, pd, checked):
+                # a project's goal or milestone stands until it's met: carried in the form it was written, unmarked
+                out.setdefault(dst, []).append(('- ' if bullet else '') + text)
+                continue
+            if is_done(text, pd, checked):
                 continue
             line = carry_line(CHECKBOX.sub('', text), d)
-            out.setdefault(dst, []).append(('- [ ] ' if dst in tpl.get('checkbox', ()) else '- ') + line)
+            # an open item keeps its checkbox (or gets one where the section uses them)
+            box = CHECKBOX.match(text) or dst in tpl.get('checkbox', ())
+            out.setdefault(dst, []).append(('- [ ] ' if box else '- ') + line)
     return out
 
 
@@ -684,7 +690,8 @@ def cmd_plan(root, fw, args):
     events = load_json_file(option(args, '--calendar'))
     if not isinstance(events, list):
         raise VaultError('--calendar must hold a JSON list of events')
-    base = day(option(args, '--date') or date.today().isoformat())
+    today = day(option(args, '--now')) if option(args, '--now') else date.today()
+    base = day(option(args, '--date') or today.isoformat())
     if option(args, '--week-of'):
         base = day(option(args, '--week-of'))
         base -= timedelta(days=base.weekday())
@@ -704,7 +711,6 @@ def cmd_plan(root, fw, args):
         for sm in entry.get('sub-meetings') or []:
             subs[sm['series']] = (gkey, sm)
     meetings, skipped = [], []
-    today = date.today()
     # the calendar is the source of truth: a holiday or the user's own all-day time off makes the day a day off
     off = sorted({day(ev['start']).isoformat() for ev in events
                   if ev.get('start') and ev.get('kind') in ('holiday', 'out-of-office') and day(ev['start']) in days})
@@ -713,10 +719,13 @@ def cmd_plan(root, fw, args):
                     if ev.get('start') and ev.get('kind') in ('holiday', 'out-of-office')
                     and base <= day(ev['start']) <= base + timedelta(weeks=4)} - known)
     strangers = {}
-    for ev in events:  # attendees without a page, over the same four weeks as holidays
+    plain_idx = {k: idx.get(k) or [] for k in ('meetings', 'rejected', 'offered')}
+    for ev in events:  # attendees without a page in series meetings, over the same four weeks as holidays
         if not ev.get('start') or ev.get('kind') in ('holiday', 'out-of-office') \
                 or not base <= day(ev['start']) <= base + timedelta(weeks=4):
             continue
+        if not library.match_one(ev, lcfg, plain_idx, people, ctxs, today).get('series'):
+            continue  # a personal or unmatched event: its attendees aren't offered pages
         for a in ev.get('attendees') or []:
             a = a.get('email') if isinstance(a, dict) else a
             if a and not people.resolve(a) and not people.is_user(a):
@@ -845,6 +854,7 @@ def ensure_local_record(root, key, lib, rec, dump, dry=False):
                if rec.get('their-doc') else ''))
     with open(p, 'x', encoding='utf-8', newline='\n') as f:
         f.write(text)
+    store.drop_placeholders(p)
     return p.relative_to(root).as_posix()
 
 
@@ -872,6 +882,7 @@ def ensure_project_page(root, key, lib, entry, dry=False):
             f'## Closing summary\n')
     with open(p, 'x', encoding='utf-8', newline='\n') as f:
         f.write(text)
+    store.drop_placeholders(p)
     return rel
 
 
@@ -980,7 +991,7 @@ def cmd_carry(root, fw, args):
             if is_done(text, d, checked):
                 continue
             n += 1
-            topics.append({'n': n, 'section': sec, 'text': text})
+            topics.append({'n': n, 'section': sec, 'heading': display(sec), 'text': text})
     out = {'series': key, 'occurrence': occ['path'], 'topics': topics}
     nxt = option(args, '--next')
     if not (option(args, '--decisions') or '--missed' in args):
@@ -1050,7 +1061,7 @@ def cmd_goals(root, fw, key, dump, year, out, checked_file=None):
     # IDs come from every occurrence so far; the tracker shows this year's
     history = goal_history(doc, tpl, all_occurrences(doc, tpl), checked)
     mine = {id(o) for o in occurrences(doc, tpl, ysec)}
-    goals, seen = {}, {}
+    goals, seen, spoken = {}, {}, {}
     for n, (occ, gs) in enumerate(history):
         od = occ_date(occ['title']).isoformat()
         for g in gs:
@@ -1060,10 +1071,14 @@ def cmd_goals(root, fw, key, dump, year, out, checked_file=None):
             discussed = (before is None or bool(g['progress']) or g['status'] != before['status']
                          or criteria_sig(g) != criteria_sig(before))
             seen[g['id']] = g
+            if discussed:
+                spoken[g['id']] = (od, n, occ)  # the last occurrence that changed it, in any year
             if id(occ) not in mine:
                 continue
-            row = goals.setdefault(g['id'], {'id': g['id'], 'set': g['set'] or od, 'last': od, 'last-n': n,
-                                             'occurrence': occ['path'], 'link': goal_link(doc, occ)})
+            # a goal only carried into this year's first occurrence keeps the date it was last discussed
+            lo, ln, locc = spoken.get(g['id'], (od, n, occ))
+            row = goals.setdefault(g['id'], {'id': g['id'], 'set': g['set'] or od, 'last': lo, 'last-n': ln,
+                                             'occurrence': locc['path'], 'link': goal_link(doc, locc)})
             row.update(text=g['text'], target=g['target'] or row.get('target', ''), status=g['status'] or row.get('status', ''),
                        format=g['format'], **{'criteria-met': [c['text'] for c in g['criteria'] if c['done'] and not c['changed']],
                                               'criteria-open': [c['text'] for c in g['criteria'] if not c['done'] and not c['changed']]})
@@ -1665,7 +1680,8 @@ def cmd_briefing(root, fw, action, key, d, file, changed=None):
                 'text': p.read_text(encoding='utf-8') if p.is_file() else None}
     body = Path(file or '').read_text(encoding='utf-8') if file and Path(file).is_file() else None
     if body is None:
-        raise VaultError('briefing save needs --file <file>')
+        raise VaultError(f'{file} is a folder, not a file' if file and Path(file).is_dir()
+                         else f'no file {file}' if file else 'briefing save needs --file <file>')
     if changed:
         notes = [x for x in Path(changed).read_text(encoding='utf-8').splitlines() if x.strip()] if Path(changed).is_file() else None
         if notes is None:
@@ -1681,7 +1697,7 @@ def cmd_briefing(root, fw, action, key, d, file, changed=None):
     if p.is_file():
         m = re.search(r'^created: (\S+)$', p.read_text(encoding='utf-8'), re.M)
         created = m[1] if m else created
-    head = ['---', 'type: briefing', f'created: {created}', f'updated: {stamp_now()}', 'tags: [type/briefing, status/active]',
+    head = ['---', 'type: briefing', f'created: {created}', f'updated: {date.today().isoformat()}', 'tags: [type/briefing, status/active]',
             'aliases: []', f'series: {key}', f'date: {day(d).isoformat()}', 'visibility: private', f'refreshed: {refreshed}', '---', '']
     body = re.sub(r'\A\s*# [^\n]*\n+', '', body)  # the script writes the one title
     head += [f'# Briefing: {lib.get("name") or key} {day(d).isoformat()}', '']
@@ -2094,6 +2110,7 @@ def need(args, *names):
 
 def main(argv):
     sys.stdout.reconfigure(encoding='utf-8')
+    check_options(argv, __doc__)
     cmds = ('plan', 'occurrence', 'carry', 'goals', 'section-map', 'work-review', 'briefing', 'run', 'topics', 'project',
             'guide', 'check', 'review', 'goal-apply', 'uncarry', 'messages', 'links', 'focus')
     if not argv or argv[0] not in cmds:

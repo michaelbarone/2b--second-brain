@@ -5,7 +5,7 @@ replaces the target in one step, so a crash never leaves half a file. update_jso
 (<name>.lock beside the target) while it reads, changes and writes, so a scheduled run and an on-demand
 run can't overwrite each other's changes. A lock older than STALE_SECONDS is taken to be left over from
 a run that crashed, and is removed. A replace that finds the target briefly held (a sync client or an
-editor reading it) is retried for a few seconds before it fails. Once a file is written, the empty-folder
+editor reading it) is retried for a few seconds before it fails, and so is a read (read_text). Once a file is written, the empty-folder
 placeholders (.gitkeep) in its folder and the folders above it, up to the vault root, are removed: git
 keeps those folders through the file now.
 """
@@ -93,11 +93,23 @@ def write_text(path, text):
     drop_placeholders(p)
 
 
+def read_text(path):
+    """A file's text with its line endings as they are, retried while another program briefly holds it."""
+    for i in range(REPLACE_TRIES):
+        try:
+            with open(path, encoding='utf-8', newline='') as f:
+                return f.read()
+        except PermissionError:
+            if i == REPLACE_TRIES - 1 or Path(path).is_dir():
+                raise
+            time.sleep(REPLACE_PAUSE)
+
+
 def read_json(path, default=None):
     p = Path(path)
     if not p.is_file():
         return default
-    return json.loads(p.read_text(encoding='utf-8'))
+    return json.loads(read_text(p))
 
 
 def write_json(path, data):

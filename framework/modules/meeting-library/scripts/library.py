@@ -47,7 +47,7 @@ import config  # noqa: E402
 import store  # noqa: E402
 import visibility  # noqa: E402
 from vault import VaultError, framework_dir, option, root_from_args  # noqa: E402
-from vault import error_text  # noqa: E402
+from vault import check_options, error_text  # noqa: E402
 
 NAME = 'meeting-library'
 STORE = Path('Work') / 'Meetings'
@@ -239,7 +239,7 @@ def rebuild(root, cfg):
     page = lib(root) / 'Meeting Index.md'
     m = re.search(r'^created: (\S+)$', page.read_text(encoding='utf-8'), re.M) if page.is_file() else None
     today = date.today().isoformat()
-    lines = ['---', 'type: system', f'created: {m[1] if m else today}', f'updated: {today}', 'tags: [type/system, status/active]',
+    lines = ['---', 'type: system', f'created: {m[1] if m else today}', f'updated: {today}', 'tags: [type/system]',
              'aliases: []', 'visibility: private', 'generated-by: library.py', '---', '',
              '# Meeting Index', '', 'Written by `library.py`; do not edit. Newest first.', '']
     for r in rows:
@@ -873,6 +873,7 @@ def emit(obj, code=0):
 
 def main(argv):
     sys.stdout.reconfigure(encoding='utf-8')
+    check_options(argv, __doc__)
     cmds = ('match', 'window', 'add', 'summary', 'reject', 'used', 'status', 'finish', 'query', 'show', 'index', 'migrate', 'relabel', 'offered')
     if not argv or argv[0] not in cmds:
         print(__doc__, file=sys.stderr)

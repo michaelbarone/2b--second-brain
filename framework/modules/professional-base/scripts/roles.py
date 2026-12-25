@@ -38,7 +38,7 @@ import config  # noqa: E402
 import people  # noqa: E402
 import store  # noqa: E402
 from vault import VaultError, framework_dir, option, root_from_args  # noqa: E402
-from vault import error_text  # noqa: E402
+from vault import check_options, error_text  # noqa: E402
 
 NAME = 'professional-base'
 FLAGS = {'--dry-run'}
@@ -521,6 +521,8 @@ def cmd_change(root, fw, rid, args):
 def people_json(path):
     if not path:
         raise VaultError('--file <changes> is needed')
+    if Path(path).is_dir():
+        raise VaultError(f'{path} is a folder, not a file')
     try:
         data = json.loads(Path(path).read_text(encoding='utf-8'))
     except (OSError, ValueError) as e:
@@ -604,6 +606,7 @@ def positional_args(args):
 
 def main(argv):
     sys.stdout.reconfigure(encoding='utf-8')
+    check_options(argv, __doc__)
     cmds = ('list', 'show', 'examples', 'add', 'change', 'changes', 'check')
     if not argv or argv[0] not in cmds:
         print(__doc__)

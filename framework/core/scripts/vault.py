@@ -9,6 +9,7 @@ record-health  reads one health result (a JSON object) on stdin and stores it in
                under this machine's name, keeping other machines' results.
 
 Output is JSON on stdout; messages go to stderr. Exit codes: 0 done, 1 error, 2 needs the user's input.
+Every script takes --help (its usage) and refuses an option its usage doesn't name (check_options).
 Other scripts import this file: put core/scripts/ on sys.path by its path relative to the script.
 """
 import json, platform, sys
@@ -21,6 +22,20 @@ MIN_PYTHON = (3, 11)
 
 class VaultError(Exception):
     """A problem the caller should report and stop on (exit code 1)."""
+
+
+def check_options(args, doc):
+    """--help prints the script's usage and exits 0; an option the usage text doesn't name stops the script
+    (exit 2) before it reads or writes anything, so a mistyped preview flag can never write."""
+    if '--help' in args or '-h' in args:
+        print(doc)
+        sys.exit(0)
+    import re
+    known = set(re.findall(r'--[a-z][a-z0-9-]*', doc or '')) | {'--vault', '--framework'}
+    bad = sorted({a for a in args if a.startswith('--') and a not in known})
+    if bad:
+        print(json.dumps({'error': f'unknown option {", ".join(bad)}: run with --help for the usage'}))
+        sys.exit(2)
 
 
 def error_text(e):
@@ -142,6 +157,7 @@ def emit(obj, code=0):
 
 def main(argv):
     sys.stdout.reconfigure(encoding='utf-8')
+    check_options(argv, __doc__)
     if not argv or argv[0] not in ('info', 'record-health'):
         sys.exit(__doc__)
     try:

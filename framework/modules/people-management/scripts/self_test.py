@@ -3,7 +3,7 @@
 Usage: python -E -P modules/people-management/scripts/self_test.py      (exit code 0 when every check passes)
 The build runs it on every release; it writes only inside a temporary folder it removes afterwards.
 """
-import json, subprocess, sys, tempfile
+import json, re, subprocess, sys, tempfile
 sys.dont_write_bytecode = True  # no __pycache__ inside the vault's framework copy
 from pathlib import Path
 
@@ -97,6 +97,17 @@ def tests(vault, tmp, v):
     e14 = next((e for e in tl.get('entries') or [] if e['period'] == '2026-12-14'), {})
     check('timeline entry details', e14.get('days-since-held') == 12 and e14.get('briefing') == 'Work/Briefings/2026-12-14/1on1-sam 2026-12-14.md'
           and tl['entries'][0]['wrapped'] is True and e14.get('citation') == '1on1-sam/2026-12-14 Sam', e14)
+    runs_p = vault / 'Work' / 'Cadence' / '1on1-sam' / 'runs.json'
+    keep_runs = runs_p.read_text(encoding='utf-8')
+    runs_p.write_text(json.dumps({'runs': json.loads(keep_runs)['runs'] + [
+        {'kind': 'wrap', 'occurrence': '2026-12-21', 'held': '2026-12-22', 'at': '2026-12-22T11:00:00'}]}), encoding='utf-8')
+    code, out, err = run('timeline', 'build', '--person', 'Sam Lee', '--calendar', jfile(tmp, 'cal-w.json', cal + [
+        {'start': '2026-12-22T10:00', 'event-id': 'e22'}]), *TODAY, *v)
+    tlw = json.loads((vault / 'Work' / 'People' / 'Sam Lee' / 'timeline.json').read_text(encoding='utf-8')) if code == 0 else {}
+    check('a 1:1 with a recorded wrap is held on the timeline, as in the prep',
+          ('2026-12-21', 'held') in [(e['period'], e['status']) for e in tlw.get('entries') or []], (tlw, err))
+    runs_p.write_text(keep_runs, encoding='utf-8')
+    run('timeline', 'build', '--person', 'Sam Lee', '--calendar', jfile(tmp, 'cal.json', cal), *TODAY, *v)
     code, out, _ = run('timeline', 'build', '--person', 'Bo Chan', *v)
     check('no timeline without timeline: true', code == 1 and 'timeline: true' in out['error'], out)
 
@@ -106,6 +117,11 @@ def tests(vault, tmp, v):
                                                         ['[ ] Sam: write the runbook', '[ ] Alex: book the room'], '2026-11-30')
           + record(['Kickoff'], ['[ ] Plan approved'], ['[ ] Sam: write the runbook (carried from 2026-11-23)'], '2026-11-23'))
     code, out, err = run('timeline', 'snapshot', '--person', 'Sam Lee', '--dump', str(rec), '--date', '2026-11-23', *v)
+    rec_text = rec.read_text(encoding='utf-8')
+    rec.write_text(rec_text + record([], ['[ ] Plan approved'], [], '2026-12-28'), encoding='utf-8')
+    code, out, err = run('timeline', 'snapshot', '--person', 'Sam Lee', '--dump', str(rec), *TODAY, *v)
+    check('a snapshot without --date skips an occurrence after today (the one a wrap just built)', code == 0 and out['entry'] == '2026-12-02', (out, err))
+    rec.write_text(rec_text, encoding='utf-8')
     code, out, err = run('timeline', 'snapshot', '--person', 'Sam Lee', '--dump', str(rec), *v)
     snap = out.get('snapshot') if code == 0 else {}
     check('snapshot goals, criteria, open actions and topics', code == 0 and out['entry'] == '2026-12-02'
@@ -184,9 +200,14 @@ def tests(vault, tmp, v):
     check('review prep shows roles apart from the rubric', code == 0 and out['context']['roles'][0]['name'] == 'QA engineer'
           and 'never a grade' in out['context']['roles-note'] and out['context']['focus'][0]['id'] == 'F1', out)
 
+    old_tl = write(vault / 'Work' / 'People' / 'Sam Lee' / 'Timeline.md', '---\ntype: people-timeline\n---\n')
+    old_team = write(vault / 'Work' / 'People' / 'Team.md', '---\ntype: people-team\n---\n')
     code, out, _ = run('view', *v)
-    tmd = (vault / 'Work' / 'People' / 'Sam Lee' / 'Timeline.md').read_text(encoding='utf-8')
-    team = (vault / 'Work' / 'People' / 'Team.md').read_text(encoding='utf-8')
+    tmd = (vault / 'Work' / 'People' / 'Sam Lee' / 'Sam Lee Timeline.md').read_text(encoding='utf-8')
+    team = (vault / 'Work' / 'People' / 'Team Overview.md').read_text(encoding='utf-8')
+    check('pages have unique names and the kernel\'s frontmatter; old generic pages are removed', not old_tl.exists() and not old_team.exists()
+          and re.match(r'---\ntype: people-timeline\ncreated: \S+\nupdated: \S+\ntags: \[type/people-timeline\]\naliases: \[\]\nperson: ', tmd)
+          and team.startswith('---\ntype: people-team\ncreated: '), tmd)
     check('views', code == 0 and 'visibility: private' in tmd and '| 2026-12-09 | not held |' in tmd
           and '[[Sam Lee]]' in team and team.index('## Flags') < team.index('## People'), tmd)
     code, out, _ = run('check', *v)

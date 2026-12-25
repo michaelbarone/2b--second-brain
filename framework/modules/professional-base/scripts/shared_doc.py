@@ -44,7 +44,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[2] / 'core' / 'scripts'))
 import store  # noqa: E402
 from vault import VaultError, option, safe_path  # noqa: E402
-from vault import error_text  # noqa: E402
+from vault import check_options, error_text  # noqa: E402
 
 SEP = ' > '
 BULLET = re.compile(r'^(\s*)[-*]\s+(.*)$')
@@ -293,8 +293,7 @@ def load_confluence(d):
 
 
 def read_raw(p):
-    with open(p, encoding='utf-8', newline='') as f:
-        return f.read()
+    return store.read_text(p)
 
 
 def load_local(p):
@@ -528,18 +527,20 @@ def confluence_call(doc, body):
 
 
 def local_lines(lines):
-    """Markdown lines for a local page; a table gets a blank line before and after it, so it renders."""
-    out, after_table = [], False
+    """Markdown lines for a local page; a table gets a blank line before and after it, so it renders, and so
+    does a paragraph after a list, so it isn't read as part of the list's last item."""
+    out, prev = [], None
     for t, n in lines:
         if n == TABLE:
             if out and out[-1].strip():
                 out.append('')
             out += [row_text(t[0]), '|' + '|'.join(' --- ' for _ in t[0]) + '|'] + [row_text(r) for r in t[1:]]
-            after_table = True
+            prev = 't'
         else:
-            if after_table:
+            kind = 'p' if n is None else 'b'
+            if prev == 't' or (prev == 'b' and kind == 'p'):
                 out.append('')
-            after_table = False
+            prev = kind
             out.append(('  ' * n + '- ' + t) if n is not None else t)
     return out
 
@@ -557,6 +558,7 @@ def local_write(doc, new_text, expected):
         with open(tmp, 'w', encoding='utf-8', newline='') as f:
             f.write(new_text)
         store.replace_file(tmp, p)
+    store.drop_placeholders(p)
     return hashlib.sha256(new_text.encode('utf-8')).hexdigest()
 
 
@@ -825,6 +827,7 @@ def multi(args, name):
 
 def main(argv):
     sys.stdout.reconfigure(encoding='utf-8')
+    check_options(argv, __doc__)
     if len(argv) < 2 or argv[0] not in ('sections', 'next', 'guide', 'insert'):
         sys.exit(__doc__)
     try:

@@ -28,7 +28,7 @@ sys.path.insert(0, str(FW_DEFAULT / 'core' / 'scripts'))
 import config  # noqa: E402
 import store  # noqa: E402
 from vault import VaultError, framework_dir, option, root_from_args  # noqa: E402
-from vault import error_text  # noqa: E402
+from vault import check_options, error_text  # noqa: E402
 
 NAME = 'professional-base'
 FM = re.compile(r'---\r?\n(.*?)\r?\n---\r?\n', re.S)
@@ -124,9 +124,8 @@ def set_fields(path, fields):
 
 
 def read_raw(path):
-    """A file's text with its line endings as they are."""
-    with open(path, encoding='utf-8', newline='') as f:
-        return f.read()
+    """A file's text with its line endings as they are (retried while the file is briefly held)."""
+    return store.read_text(path)
 
 
 def write_text(path, text):
@@ -135,6 +134,7 @@ def write_text(path, text):
     with open(tmp, 'w', encoding='utf-8', newline='') as f:
         f.write(text)
     store.replace_file(tmp, p)
+    store.drop_placeholders(p)
 
 
 # ---------- people ----------
@@ -367,6 +367,7 @@ def emit(obj, code=0):
 
 def main(argv):
     sys.stdout.reconfigure(encoding='utf-8')
+    check_options(argv, __doc__)
     cmds = ('index', 'resolve', 'check', 'touch', 'link')
     if not argv or argv[0] not in cmds:
         sys.exit(__doc__)

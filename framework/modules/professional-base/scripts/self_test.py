@@ -228,6 +228,23 @@ def shared_doc_tests(tmp, vault):
     outside.write_text('## Agenda\n', encoding='utf-8')
     code, out, _ = run('shared_doc.py', 'sections', str(outside), *lv)
     check('local refuses a page outside the vault', code == 1, out)
+    nb = vault / 'Work' / 'nb.md'
+    nb.write_text('# Week\n\n## Notes\n\nold\n', encoding='utf-8')
+    body = t / 'nb-body.md'
+    body.write_text('- one\n- two\n\nAgreed to revisit.\n', encoding='utf-8')
+    code, out, _ = run('shared_doc.py', 'next', str(nb), '--section', 'Week > Notes', '--content', str(body), '--allowed', 'Notes', '--dry-run', *lv)
+    check('next refuses an option it doesn\'t know, writing nothing', code == 2 and 'old' in nb.read_text(encoding='utf-8'), out)
+    code, out, _ = run('shared_doc.py', 'next', str(nb), '--section', 'Week > Notes', '--content', str(body), '--allowed', 'Notes', *lv)
+    check('next keeps a blank line before a paragraph after a list (local)', code == 0
+          and '- one\n- two\n\nAgreed to revisit.\n' in nb.read_text(encoding='utf-8'), (out, nb.read_text(encoding='utf-8')))
+    gb = vault / 'Work' / 'gb.md'
+    gb.write_text('# Intro\n', encoding='utf-8')
+    outl = t / 'gb-occ.md'
+    outl.write_text('# Week of 2027-01-04\n\n## Goals\n\nGoal G1: Ship\nSet: 2026-12-14 · Target: TBD · Status: On track\n'
+                    'Success criteria:\n- [ ] Tests pass\nProgress this week:\n\n## Notes\n', encoding='utf-8')
+    code, out, _ = run('shared_doc.py', 'insert', str(gb), '--outline', str(outl), '--end', '--allowed', 'Week of 2027-01-04', *lv)
+    check('insert keeps a goal block\'s lines together (local)', code == 0 and 'Goal G1: Ship\nSet: 2026-12-14 · Target: TBD · Status: On track\n'
+          'Success criteria:\n- [ ] Tests pass\n\nProgress this week:\n' in gb.read_text(encoding='utf-8'), (out, gb.read_text(encoding='utf-8')))
     insert_tests(t, vault)
 
 

@@ -1,7 +1,7 @@
 ---
 name: meeting-cadence
 title: Meeting Cadence
-version: 1.7
+version: 1.8
 kind: standalone
 requires: [professional-base, meeting-library]
 folders: [Work/Briefings/, Work/Cadence/]
@@ -30,7 +30,7 @@ needs:
 
 # Meeting Cadence
 
-**Module version: 1.7**
+**Module version: 1.8**
 
 **Requires Professional Base (people, working hours, shared documents, chat layout, guidance) and Meeting Library (series, intake, summaries, queries).**
 
