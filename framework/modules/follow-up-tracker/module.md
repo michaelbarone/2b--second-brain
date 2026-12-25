@@ -1,7 +1,7 @@
 ---
 name: follow-up-tracker
 title: Follow-up Tracker
-version: 1.5
+version: 1.6
 kind: standalone
 requires: [professional-base, meeting-library]
 folders: [Work/Tracker/]
@@ -27,7 +27,7 @@ needs:
 
 # Follow-up Tracker
 
-**Module version: 1.5**
+**Module version: 1.6**
 
 **Requires Professional Base (people, relationships, working days) and Meeting Library (meetings as a source).**
 

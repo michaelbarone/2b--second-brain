@@ -15,6 +15,7 @@ link <page> <field> <other>        [--remove] [--dry-run] writes both sides of a
                                    --remove moves a manager or report link to the previous- fields on both sides
 
 Person pages are Contacts/*.md (not _Template.md). Settings: _2b/config/professional-base.json.
+Any command takes --now D: the date taken as today (tests, catching up).
 See modules/professional-base/module.md. Output is JSON on stdout. Exit codes: 0 done, 1 error or problems found.
 """
 import json, os, re, sys
@@ -34,7 +35,9 @@ NAME = 'professional-base'
 FM = re.compile(r'---\r?\n(.*?)\r?\n---\r?\n', re.S)
 LINK = re.compile(r'\[\[([^\]|#]+)(?:[#|][^\]]*)?\]\]')
 TWO_WAY = {'manager': 'reports', 'reports': 'manager',
-           'previous-managers': 'previous-reports', 'previous-reports': 'previous-managers'}
+           'previous-managers': 'previous-reports', 'previous-reports': 'previous-managers',
+           'matrix': 'matrix', 'stakeholders': 'stakeholders'}
+MUTUAL = ('matrix', 'stakeholders')  # the same field on both sides; one side only when the other has no page
 LIST_FIELDS = ['ids', 'ids-unverified', 'roles', 'time-off', 'previous-managers', 'reports', 'previous-reports',
                'matrix', 'teams', 'projects', 'stakeholders']
 LINK_FIELDS = ['manager', 'previous-managers', 'reports', 'previous-reports', 'matrix', 'stakeholders']  # teams and projects hold IDs, not pages
@@ -298,7 +301,7 @@ def cmd_link(root, page, field, other, remove, dry):
     if remove and field not in ('manager', 'reports'):
         raise VaultError('--remove works on manager or reports links')
     pa = need(ppl, a)
-    pb = need(ppl, b) if field in TWO_WAY else ppl.get(b)
+    pb = need(ppl, b) if field in TWO_WAY and field not in MUTUAL else ppl.get(b)
     changes = {}
 
     def cur(name, f):
@@ -346,11 +349,12 @@ def cmd_link(root, page, field, other, remove, dry):
         (end_manager if remove else set_manager)(b, a)
     elif field in TWO_WAY:
         add(a, field, b)
-        add(b, TWO_WAY[field], a)
+        if pb:
+            add(b, TWO_WAY[field], a)
     else:
         add(a, field, b)
     out = {'changes': [{'page': n, 'fields': f} for n, f in changes.items()], 'dry-run': dry}
-    if not pb and field not in TWO_WAY:
+    if not pb and (field not in TWO_WAY or field in MUTUAL):
         out['note'] = f'{b} has no person page; linked one side only'
     if not dry:
         for n, f in changes.items():
@@ -389,7 +393,7 @@ def main(argv):
         if cmd == 'touch':
             if len(pos) != 2:
                 raise VaultError('touch needs <page> <type>')
-            emit(cmd_touch(root, pos[0], pos[1], option(args, '--date') or date.today().isoformat()))
+            emit(cmd_touch(root, pos[0], pos[1], option(args, '--date') or option(args, '--now') or date.today().isoformat()))
         if len(pos) != 3:
             raise VaultError('link needs <page> <field> <other page>')
         emit(cmd_link(root, pos[0], pos[1], pos[2], '--remove' in args, '--dry-run' in args))

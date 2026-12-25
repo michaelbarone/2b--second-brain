@@ -77,6 +77,9 @@ def people_tests(vault, v):
     code, out, _ = run('people.py', 'check', *v)
     check('one-sided fixed', not any(p['kind'] == 'one-sided' for p in out['problems']), out)
 
+    code, out, _ = run('people.py', 'link', 'Sam Lee', 'matrix', 'Ana Diaz', *v)
+    check('a matrix link is written on both pages', code == 0 and '[[Ana Diaz]]' in fm_of(c / 'Sam Lee.md').get('matrix', [])
+          and '[[Sam Lee]]' in fm_of(c / 'Ana Diaz.md').get('matrix', []), out)
     code, out, _ = run('people.py', 'link', 'Sam Lee', 'manager', 'Bo Park', *v)
     sam, ana, bo = fm_of(c / 'Sam Lee.md'), fm_of(c / 'Ana Diaz.md'), fm_of(c / 'Bo Park.md')
     check('new manager moves the old one', sam['manager'] == '[[Bo Park]]' and sam['previous-managers'] == ['[[Ana Diaz]]']

@@ -13,7 +13,7 @@ The module scaffolds no pages; records and project pages are made per series. It
 
 ## Conventions in every record
 
-- **Occurrence headings:** "Week of YYYY-MM-DD" (the Monday) for weekly series, "YYYY-MM-DD" otherwise, newest first. 1:1 records group occurrences under a heading per year ("2026"), each with a Goal tracker first, then, when the user keeps one for a report, Focus responsibilities (`cadence.py focus`):
+- **Occurrence headings:** "Week of YYYY-MM-DD" (the Monday) for weekly series, "YYYY-MM-DD" otherwise, newest first. 1:1 records group occurrences under a heading per year ("2026"), each with a Goal tracker first (records of 1:1s the user leads only), then, when the user keeps one for a report, Focus responsibilities (`cadence.py focus`):
 
   ```
   Roles: QA engineer

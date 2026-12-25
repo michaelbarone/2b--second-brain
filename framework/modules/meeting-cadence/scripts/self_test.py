@@ -222,6 +222,8 @@ def record_tests(vault, tmp, v):
           and '- \u21ba Two services moved (changed 2026-12-21: more in scope)' in out['content']
           and out['content'][out['content'].index('- \u21ba Two services moved (changed 2026-12-21: more in scope)') + 1] == '- [ ] Three services moved'
           and '- Waiting on budget' in out['content'], (out, err))
+    check('goal-apply output keeps a blank line before Progress this week', code == 0
+          and out['content'][out['content'].index('Progress this week:') - 1] == '', out)
     run('next', str(rec), '--section', out['section'] if code == 0 else 'x', '--content', str(Path(tmp) / 'g.md'),
         '--allowed', '2026 > Week of 2026-12-21 > Goals', *v, script=SHARED)
     code, out, _ = run('goals', '--series', '1on1-sam', '--dump', str(rec), *v)
@@ -383,6 +385,10 @@ def other_tests(vault, tmp, v):
           and out['page'] == 'Work/Cadence/atlas/atlas Project.md', out)
 
     review_tests(vault, tmp, v)
+    run('review', 'add', '--file', jfile(tmp, 'rvm.json', [{'kind': 'record-update', 'series': 'demo', 'citation': 'Demo day 2026-12-17',
+        'date': '2026-12-17', 'change': {'text': 'First line\nSecond line'}, 'why': 'Said in the demo'}]), *v)
+    md = (vault / 'Work' / 'Cadence' / 'Wrap Review.md').read_text(encoding='utf-8')
+    check('a proposal over several lines stays one list item', 'First line\n   Second line' in md, md)
     code, out, _ = run('guide')
     check('guide', code == 0 and out['version'] == 2 and any('not by typing [x]' in x for x in out['content'])
           and any('never adds, rewords or removes' in x for x in out['content']), out)
@@ -496,6 +502,20 @@ def record_fix_tests(vault, tmp, v):
     yr = write(vault / 'Work' / 'Cadence' / '1on1-sam' / 'Years.md',
                '# 2027\n\n## Goal tracker\n\n## Week of 2027-01-04\n\n' + gb + '\n'
                '# 2026\n\n## Goal tracker\n\n## Week of 2026-12-28\n\n' + gb + '- moved forward\n')
+    cc = json.loads(keep)
+    cc['series']['boss']['record'] = {'platform': 'local', 'their-doc': 'https://docs.example/theirs'}
+    cfgp.write_text(json.dumps(cc), encoding='utf-8')
+    code, out, err = run('occurrence', '--series', 'boss', '--date', '2027-01-06', *v)
+    check('a 1:1 the other person leads gets no Goal tracker', code == 0 and out['step'] == 'year' and '## Goal tracker' not in out['outline'], (out, err))
+    ob = vault / 'Work' / 'Cadence' / 'boss' / 'boss Record.md'
+    code, out, err = run('goals', '--series', 'boss', '--dump', str(ob), *v)
+    check('goals on such a record is done with a note', code == 0 and out.get('done') is True and out['content'] == [], (out, err))
+    cfgp.write_text(keep, encoding='utf-8')
+    ph = write(vault / 'Work' / 'Cadence' / '1on1-sam' / 'Ph.md', '# 2027\n\n## Goal tracker\n\n## Week of 2027-01-04\n\n### Goals\n\n'
+               'Goal G1: (set a new goal together)\nSet: 2027-01-04 \u00b7 Target: TBD \u00b7 Status: Not started\nSuccess criteria:\n\nProgress this week:\n')
+    code, out, err = run('goal-apply', '--series', '1on1-sam', '--date', '2027-01-04', '--dump', str(ph),
+                         '--file', jfile(tmp, 'gph.json', {'goal': 'G1', 'text': 'Ship the beta'}), *v)
+    check('goal-apply sets the placeholder goal by its ID', code == 0 and out['content'][0] == 'Goal G1: Ship the beta', (out, err))
     code, out, err = run('carry', '--series', '1on1-sam', '--date', '2027-01-06', '--dump', str(yr), *v)
     check('carry takes the meeting\'s own date in a weekly occurrence', code == 0 and out.get('occurrence') == '2027 > Week of 2027-01-04', (out, err))
     write(ar, '---\ntype: meeting-record\n---\n\n# Week of 2026-12-21\n\n## Risks and blockers\n\n- None (from Alex)\n- N/A\n- Vendor late\n')

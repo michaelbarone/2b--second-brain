@@ -155,6 +155,13 @@ def store_tests(vault, tmp, v):
           and {'value': 'sam@example.com', 'page': 'Sam Lee'} in rec.get('attendees', [])
           and {'value': 'Stranger'} in rec.get('attendees', []), rec)
     check('folder name', rel == f'retro/{D(1)} Retro', rel)
+    sys.path.insert(0, str(HERE))
+    import library
+    check('safe names read well', library.safe_name('Sam / Alex 1:1') == 'Sam - Alex 1-1'
+          and library.safe_name('Plan: km/h') == 'Plan - km per h', library.safe_name('Sam / Alex 1:1'))
+    code, out, _ = run('index', '--now', '2030-01-02', *v)
+    mi = (vault / 'Work' / 'Meetings' / 'Meeting Index.md').read_text(encoding='utf-8')
+    check('--now is the date the index is updated on', code == 0 and 'updated: 2030-01-02' in mi, mi[:300])
 
     code, out, _ = run('add', '--meta', jfile(tmp, 'm1.json', meta), *v)
     check('add again is unchanged', code == 0 and not out['created'] and out['added'] == [] and len(out['unchanged']) == 2, out)

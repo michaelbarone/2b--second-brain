@@ -32,7 +32,7 @@ check                              settings, timeline people without a 1:1 serie
 Store: Work/People/<person>/ (timeline.json, notes.json, goals.json, <person> Timeline.md); Work/People/Team Overview.md
 (pages from before 6.9 named Timeline.md and Team.md are replaced).
 Settings: _2b/config/people-management.json. See modules/people-management/module.md. Output is JSON on stdout.
-Any command takes --today D for the date it treats as today. Exit codes: 0 done, 1 error or problems found, 2 usage.
+Any command takes --now D (or --today D) for the date it treats as today. Exit codes: 0 done, 1 error or problems found, 2 usage.
 """
 import json, re, sys
 sys.dont_write_bytecode = True  # no __pycache__ inside the vault's framework copy
@@ -733,7 +733,7 @@ def render(root, fw, page):
     except VaultError:
         flags = []
     p = timeline_page(root, page)
-    lines = page_head(p, 'people-timeline') + [f'person: "[[{page}]]"', 'visibility: private', '---', '',
+    lines = page_head(p, 'people-timeline') + [f'person: "[[{page}]]"', 'visibility: private', '---', '', f'# {page} Timeline', '',
              f'Private: written by `people_mgmt.py`; do not edit. Series: {tl.get("series") or "none"}'
              + (f'. Frozen {tl["frozen"]}.' if tl.get('frozen') else '.'), '', '## Flags', '']
     lines += [f'- **{f["flag"]}:** {f["text"]}' for f in flags] or ['None.']
@@ -743,7 +743,7 @@ def render(root, fw, page):
         goals = '; '.join(f'{g["id"]} {g["status"] or "?"} ({len(g["criteria-met"])}/{len(g["criteria-met"]) + len(g["criteria-open"])})'
                           for g in s.get('goals') or [])
         lines.append(f'| {e["date"]} | {e["status"]} | {"" if e.get("days-since-held") is None else e["days-since-held"]} | {goals} '
-                     f'| {len(s.get("open-actions") or []) if s else ""} | {e.get("briefing", "")} |')
+                     f'| {len(s.get("open-actions") or []) if s else ""} | {briefing_link(e.get("briefing"))} |')
     lines += ['', '## Notes', '']
     lines += [f'- {n["date"]} **{n["kind"]}**: {n["text"]}' + (' (as written)' if n.get('as-written') else '') + f' ({n["citation"]})'
               for n in reversed(notes)] or ['None.']
@@ -751,6 +751,11 @@ def render(root, fw, page):
     store.write_text(p, '\n'.join(lines) + '\n')
     drop_old(person_dir(root, page) / 'Timeline.md', 'people-timeline')
     render_team(root, fw)
+
+
+def briefing_link(rel):
+    """A briefing's path as a link (named by its file, which is unique), or empty."""
+    return f'[[{Path(rel).stem}]]' if rel else ''
 
 
 def timeline_page(root, page):
@@ -793,7 +798,7 @@ def render_team(root, fw):
         rows.append(f'| [[{page}]] | {last["date"] if last else ""} | {last["status"] if last else "no entries"} | '
                     f'{"frozen " + tl["frozen"] if tl.get("frozen") else ("career record" if truthy(fm.get("self")) else "")} |')
     p = team_page(root)
-    lines = page_head(p, 'people-team') + ['visibility: private', '---', '', 'Private: written by `people_mgmt.py`; do not edit.', '',
+    lines = page_head(p, 'people-team') + ['visibility: private', '---', '', '# Team Overview', '', 'Private: written by `people_mgmt.py`; do not edit.', '',
              '## Flags', ''] + (flagged or ['None.']) + ['', '## People', '', '| Person | Last entry | 1:1 | Record |', '|---|---|---|---|'] + rows
     p.parent.mkdir(parents=True, exist_ok=True)
     store.write_text(p, '\n'.join(lines) + '\n')
@@ -805,7 +810,7 @@ def cmd_view(root, fw, args):
     for p in who:
         render(root, fw, p)
     render_team(root, fw)
-    return {'rendered': who}
+    return {'rendered': [p for p in who if timeline_page(root, p).is_file()], 'team': team_page(root).relative_to(root).as_posix()}
 
 
 def cmd_people(root, fw):
@@ -858,8 +863,8 @@ def main(argv):
     cmd, args = argv[0], argv[1:]
     global TODAY
     try:
-        if option(args, '--today'):
-            TODAY = day(option(args, '--today'))
+        if option(args, '--now') or option(args, '--today'):
+            TODAY = day(option(args, '--now') or option(args, '--today'))
         root = root_from_args(args)
         fw = framework_dir(root, option(args, '--framework') or FW_DEFAULT)
         pos = positional_args(args)

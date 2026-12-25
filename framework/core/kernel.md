@@ -6,7 +6,7 @@ load-before: always (copied into 2b-instructions.md between the kernel markers)
 
 # 2b kernel
 
-**Core version: 6.9.** This is the always-loaded core of the 2b framework, copied unchanged into this vault's `2b-instructions.md` between the kernel markers. History: `_2b/framework/CHANGELOG.md`.
+**Core version: 6.10.** This is the always-loaded core of the 2b framework, copied unchanged into this vault's `2b-instructions.md` between the kernel markers. History: `_2b/framework/CHANGELOG.md`.
 
 ## How this framework works
 
@@ -52,7 +52,7 @@ Folders are functional layers, not topics. Keep the structure flat. Enabled modu
 - **Links:** wikilink every person, organization, product or concept with a page on first mention. Link by page name or alias, never a folder path (`[[Page Name]]`, not `[[Folder/Page Name]]`); show context with a piped link instead (`[[Page Name|Folder: Page Name]]`). Inside a table, escape the pipe: `[[Note\|text]]`.
 - **Page names are unique across the vault,** including `.base` and `.canvas` files and pages in `Archived/`. Fixed pages a module scaffolds carry the module's name (`Content/Content Board.md`); `Projects/Board.md` is the only `Board`. Check for an existing page or alias before creating one, and pick a more specific name if it's taken. An alias is never another page's name or alias. Scaffolded template files (`_Template.md`, and `_<Kind> Template.md` where a folder holds several) are the only exception.
 - **Frontmatter on every note:** `type`, `created`, `updated`, `tags`, `aliases`, plus module fields. A field naming an Entity (`author`, `creator`, `company`, `client`) holds a wikilink (`author: [[Name]]`), not plain text.
-- **Naming:** Summaries `S - <Title>.md`, Raw sources `R - <Title>.md`, Entities and Concepts plain names. Make titles filesystem-safe: `/` becomes " per ", `:` becomes " -", and `\ * ? " < > |` are removed. Every Raw source records a `source-type`; video and serial-source formats are in `core/ops/ingest.md`.
+- **Naming:** Summaries `S - <Title>.md`, Raw sources `R - <Title>.md`, Entities and Concepts plain names. Make titles filesystem-safe: " / " between words becomes " - " and any other `/` " per "; `:` between digits becomes "-" (1:1, 10:30) and any other " -"; `\ * ? " < > |` are removed. Every Raw source records a `source-type`; video and serial-source formats are in `core/ops/ingest.md`.
 - **Dates are absolute** (`2026-07-13`), never relative.
 - **Citations:** Wiki claims cite a Summary; Outputs claims cite Summaries or raw data. Cite the most specific location a source supports: a block reference (`^id`) for text, a timestamp for video, a page or highlight for a PDF. Strictness follows `citation-rigor` in `## Vault config`: `strict` = one claim per sentence, each with a source link and a pinpoint link; `standard` = every claim cites a source; `light` = citations recommended.
 - **Updates to Entities** append to a dated timeline; the superseded fact stays visible. A real conflict between sourced claims goes through `core/ops/contradiction-handling.md`.

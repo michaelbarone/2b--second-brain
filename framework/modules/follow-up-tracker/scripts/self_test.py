@@ -142,6 +142,13 @@ def main_tests(vault, tmp, v):
 
     code, out, _ = run('threads', 'add', '--file', jfile(tmp, 't.json', {'title': 'Reorg', 'prefix': 'leads', 'visibility': 'contained:leads'}), *v)
     check('thread add', code == 0 and out['thread']['id'] == 'leads-1', out)
+    code, out, _ = run('threads', 'add', '--file', jfile(tmp, 't2.json', {'title': 'Hiring', 'id': 'hiring-q1'}), *v)
+    check('thread add keeps the ID given', code == 0 and out['thread']['id'] == 'hiring-q1', out)
+    code, out, _ = run('threads', 'add', '--file', jfile(tmp, 't3.json', [{'title': 'A'}]), *v)
+    check('thread add says it takes one thread, not a list', code == 1 and 'not a list' in out['error'], out)
+    code, out, _ = run('list', '--now', '2030-01-01', *v)
+    ages = [r.get('age-days') for r in out.get('items') or []] if code == 0 else []
+    check('--now is the date items are aged from', ages and min(a for a in ages if a is not None) > 365, out)
     code, out, _ = run('edit', 'F0002', '--set', 'thread=leads-1', *v)
     check('tag item', code == 0, out)
     code, out, _ = run('edit', 'F0002', '--set', 'thread=nope', *v)

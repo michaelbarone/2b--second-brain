@@ -206,6 +206,7 @@ def tests(vault, tmp, v):
     old_tl = write(vault / 'Work' / 'People' / 'Sam Lee' / 'Timeline.md', '---\ntype: people-timeline\n---\n')
     old_team = write(vault / 'Work' / 'People' / 'Team.md', '---\ntype: people-team\n---\n')
     code, out, _ = run('view', *v)
+    check('view lists only the pages it wrote', code == 0 and out['rendered'] == ['Sam Lee'] and out['team'] == 'Work/People/Team Overview.md', out)
     tmd = (vault / 'Work' / 'People' / 'Sam Lee' / 'Sam Lee Timeline.md').read_text(encoding='utf-8')
     team = (vault / 'Work' / 'People' / 'Team Overview.md').read_text(encoding='utf-8')
     check('pages have unique names and the kernel\'s frontmatter; old generic pages are removed', not old_tl.exists() and not old_team.exists()

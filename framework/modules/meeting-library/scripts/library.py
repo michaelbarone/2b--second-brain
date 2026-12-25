@@ -33,6 +33,7 @@ migrate                           meeting transcripts already in Raw/, to choose
 
 <meeting> is the folder path under Work/Meetings/ ("<series>/<YYYY-MM-DD> <title>"). Settings:
 _2b/config/meeting-library.json. See modules/meeting-library/module.md. Output is JSON on stdout.
+Any command takes --now D: the date taken as today (tests, catching up).
 Exit codes: 0 done, 1 error or problems found, 2 usage.
 """
 import hashlib, json, re, shutil, sys
@@ -59,6 +60,13 @@ FM = re.compile(r'---\r?\n(.*?)\r?\n---\r?\n', re.S)
 
 
 # ---------- basics ----------
+
+TODAY = None  # --now D: the date taken as today
+
+
+def now_date():
+    return TODAY or date.today()
+
 
 def positional_args(args):
     out, skip = [], False
@@ -107,8 +115,10 @@ def ident(s):
 
 
 def safe_name(s):
-    """The kernel's filesystem-safe title: / becomes " per ", : becomes " -", other unsafe characters go."""
-    s = str(s).replace('/', ' per ').replace(':', ' -')
+    """The kernel's filesystem-safe title: " / " becomes " - ", another / " per "; : between digits "-"
+    ("1:1"), another " -"; other unsafe characters go."""
+    s = re.sub(r'\s+/\s+', ' - ', str(s)).replace('/', ' per ')
+    s = re.sub(r'(?<=\d):(?=\d)', '-', s).replace(':', ' -')
     s = re.sub(r'[<>"\\|?*#^\[\]\x00-\x1f]', ' ', s)
     return re.sub(r'\s+', ' ', s).strip(' .')[:80] or 'Meeting'
 
@@ -238,7 +248,7 @@ def rebuild(root, cfg):
     names = series_map(cfg)
     page = lib(root) / 'Meeting Index.md'
     m = re.search(r'^created: (\S+)$', store.read_text(page, None), re.M) if page.is_file() else None
-    today = date.today().isoformat()
+    today = now_date().isoformat()
     lines = ['---', 'type: system', f'created: {m[1] if m else today}', f'updated: {today}', 'tags: [type/system]',
              'aliases: []', 'visibility: private', 'generated-by: library.py', '---', '',
              '# Meeting Index', '', 'Written by `library.py`; do not edit. Newest first.', '']
@@ -337,7 +347,7 @@ def match_one(item, cfg, idx, people, ctxs, today=None):
     seen = next((o for o in reversed(idx.get('offered') or []) if o.get('key') in keys), None)
     if seen:
         out['offered'] = {'answer': seen['answer'], 'date': seen['date']}
-        later_due = seen['answer'] == 'later' and (today or date.today()) >= day(seen['date']) + timedelta(days=7)
+        later_due = seen['answer'] == 'later' and (today or now_date()) >= day(seen['date']) + timedelta(days=7)
         out['ask'] = bool(later_due)
     else:
         out['ask'] = True
@@ -376,7 +386,7 @@ def cmd_offered(root, fw, args):
     item = {'title': option(args, '--title'), 'event-id': option(args, '--event-id'), 'recurring-id': option(args, '--recurring-id')}
     if not any(item.values()):
         raise VaultError('offered needs --title, --event-id or --recurring-id')
-    rec = {'key': offer_key(item), 'title': item['title'], 'answer': answer, 'date': option(args, '--date') or date.today().isoformat()}
+    rec = {'key': offer_key(item), 'title': item['title'], 'answer': answer, 'date': option(args, '--date') or now_date().isoformat()}
 
     def apply(data):
         data = data if isinstance(data, dict) else {}
@@ -427,7 +437,7 @@ def cmd_match(root, fw, items_file, now=None):
     if not isinstance(items, list):
         raise VaultError('--items must hold a JSON list')
     idx, people, ctxs = index_data(root), People(root, fw, cfg), contexts(root, fw)
-    today = day(now) if now else date.today()
+    today = day(now) if now else now_date()
     res = [match_one(i, cfg, idx, people, ctxs, today) for i in items]
     off = {day(i['start']) for i in items if i.get('kind') in DAY_OFF_KINDS and i.get('start')}
     for r in res:
@@ -443,7 +453,7 @@ def cmd_match(root, fw, items_file, now=None):
 
 def cmd_window(root, fw, since, now=None):
     cfg = settings(root, fw)
-    today = day(now) if now else date.today()
+    today = day(now) if now else now_date()
     last = index_data(root).get('last-sync')
     if since:
         frm, first = day(since), False
@@ -506,7 +516,7 @@ def cmd_add(root, fw, meta_file):
                    'start': meta['start'], 'end': meta.get('end'), 'event-id': meta.get('event-id'),
                    'recurring-id': meta.get('recurring-id'), 'attendees': attendees, 'visibility': vis,
                    'project': meta.get('project') or (s or {}).get('project'), 'files': [], 'item-ids': [],
-                   'status': 'needs-notes', 'processed': {}, 'used-by': [], 'added': date.today().isoformat()}
+                   'status': 'needs-notes', 'processed': {}, 'used-by': [], 'added': now_date().isoformat()}
             created = True
         d.mkdir(parents=True, exist_ok=True)
         added, unchanged, versions = [], [], []
@@ -523,14 +533,14 @@ def cmd_add(root, fw, meta_file):
             if any(x['sha256'] == digest for x in same_source):
                 unchanged.append(src.name)
                 continue
-            stamp = day(f['modified']).isoformat() if f.get('modified') else date.today().isoformat()
+            stamp = day(f['modified']).isoformat() if f.get('modified') else now_date().isoformat()
             ext = src.suffix or '.txt'
             name, n = f'{kind} {stamp}{ext}', 2
             while (d / name).exists():
                 name, n = f'{kind} {stamp} {n}{ext}', n + 1
             shutil.copyfile(src, d / name)
             entry = {'file': name, 'kind': kind, 'source': f.get('source'), 'item-id': f.get('item-id'),
-                     'modified': f.get('modified'), 'copied': date.today().isoformat(), 'sha256': digest}
+                     'modified': f.get('modified'), 'copied': now_date().isoformat(), 'sha256': digest}
             if same_source:
                 entry['replaces'] = same_source[-1]['file']
                 versions.append(name)
@@ -648,7 +658,7 @@ def cmd_summary(root, fw, rel, file):
     if problems:
         return {'meeting': rel, 'written': False, 'problems': problems}, 1
     s = {k: s.get(k, [] if k != 'overview' else '') for k in ['overview'] + [k for k, _ in ITEM_KINDS] + ['sources-read']}
-    s['summarized'] = date.today().isoformat()
+    s['summarized'] = now_date().isoformat()
     store.write_json(d / 'summary.json', s)
     store.write_text((d / 'summary.md'), render(rec, s, citation(rec, cfg)))
     rec['status'] = 'summarized'
@@ -678,7 +688,7 @@ def cmd_reject(root, fw, rel, reason):
         if (d / name).exists():
             (d / name).unlink()
             dropped.append(name)
-    rec.update(status='rejected', reason=reason, files=[], rejected=date.today().isoformat())
+    rec.update(status='rejected', reason=reason, files=[], rejected=now_date().isoformat())
     store.write_json(d / 'meeting.json', rec)
 
     def apply(data):
@@ -704,7 +714,7 @@ def cmd_used(root, fw, rel, page, mark):
     if mark:
         if not re.fullmatch(r'[a-z][a-z0-9-]*', mark):
             raise VaultError('--mark must be a lowercase name, e.g. ingested')
-        rec.setdefault('processed', {})[mark] = {'date': date.today().isoformat(), 'by': page}
+        rec.setdefault('processed', {})[mark] = {'date': now_date().isoformat(), 'by': page}
     store.write_json(d / 'meeting.json', rec)
     return {'meeting': rel, 'used-by': rec['used-by'], 'processed': rec.get('processed', {})}
 
@@ -739,7 +749,7 @@ def overdue(rec, cfg, today):
 
 def cmd_status(root, fw):
     cfg = settings(root, fw)
-    today = date.today()
+    today = now_date()
     groups = {s: [] for s in STATUSES}
     past = []
     for m in all_meetings(root):
@@ -755,7 +765,7 @@ def cmd_status(root, fw):
 
 def cmd_finish(root, fw, to):
     cfg = settings(root, fw)
-    today = date.today()
+    today = now_date()
     marked = []
     for m in all_meetings(root):
         if overdue(m, cfg, today):
@@ -888,6 +898,9 @@ def emit(obj, code=0):
 def main(argv):
     sys.stdout.reconfigure(encoding='utf-8')
     check_options(argv, __doc__)
+    if option(argv, '--now'):
+        global TODAY
+        TODAY = day(option(argv, '--now'))
     cmds = ('match', 'window', 'add', 'summary', 'reject', 'used', 'status', 'finish', 'query', 'show', 'index', 'migrate', 'relabel', 'offered')
     if not argv or argv[0] not in cmds:
         print(__doc__, file=sys.stderr)

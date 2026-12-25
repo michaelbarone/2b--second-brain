@@ -6,20 +6,26 @@ Usage (run in place, standard library only, Python 3.11+):
 run start | finish [--complete] [--note T] | status    the update run's window; a stopped run is redone over its window
 cursor get --source S | set --source S --to T          per-source cursors, set only during a running run
 add --file <items.json>          new items written without asking: priority rules applied, duplicates merged into
-                                 notes, first-aware moved earlier, visibility combined from the sources
+                                 notes, first-aware moved earlier, visibility combined from the sources. One item or
+                                 a list: {"text": T, "type": todo|raise|waiting|aware, "person": P (raise and waiting
+                                 need one), "priority": top|high|normal, "due": D, "horizon": today|this-week|
+                                 this-month|this-quarter, "thread": ID, "note": T, "source" or "sources": [{"citation":
+                                 T or "link": URL, "date": D, "visibility": V}]}
 list [--person P] [--thread T] [--type T] [--status S] [--priority P] [--due-soon] [--untouched] [--audience L]
 edit <id> --set field=value [--set ...]                text, type, person, priority, horizon, due, thread
 note <id> --text T [--date D] [--summary T]   a dated note; --summary also replaces the item's summary
 looks-done <id> --evidence T [--link URL]
 close <id> --status done|dropped|open --by-user        only the user closes, drops or reopens
 report                           the report's sections for the current or last run
-threads add --file F | note --id T --text X | status --id T --to S [--by-user] | list [--state S] | show --id T | suggest
+threads add --file F ({"title": T, "id": ID?, "summary": T, "visibility": V, "documents": [..], "links": [..]})
+        | note --id T --text X | status --id T --to S [--by-user] | list [--state S] | show --id T | suggest
 mentions add --file F | recommend                      counts per channel (no message text); watched-source suggestions
 promote <id> [--card <page>]     fields for a Projects card from a todo; --card records the link
 view                             regenerate Tracker.md and Threads.md
 check                            the store, people, threads and the last run (for health)
 
 Store: Work/Tracker/. Settings: _2b/config/follow-up-tracker.json. See modules/follow-up-tracker/module.md.
+Any command takes --now D: the date taken as today (tests, catching up).
 Output is JSON on stdout. Exit codes: 0 done, 1 error or problems found, 2 usage.
 """
 import json, re, sys
@@ -72,8 +78,11 @@ def day(s):
         raise VaultError(f'not a date: {s}')
 
 
+TODAY = None  # --now D
+
+
 def today():
-    return date.today()
+    return TODAY or date.today()
 
 
 def now():
@@ -591,13 +600,20 @@ def cmd_threads(root, fw, action, args):
         threads = data.setdefault('threads', [])
         if action == 'add':
             t = load_json_file(option(args, '--file'))
+            if isinstance(t, list):
+                raise VaultError('threads add takes one thread (a JSON object), not a list: add each in turn')
             if not isinstance(t, dict) or not str(t.get('title') or '').strip():
                 raise VaultError('a thread needs a title')
             vis = t.get('visibility') or 'private'
             visibility.parse(vis)
             prefix = re.sub(r'[^a-z0-9-]', '', str(t.get('prefix') or 'th').lower()) or 'th'
             n = 1 + sum(1 for x in threads if x['id'].startswith(prefix + '-'))
-            new = {'id': f'{prefix}-{n}', 'title': t['title'].strip(), 'summary': t.get('summary', ''), 'state': 'active',
+            tid = str(t.get('id') or '').strip() or f'{prefix}-{n}'  # an ID given is kept, so later edits can name it
+            if not re.fullmatch(r'[a-z0-9][a-z0-9-]*', tid):
+                raise VaultError(f'thread id {tid}: lower-case letters, digits and hyphens only')
+            if any(x['id'] == tid for x in threads):
+                raise VaultError(f'a thread {tid} already exists')
+            new = {'id': tid, 'title': t['title'].strip(), 'summary': t.get('summary', ''), 'state': 'active',
                    'visibility': vis, 'documents': t.get('documents') or [], 'links': t.get('links') or [],
                    'notes': [], 'created': today().isoformat(), 'changed': now()}
             threads.append(new)
@@ -762,6 +778,9 @@ def emit(obj, code=0):
 def main(argv):
     sys.stdout.reconfigure(encoding='utf-8')
     check_options(argv, __doc__)
+    if '--now' in argv:
+        global TODAY
+        TODAY = day(option(argv, '--now'))
     cmds = ('run', 'cursor', 'add', 'list', 'edit', 'note', 'looks-done', 'close', 'report', 'threads', 'mentions',
             'promote', 'view', 'check')
     if not argv or argv[0] not in cmds:

@@ -149,4 +149,4 @@ def update_json(path, fn, default=None):
 if __name__ == '__main__':
     import sys
     print(__doc__)
-    sys.exit(2)
+    sys.exit(0 if '--help' in sys.argv[1:] or '-h' in sys.argv[1:] else 2)

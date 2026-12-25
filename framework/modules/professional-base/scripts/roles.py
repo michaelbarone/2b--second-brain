@@ -23,6 +23,7 @@ check                              roles without a page, pages without a role, p
 "effective": D}], "references": {"add": [ids], "remove": [ids], "why": T}, "name": N, "description": D, "why": T}.
 Role pages: Work/Roles/<role name>.md unless the role's page setting says otherwise.
 Settings: _2b/config/professional-base.json (roles). See modules/professional-base/module.md.
+Any command takes --now D: the date taken as today (tests, catching up).
 Output is JSON on stdout. Exit codes: 0 done, 1 error or problems found, 2 usage.
 """
 import json, re, sys
@@ -108,8 +109,11 @@ EXAMPLES = {
 }
 
 
+TODAY = None  # --now D
+
+
 def today():
-    return date.today().isoformat()
+    return TODAY or date.today().isoformat()
 
 
 def day(s):
@@ -607,6 +611,9 @@ def positional_args(args):
 def main(argv):
     sys.stdout.reconfigure(encoding='utf-8')
     check_options(argv, __doc__)
+    if option(argv, '--now'):
+        global TODAY
+        TODAY = day(option(argv, '--now')[:10])
     cmds = ('list', 'show', 'examples', 'add', 'change', 'changes', 'check')
     if not argv or argv[0] not in cmds:
         print(__doc__)

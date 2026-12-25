@@ -17,12 +17,15 @@ occurrence --series K --date D [--dump <doc>] [--checked <export>] [--out <file>
                          that doesn't exist yet is created (--dry-run: nothing is created, would-create-record);
                          a series with record platform none is refused
 carry --series K --date D --dump <doc> [--checked <export>] [--decisions <file> --next D | --missed --next D] [--out <file>]
-                         the open topics of occurrence D to sort; with decisions, the next occurrence's topic lines
+                         the open topics of occurrence D to sort; with decisions, the next occurrence's topic lines.
+                         <decisions>: [{"n": N, "outcome": "covered" | "partly" | "not", "text": T (partly: the
+                         reworded remainder)}]
 goals --series K --dump <doc> [--year Y] [--checked <export>] [--out <file>]
                          the goal tracker table rebuilt from the year's occurrences, each goal's criteria and flags
 goal-apply --series K --date D --dump <doc> --file <updates> [--checked <export>] [--out <file>]
                          occurrence D's Goals section with approved goal-update proposals applied. <updates>: one
-                         update or a list: {"goal": "G2" | "new", "text": T, "status": S, "target": D,
+                         update or a list: {"goal": "G2" | "new", "text": T, "status": S (Not started, On track, At
+                         risk, Blocked, Done or Dropped), "target": D,
                          "progress": [T], "criteria": [T] (a new goal's), "criteria-done": [T],
                          "criteria-change": [{"from": T, "to": T, "why": T}]} (a Wrap Review entry's change works too)
 focus (--series K --dump <doc> [--year Y] | --page P) [--file <changes> --date D] [--out <file>]
@@ -50,7 +53,12 @@ project close --series K  the closing checklist for a project and every series i
 guide [--out <file>]      the 1:1 agent guide text and its version, for shared_doc.py guide
 review add --file F | list [--all] | decide [--approve N,..] [--dismiss N,..] [--done N,..] | clean [--file F]
        | clear [--all --yes] | archive --ids N,..
-                         Wrap Review: proposals from wraps waiting for the user, in Work/Cadence/Wrap Review.md
+                         Wrap Review: proposals from wraps waiting for the user, in Work/Cadence/Wrap Review.md.
+                         add: one proposal or a list: {"kind": K, "series": K, "meeting": M, "citation": T,
+                         "date": D, "change": {"text": T, "target": T?, ...}, "why": T (the evidence, cited),
+                         "visibility": V?}; K is tracker-item, record-update, goal-update (change as goal-apply's
+                         update), carried-topic, thread-note, message-draft, audience-preference, ceremony-topic,
+                         follow-up, person-note or focus-update (change.changes as focus --file)
 check                     settings, library series, people, metrics, section maps and an empty schedule
                           timezone (for health)
 
@@ -939,7 +947,8 @@ def cmd_occurrence(root, fw, key, d, dump, out, checked_file=None, dry=False):
             focus = focus_carry(doc, years, y) if tname == '1on1' else []
             if not focus and tname == '1on1' and entry.get('focus'):
                 focus = [f'## {FOCUS}', ''] + focus_lines(roles_line(root, fw, series_person(root, fw, lib, entry), doc['kind']), [], []) + ['']
-            lines = [f'# {y}', '', '## Goal tracker', ''] + focus
+            # a record of a 1:1 the other person leads keeps no Goal tracker: its goals are tracked in their document
+            lines = [f'# {y}', ''] + (['## Goal tracker', ''] if tname == '1on1' else []) + focus
             if dry:  # show what the occurrence will look like once the year exists
                 before = sorted((o for o in all_occurrences(doc, tpl) if occ_date(o['title']) < d), key=lambda o: occ_date(o['title']))
                 pv = before[-1] if before else None
@@ -1067,9 +1076,12 @@ def goal_link(doc, occ):
 
 def cmd_goals(root, fw, key, dump, year, out, checked_file=None):
     cfg, lib, entry = series_of(root, fw, key)
-    _, tpl = template_of(lib, entry)
+    tname, tpl = template_of(lib, entry)
     if not tpl or not tpl['year']:
         raise VaultError(f'series {key} has no goal tracker (1:1 records only)')
+    if tname != '1on1':
+        return {'series': key, 'goals': [], 'content': [], 'done': True,
+                'note': 'a 1:1 the other person leads keeps no goal tracker in the user\'s record'}
     doc = load_doc(root, fw, dump)
     checked = checked_of(checked_file)
     years = year_sections(doc)
@@ -1174,9 +1186,13 @@ def cmd_goal_apply(root, fw, args):
             if not ph:
                 goals.append(g)
         else:
-            g = next((x for x in goals if x['id'] == str(u['goal']).upper() and not x['placeholder']), None)
+            g = next((x for x in goals if x['id'] == str(u['goal']).upper()), None)
             if not g:
                 raise VaultError(f'no goal {u["goal"]} in occurrence {occ["path"]}')
+            if g['placeholder']:  # the placeholder block ("set a new goal together") takes its ID's first goal
+                if not str(u.get('text') or '').strip():
+                    raise VaultError(f'{g["id"]} is still the placeholder: give the goal\'s text to set it')
+                g.update(text=u['text'].strip(), placeholder=False, set=g.get('set') or stamp, format='block')
         if u.get('status'):
             st = norm_status(u['status'])
             if st not in GOAL_STATUSES:
@@ -1226,7 +1242,7 @@ def cmd_goal_apply(root, fw, args):
                 lines.append(f'- {c["line"]}' if c['line'].startswith(MET) else f'- {MET} {c["text"]}')
             else:
                 lines.append(f'- [ ] {c["text"]}')
-        lines.append('Progress this week:')
+        lines += ['', 'Progress this week:']  # as goal_block: kept out of the criteria list when rendered
         lines += [f'- {x}' for x in g['progress']]
     lines = link_lines(lines, cfg)
     return {'series': key, 'section': sec['path'], 'content': lines, 'content-file': write_out(option(args, '--out'), lines),
@@ -1920,9 +1936,10 @@ def review_render(root, fw, data, cfg):
             if e.get('propose-cleanup'):
                 flags.append('still stale after several reviews: dismiss or archive?')
             ch = e.get('change') or {}
+            ind = lambda t: str(t or '').strip().replace('\r\n', '\n').replace('\n', '\n   ')  # noqa: E731  (more lines stay in the item)
             lines.append(f'{int(e["id"][1:])}. **{e["kind"]}**' + (f' ({", ".join(flags)})' if flags else '')
-                         + f': {ch.get("text", "")}' + (f' → {ch["target"]}' if ch.get('target') else ''))
-            lines.append(f'   - Why: {e.get("why", "")}' + (f' ({e["visibility"]})' if e.get('visibility') else ''))
+                         + f': {ind(ch.get("text", ""))}' + (f' → {ch["target"]}' if ch.get('target') else ''))
+            lines.append(f'   - Why: {ind(e.get("why", "")).replace(chr(10) + "   ", chr(10) + "     ")}' + (f' ({e["visibility"]})' if e.get('visibility') else ''))
             lines.append(f'   - Proposed {e["proposed"]}')
     if not pending:
         lines.append('Nothing waiting.')
