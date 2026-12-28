@@ -218,12 +218,12 @@ Modules may recommend more, for example PDF++ and a web clipper for research mod
   - Transcripts are saved in 30-second paragraphs, each starting with its timestamp, so claims can be cited to the moment they're made.
   - Fetches are spaced out (10 seconds apart by default). If YouTube blocks them partway through a run, the agent waits and retries, then records which videos are still pending and picks them up on the next run.
 
-## Cheaper video ingests (subagents)
+## Cheaper ingests and searches (subagents)
 
-Reading a long transcript and writing pages from it is bulk work, so the agent hands it to a subagent on a smaller model at low effort, and gets back a short report. Your main session never holds the transcript, which saves usage on every later turn too.
+Reading a long transcript and writing pages from it is bulk work, so the agent hands it to a subagent on a smaller model at low effort, and gets back a short report. Your main session never holds the transcript, which saves usage on every later turn too. Searches that need more than a quick look go to a second kind of subagent, the searcher, which only reads: it returns its pick or list with the evidence, and several can run at once.
 
-- **Claude Code** uses `.claude/agents/2b-ingester.md` (Sonnet, low effort). **Codex** uses `.codex/agents/2b_ingester.toml` (gpt-5.4-mini, low effort). Setup and updates add both files.
-- **Change the model or effort** by editing that file. Updates keep your choice and replace only the agent's instructions.
+- **Claude Code** uses `.claude/agents/2b-ingester.md` (Sonnet, low effort) and `.claude/agents/2b-searcher.md` (Sonnet, medium effort). **Codex** uses `.codex/agents/2b_ingester.toml` and `.codex/agents/2b_searcher.toml` (gpt-5.4-mini, low and medium effort). Setup and updates add all four files.
+- **Change the model or effort** by editing those files. Updates keep your choice and replace only the agent's instructions.
 - **Other agent tools,** or a tool with subagents turned off, do the same steps in the main session. Nothing breaks; it just costs more. To save usage there, run a batch of ingests in a separate session switched to a smaller model.
 
 ## Tips
@@ -233,6 +233,7 @@ Reading a long transcript and writing pages from it is bulk work, so the agent h
 - **Tell the agent what to remember.** "Remember that I want…" saves a vault memory that every agent and computer will see. `Operation: memory` shows what's saved.
 - **Check the Projects board.** Anything waiting on a decision gets a card there, so nothing is lost in `Inbox/`.
 - **Keep small projects small.** A project can be just a goal and a checklist. Add dependencies, phases or a budget only when the work needs them. Park a project on purpose with a resume date (`status: paused`) so reviews don't nag about it.
+- **Say how hard to look.** Every search is a quick check, a confirmed answer or an exhaustive one. Each operation picks a sensible default, and "quick check", "make sure" or "be thorough" changes it. When the agent has to pick one thing out of several, such as a person's YouTube channel among others with the same name, it doesn't take the first hit: it weighs the candidates against what the vault already knows about the person (links from their own site count most), says why it rejected the others, and asks you when two are too close to call. A confirmed pick is saved on the person's page, under `## Identities`, so the next search starts from it.
 - **"Nothing found" means "nothing found in what was checked."** Before the agent reports that a web search came up empty, it tries several different queries (more when "nothing" is itself the answer, such as checking whether something has been done before), opens the most promising results, and then lists what it searched and what it couldn't reach. It stops when it finds the answer or when new queries stop turning up anything new, and it asks before going past its limit. If you know a page it missed, give it the link. It will use the page and say which search would have caught it.
 - **Research what's local.** Permits, local rules, prices, deposit norms and weather depend on where you are. The agent lists them as research steps for your project instead of guessing.
 - **Daily shows and newsletters date quickly.** For a source you follow issue by issue, each summary keeps the dated view ("as of" a date) apart from the methods that last. A newer view replaces an older one without deleting it.

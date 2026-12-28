@@ -21,7 +21,7 @@ commands:
 3. Write `Wiki/Summaries/S - <Title>.md` with key claims, numbers, quotes, and why this matters to the vault's purpose. For a serial commentary source, split the Summary into a dated read and durable methods, as Conventions describes.
 4. Ripple the source through every Entity and Concept page it touches. A good source usually updates 5-15 pages.
    - **Contradiction check:** for each touched page, compare the new claim against what's already there before writing — see `core/ops/contradiction-handling.md` for the full classification (corroborating / granularity refinement / contradictory) and what to do for each case.
-5. Create missing Entity and Concept pages as needed. Apply any module-specific source-handling convention here.
+5. Create missing Entity and Concept pages as needed. Apply any module-specific source-handling convention here. Linking a new person or organization Entity to an outside identity (their channel, site or profile) beyond the one the source itself gives is a resolve at `confirm` (`core/ops/search.md`); the source's own link (a video's channel) is evidence, not a search.
    - **Archived pages:** never link to a page in `Archived/`. If a new page's name would match an archived page's, give the new page a unique name (e.g. add a date), so a later `Operation: restore` doesn't collide.
 6. Add backlinks and citations to the summary page. Tag it per the taxonomy above.
 7. If the source affects an in-progress Output, Project, or piece of Content (whichever modules are active), note it on the relevant page or propose a new one. Do not move any board/pipeline card without asking.

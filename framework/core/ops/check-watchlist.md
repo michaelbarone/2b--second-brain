@@ -19,7 +19,7 @@ Watches YouTube playlists for new videos and ingests them automatically (and, in
 
 **Back-catalog mode** (`check-watchlist back-catalog <channel or playlist> [max-size]`): a one-off ingest of a channel's existing playlists, run only when the user asks. It doesn't add a Watchlists row; the run is recorded in that page's run log.
 
-1. List the channel's playlists with their video counts (the reference script's `channel` mode reads the channel's Playlists tab). For a single playlist, list its videos.
+1. List the channel's playlists with their video counts (the reference script's `channel` mode reads the channel's Playlists tab). For a single playlist, list its videos. When the user names a person or channel rather than giving a URL, ID or handle, first resolve it at `exhaustive` (`core/ops/search.md`, playbook person → channel), starting from the person's Entity page, and confirm the pick with the user, showing the runner-up, before listing anything.
 2. Take playlists with fewer than `max-size` videos (default 20) in full. List the larger ones for the user to pick from.
 3. Combine the video IDs, keeping each once, and drop any already in the vault (by `video-id`).
 4. Show the total and the estimated time at the current pace. Confirm before ingesting.
